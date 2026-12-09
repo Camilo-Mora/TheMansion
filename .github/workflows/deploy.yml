@@ -42,6 +42,8 @@ jobs:
           shopt -s extglob
           cp -r !(3d|_site|.git|.github) _site/
           cp -r 3d/dist/* _site/3d/
+          [ -f 3d/buitrera-project.json ] && cp 3d/buitrera-project.json _site/3d/ || true
+          [ -f 3d/custom-objects.json ] && cp 3d/custom-objects.json _site/3d/ || true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
