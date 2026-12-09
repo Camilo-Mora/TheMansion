@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D DXF Contour Viewer</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #182028;
+      --border: #2a3642;
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+    #sidebar {
+      width: 310px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 12px;
+      z-index: 10;
+    }
+    h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.2px; }
+    .sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    #dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      font-size: 13px;
+    }
+    #dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    #dropzone strong { color: var(--accent); display: block; margin-bottom: 4px; }
+    input[type="file"] { display: none; }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      gap: 8px;
+    }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      background: #232e3a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    #stats {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    #layers-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    #layers-list {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      background: rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      padding: 3px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .layer-item:hover { background: rgba(255,255,255,0.04); }
+    .layer-count { margin-left: auto; color: var(--muted); font-size: 11px; }
+    #viewport {
+      flex: 1;
+      position: relative;
+      height: 100vh;
+    }
+    #overlay-hint {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(15, 20, 25, 0.8);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    #empty-state {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      color: var(--muted);
+      font-size: 15px;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <aside id="sidebar">
+    <div>
+      <h1>3D DXF Contour Viewer</h1>
+      <p class="sub">Interactive WebGL viewer for 3D polylines, contours, and elevation points.</p>
+    </div>
+
+    <label id="dropzone" for="file-input">
+      <strong>Drop .DXF file here</strong>
+      <span>or click to browse</span>
+      <input id="file-input" type="file" accept=".dxf" />
+    </label>
+
+    <div class="controls">
+      <div class="row">
+        <span>Z Exaggeration: <strong id="z-val">1.0x</strong></span>
+        <input id="z-scale" type="range" min="0.5" max="5" step="0.25" value="1" />
+      </div>
+      <div class="row">
+        <label><input id="color-elev" type="checkbox" checked /> Color by elevation</label>
+        <label><input id="hide-zero" type="checkbox" checked /> Hide Z = 0</label>
+      </div>
+      <div class="btn-row">
+        <button id="btn-iso">3D Iso</button>
+        <button id="btn-top">Top (2D)</button>
+        <button id="btn-fit">Fit View</button>
+        <button id="btn-topo">Contours Only</button>
+      </div>
+    </div>
+
+    <div id="stats">No file loaded yet.</div>
+
+    <div id="layers-header">
+      <span>Layers</span>
+      <div class="btn-row">
+        <button id="layers-all">All</button>
+        <button id="layers-none">None</button>
+      </div>
+    </div>
+    <div id="layers-list"></div>
+  </aside>
+
+  <main id="viewport">
+    <div id="empty-state">Drop a .dxf file onto the panel to view it in 3D</div>
+    <div id="overlay-hint">Left-drag: Orbit · Right-drag: Pan · Scroll: Zoom</div>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const viewport = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f1419);
+
+    const camera = new THREE.PerspectiveCamera(45, viewport.clientWidth / viewport.clientHeight, 0.1, 100000);
+    camera.position.set(150, 150, 150);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    viewport.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    const gridHelper = new THREE.GridHelper(400, 20, 0x2a3642, 0x1a222b);
+    scene.add(gridHelper);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = viewport.clientWidth / viewport.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // --- Lightweight ASCII DXF Parser ---
+    function parseDXF(text) {
+      const raw = text.split(/\r?\n/);
+      const pairs = [];
+      for (let i = 0; i + 1 < raw.length; i += 2) {
+        pairs.push([raw[i].trim(), raw[i + 1].trim()]);
+      }
+
+      const polylines = []; // { layer, pts: [[x,y,z], ...], closed }
+      const points = [];    // { layer, x, y, z, text }
+      const blocks = {};    // name -> { polylines, points }
+
+      let inSection = null;
+      let curBlock = null;
+
+      function targetStore() {
+        if (inSection === 'ENTITIES') return { polylines, points };
+        if (inSection === 'BLOCKS' && curBlock) return blocks[curBlock];
+        return null;
+      }
+
+      let i = 0;
+      let activePolyline = null;
+
+      while (i < pairs.length) {
+        const [code, val] = pairs[i];
+
+        if (code === '0' && val === 'SECTION' && i + 1 < pairs.length && pairs[i + 1][0] === '2') {
+          inSection = pairs[i + 1][1];
+          i += 2;
+          continue;
+        }
+        if (code === '0' && val === 'ENDSEC') {
+          inSection = null;
+          curBlock = null;
+          activePolyline = null;
+          i++;
+          continue;
+        }
+
+        if (inSection === 'BLOCKS') {
+          if (code === '0' && val === 'BLOCK') {
+            let bName = '';
+            for (let j = i + 1; j < Math.min(i + 15, pairs.length); j++) {
+              if (pairs[j][0] === '2') { bName = pairs[j][1]; break; }
+            }
+            curBlock = bName;
+            blocks[curBlock] = { polylines: [], points: [] };
+          } else if (code === '0' && val === 'ENDBLK') {
+            curBlock = null;
+          }
+        }
+
+        const store = targetStore();
+        if (store && code === '0') {
+          const etype = val;
+          // Read entity group codes until next 0
+          const props = [];
+          let j = i + 1;
+          while (j < pairs.length && pairs[j][0] !== '0') {
+            props.push(pairs[j]);
+            j++;
+          }
+
+          const getLayer = () => (props.find(p => p[0] === '8')?.[1]) || '0';
+
+          if (etype === 'LWPOLYLINE') {
+            const layer = getLayer();
+            let elev = 0;
+            let closed = false;
+            const pts = [];
+            let cx = null, cy = null;
+            for (const [c, v] of props) {
+              if (c === '38') elev = parseFloat(v) || 0;
+              else if (c === '70') closed = (parseInt(v, 10) & 1) === 1;
+              else if (c === '10') {
+                if (cx !== null && cy !== null) pts.push([cx, cy, elev]);
+                cx = parseFloat(v) || 0;
+                cy = null;
+              } else if (c === '20') {
+                cy = parseFloat(v) || 0;
+              }
+            }
+            if (cx !== null && cy !== null) pts.push([cx, cy, elev]);
+            if (closed && pts.length > 1) pts.push([...pts[0]]);
+            if (pts.length > 1) store.polylines.push({ layer, pts });
+          } else if (etype === 'POLYLINE') {
+            const layer = getLayer();
+            let elev = 0;
+            let closed = false;
+            for (const [c, v] of props) {
+              if (c === '30') elev = parseFloat(v) || 0;
+              if (c === '70') closed = (parseInt(v, 10) & 1) === 1;
+            }
+            activePolyline = { layer, elev, closed, pts: [] };
+          } else if (etype === 'VERTEX' && activePolyline) {
+            let x = 0, y = 0, z = activePolyline.elev;
+            for (const [c, v] of props) {
+              if (c === '10') x = parseFloat(v) || 0;
+              else if (c === '20') y = parseFloat(v) || 0;
+              else if (c === '30') z = parseFloat(v) || 0;
+            }
+            activePolyline.pts.push([x, y, z]);
+          } else if (etype === 'SEQEND' && activePolyline) {
+            if (activePolyline.closed && activePolyline.pts.length > 1) {
+              activePolyline.pts.push([...activePolyline.pts[0]]);
+            }
+            if (activePolyline.pts.length > 1) {
+              store.polylines.push({ layer: activePolyline.layer, pts: activePolyline.pts });
+            }
+            activePolyline = null;
+          } else if (etype === 'LINE') {
+            const layer = getLayer();
+            let x1=0,y1=0,z1=0,x2=0,y2=0,z2=0;
+            for (const [c, v] of props) {
+              if (c === '10') x1 = parseFloat(v) || 0;
+              else if (c === '20') y1 = parseFloat(v) || 0;
+              else if (c === '30') z1 = parseFloat(v) || 0;
+              else if (c === '11') x2 = parseFloat(v) || 0;
+              else if (c === '21') y2 = parseFloat(v) || 0;
+              else if (c === '31') z2 = parseFloat(v) || 0;
+            }
+            store.polylines.push({ layer, pts: [[x1,y1,z1],[x2,y2,z2]] });
+          } else if (etype === 'MTEXT' || etype === 'TEXT') {
+            const layer = getLayer();
+            let x=0,y=0,z=0, txt='';
+            for (const [c, v] of props) {
+              if (c === '10') x = parseFloat(v) || 0;
+              else if (c === '20') y = parseFloat(v) || 0;
+              else if (c === '30') z = parseFloat(v) || 0;
+              else if (c === '1' || c === '3') txt += v;
+            }
+            store.points.push({ layer, x, y, z, text: txt });
+          } else if (etype === 'INSERT' && inSection === 'ENTITIES') {
+            const layer = getLayer();
+            let bName = '', ix=0, iy=0, iz=0, sx=1, sy=1, sz=1;
+            for (const [c, v] of props) {
+              if (c === '2') bName = v;
+              else if (c === '10') ix = parseFloat(v) || 0;
+              else if (c === '20') iy = parseFloat(v) || 0;
+              else if (c === '30') iz = parseFloat(v) || 0;
+              else if (c === '41') sx = parseFloat(v) || 1;
+              else if (c === '42') sy = parseFloat(v) || 1;
+              else if (c === '43') sz = parseFloat(v) || 1;
+            }
+            if (bName.startsWith('*U') && blocks[bName]) {
+              for (const pl of blocks[bName].polylines) {
+                polylines.push({
+                  layer: pl.layer === '0' ? layer : pl.layer,
+                  pts: pl.pts.map(([x,y,z]) => [ix + x*sx, iy + y*sy, iz + z*sz])
+                });
+              }
+              for (const pt of blocks[bName].points) {
+                points.push({
+                  layer: pt.layer === '0' ? layer : pt.layer,
+                  x: ix + pt.x*sx, y: iy + pt.y*sy, z: iz + pt.z*sz, text: pt.text
+                });
+              }
+            }
+          }
+
+          i = j;
+          continue;
+        }
+        i++;
+      }
+      return { polylines, points };
+    }
+
+    // --- Color Ramp (Terrain) ---
+    function elevColor(t) {
+      const c = new THREE.Color();
+      // blue -> green -> yellow -> brown -> white
+      c.setHSL(0.62 - 0.58 * Math.max(0, Math.min(1, t)), 0.75, 0.52);
+      return c;
+    }
+
+    let currentData = null;
+    let enabledLayers = new Set();
+    let bounds = null;
+
+    function rebuildScene() {
+      rootGroup.clear();
+      if (!currentData) return;
+
+      const hideZero = document.getElementById('hide-zero').checked;
+      const colorByElev = document.getElementById('color-elev').checked;
+      const zScale = parseFloat(document.getElementById('z-scale').value);
+
+      const activePolys = currentData.polylines.filter(pl => {
+        if (!enabledLayers.has(pl.layer)) return false;
+        if (hideZero && pl.pts.every(p => Math.abs(p[2]) < 1e-6)) return false;
+        return true;
+      });
+      const activePts = currentData.points.filter(pt => {
+        if (!enabledLayers.has(pt.layer)) return false;
+        if (hideZero && Math.abs(pt.z) < 1e-6) return false;
+        return true;
+      });
+
+      let minX=Infinity, maxX=-Infinity, minY=Infinity, maxY=-Infinity, minZ=Infinity, maxZ=-Infinity;
+      const updateBounds = (x, y, z) => {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      };
+      for (const pl of activePolys) for (const [x,y,z] of pl.pts) updateBounds(x,y,z);
+      for (const pt of activePts) updateBounds(pt.x, pt.y, pt.z);
+
+      if (!isFinite(minX)) {
+        document.getElementById('stats').textContent = 'No visible 3D entities with current filters.';
+        return;
+      }
+
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      const cz = minZ;
+      const zSpan = Math.max(1e-3, maxZ - minZ);
+      bounds = { minX, maxX, minY, maxY, minZ, maxZ, cx, cy, cz };
+
+      // Build line segments (Note: Three.js Y is up, so map DXF (X, Y, Z) -> Three (X - cx, (Z - cz)*zScale, -(Y - cy)))
+      const positions = [];
+      const colors = [];
+      for (const pl of activePolys) {
+        for (let k = 0; k < pl.pts.length - 1; k++) {
+          const [x1,y1,z1] = pl.pts[k];
+          const [x2,y2,z2] = pl.pts[k+1];
+          positions.push(x1 - cx, (z1 - cz) * zScale, -(y1 - cy));
+          positions.push(x2 - cx, (z2 - cz) * zScale, -(y2 - cy));
+          const c1 = colorByElev ? elevColor((z1 - minZ) / zSpan) : new THREE.Color(0x38bdf8);
+          const c2 = colorByElev ? elevColor((z2 - minZ) / zSpan) : new THREE.Color(0x38bdf8);
+          colors.push(c1.r, c1.g, c1.b, c2.r, c2.g, c2.b);
+        }
+      }
+
+      if (positions.length > 0) {
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        const mat = new THREE.LineBasicMaterial({ vertexColors: true });
+        rootGroup.add(new THREE.LineSegments(geom, mat));
+      }
+
+      // Build points
+      if (activePts.length > 0) {
+        const pPos = [];
+        const pCol = [];
+        for (const pt of activePts) {
+          pPos.push(pt.x - cx, (pt.z - cz) * zScale, -(pt.y - cy));
+          const c = elevColor((pt.z - minZ) / zSpan);
+          pCol.push(c.r, c.g, c.b);
+        }
+        const pGeom = new THREE.BufferGeometry();
+        pGeom.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
+        pGeom.setAttribute('color', new THREE.Float32BufferAttribute(pCol, 3));
+        const pMat = new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, vertexColors: true });
+        rootGroup.add(new THREE.Points(pGeom, pMat));
+      }
+
+      document.getElementById('stats').innerHTML =
+        `Polylines: <strong>${activePolys.length}</strong> · Points/Labels: <strong>${activePts.length}</strong><br>` +
+        `X: ${minX.toFixed(1)} .. ${maxX.toFixed(1)} m<br>` +
+        `Y: ${minY.toFixed(1)} .. ${maxY.toFixed(1)} m<br>` +
+        `Z: <strong>${minZ.toFixed(2)} .. ${maxZ.toFixed(2)} m</strong>`;
+    }
+
+    function fitCamera(mode = 'iso') {
+      if (!bounds) return;
+      const span = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY, 50);
+      controls.target.set(0, 0, 0);
+      if (mode === 'top') {
+        camera.position.set(0, span * 1.4, 0.01);
+      } else {
+        camera.position.set(span * 0.9, span * 0.75, span * 0.9);
+      }
+      controls.update();
+    }
+
+    function loadDXFText(text) {
+      document.getElementById('empty-state').style.display = 'none';
+      currentData = parseDXF(text);
+
+      const layerCounts = new Map();
+      for (const pl of currentData.polylines) layerCounts.set(pl.layer, (layerCounts.get(pl.layer) || 0) + 1);
+      for (const pt of currentData.points) layerCounts.set(pt.layer, (layerCounts.get(pt.layer) || 0) + 1);
+
+      const hasTopo = [...layerCounts.keys()].some(l => l.toUpperCase().includes('TOPO'));
+      const nonTerrain = new Set(['ROTULO', 'VALLE', 'COORDENADAS', 'C-ANNO-TABL-TITL']);
+      enabledLayers = new Set(
+        [...layerCounts.keys()].filter(l => !(hasTopo && nonTerrain.has(l.toUpperCase())))
+      );
+      const list = document.getElementById('layers-list');
+      list.innerHTML = '';
+      for (const [layer, count] of [...layerCounts.entries()].sort()) {
+        const lbl = document.createElement('label');
+        lbl.className = 'layer-item';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.dataset.layer = layer;
+        cb.checked = enabledLayers.has(layer);
+        cb.onchange = () => {
+          if (cb.checked) enabledLayers.add(layer);
+          else enabledLayers.delete(layer);
+          rebuildScene();
+        };
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = layer;
+        const cntSpan = document.createElement('span');
+        cntSpan.className = 'layer-count';
+        cntSpan.textContent = count;
+        lbl.append(cb, nameSpan, cntSpan);
+        list.appendChild(lbl);
+      }
+
+      rebuildScene();
+      fitCamera('iso');
+    }
+
+    // File input & drag-drop
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) file.text().then(loadDXFText);
+    });
+    fileInput.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (file) file.text().then(loadDXFText);
+    });
+
+    document.getElementById('z-scale').addEventListener('input', e => {
+      document.getElementById('z-val').textContent = `${parseFloat(e.target.value).toFixed(2).replace(/\.00$/, '.0')}x`;
+      rebuildScene();
+    });
+    document.getElementById('color-elev').addEventListener('change', rebuildScene);
+    document.getElementById('hide-zero').addEventListener('change', rebuildScene);
+    document.getElementById('btn-iso').addEventListener('click', () => fitCamera('iso'));
+    document.getElementById('btn-top').addEventListener('click', () => fitCamera('top'));
+    document.getElementById('btn-fit').addEventListener('click', () => fitCamera('iso'));
+    document.getElementById('btn-topo').addEventListener('click', () => {
+      enabledLayers.clear();
+      document.querySelectorAll('#layers-list input[type="checkbox"]').forEach(cb => {
+        const isTopo = cb.dataset.layer.toUpperCase().includes('TOPO');
+        cb.checked = isTopo;
+        if (isTopo) enabledLayers.add(cb.dataset.layer);
+      });
+      rebuildScene();
+      fitCamera('iso');
+    });
+
+    document.getElementById('layers-all').addEventListener('click', () => {
+      document.querySelectorAll('#layers-list input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+      if (currentData) {
+        enabledLayers = new Set([
+          ...currentData.polylines.map(p => p.layer),
+          ...currentData.points.map(p => p.layer),
+        ]);
+        rebuildScene();
+      }
+    });
+    document.getElementById('layers-none').addEventListener('click', () => {
+      document.querySelectorAll('#layers-list input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+      enabledLayers.clear();
+      rebuildScene();
+    });
+  </script>
+</body>
+</html>

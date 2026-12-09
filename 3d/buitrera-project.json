@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "savedAt": 1795226266638,
+  "folders": [],
+  "activeFolderId": null,
+  "features": [
+    {
+      "id": "plane-1",
+      "kind": "plane",
+      "name": "Plane 1",
+      "base": "top",
+      "anchorMode": "peak",
+      "offset": 0,
+      "visible": false
+    },
+    {
+      "id": "sketch-2",
+      "kind": "sketch",
+      "name": "Sketch 1",
+      "support": {
+        "kind": "plane-feature",
+        "planeId": "plane-1"
+      },
+      "polygon": [
+        {
+          "u": 92.5,
+          "v": -101.5
+        },
+        {
+          "u": -1,
+          "v": -101.5
+        },
+        {
+          "u": -1,
+          "v": 85.5
+        },
+        {
+          "u": 92.5,
+          "v": 85.5
+        }
+      ],
+      "visible": false
+    },
+    {
+      "id": "cut-3",
+      "kind": "extrude",
+      "name": "Cut-Extrude 1",
+      "operation": "cut",
+      "sketchId": "sketch-2",
+      "direction": "reverse",
+      "depth": 2,
+      "suppressed": false
+    },
+    {
+      "id": "ins-5",
+      "kind": "insert-solid",
+      "name": "Solid: Main House",
+      "partProjectId": "part-main-house",
+      "support": {
+        "kind": "feature-face",
+        "featureId": "cut-3",
+        "faceRole": "cap-end"
+      },
+      "offsetU": 21,
+      "offsetV": 12,
+      "elevationOffset": 0,
+      "rotationDeg": -90
+    }
+  ],
+  "partProjects": [
+    {
+      "id": "part-main-house",
+      "name": "Main House",
+      "walls": [
+        {
+          "a": {
+            "u": 4.25,
+            "v": 5.25
+          },
+          "b": {
+            "u": 4.25,
+            "v": -1
+          },
+          "thicknessCm": 20,
+          "heightCm": 300,
+          "id": "pw-37"
+        },
+        {
+          "a": {
+            "u": 4.25,
+            "v": -1
+          },
+          "b": {
+            "u": -8.25,
+            "v": -1
+          },
+          "thicknessCm": 20,
+          "heightCm": 300,
+          "id": "pw-39"
+        },
+        {
+          "a": {
+            "u": -8.25,
+            "v": -1
+          },
+          "b": {
+            "u": -8.25,
+            "v": 5.25
+          },
+          "thicknessCm": 20,
+          "heightCm": 300,
+          "id": "pw-41"
+        },
+        {
+          "a": {
+            "u": -8.25,
+            "v": 5.25
+          },
+          "b": {
+            "u": 4.25,
+            "v": 5.25
+          },
+          "thicknessCm": 20,
+          "heightCm": 300,
+          "id": "pw-43"
+        }
+      ],
+      "openings": [],
+      "objects": [
+        {
+          "kind": "LinearTruss",
+          "u": -8.25,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "id": "pobj-6",
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": -6.861,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-7"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": -5.472,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-8"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": -4.083,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-9"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": -2.694,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-10"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": -1.306,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-11"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": 0.083,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-12"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": 1.472,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-13"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": 2.861,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-14"
+        },
+        {
+          "kind": "LinearTruss",
+          "u": 4.25,
+          "v": 2,
+          "rotationDeg": 90,
+          "baseElevationCm": 300,
+          "widthCm": 800,
+          "roofGroupId": "rg-1795226266623",
+          "roofLabel": "Linear Steel Truss (×10)",
+          "id": "pobj-15"
+        }
+      ]
+    },
+    {
+      "id": "part-pool",
+      "name": "Biodesign Pool",
+      "walls": [],
+      "openings": [],
+      "objects": []
+    },
+    {
+      "id": "part-gazebo",
+      "name": "Gazebo & BBQ",
+      "walls": [],
+      "openings": [],
+      "objects": []
+    }
+  ],
+  "activePartId": "part-main-house",
+  "sun": {
+    "azimuth": 147,
+    "altitude": 58
+  },
+  "displayMode": "solid",
+  "showContours": true,
+  "sectionCut": {
+    "enabled": false,
+    "xOffset": 0
+  },
+  "selectedPlaneRef": {
+    "kind": "plane-feature",
+    "planeId": "plane-1"
+  },
+  "selectedFeatureId": "ins-5",
+  "viewLock": "free"
+}

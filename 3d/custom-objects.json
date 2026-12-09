@@ -1,0 +1,122 @@
+[
+  {
+    "id": "ai-mwpgruso",
+    "elementType": "object",
+    "label": "Modern Concrete Island with Inset Pillars",
+    "category": "Kitchen",
+    "subcategory": "Kitchen Islands",
+    "brand": "AI Custom",
+    "w": 2.8,
+    "d": 1.2,
+    "h": 0.92,
+    "resizable": true,
+    "parts": [
+      {
+        "shape": "box",
+        "x": {
+          "frac": 0,
+          "offset": 0
+        },
+        "y": {
+          "frac": 1,
+          "offset": -0.05
+        },
+        "z": {
+          "frac": 0,
+          "offset": 0
+        },
+        "w": {
+          "frac": 1,
+          "offset": 0
+        },
+        "h": {
+          "frac": 0,
+          "offset": 0.1
+        },
+        "d": {
+          "frac": 1,
+          "offset": 0
+        },
+        "color": "#8a8d8f",
+        "roughness": 0.85,
+        "metalness": 0.05,
+        "opacity": 1
+      },
+      {
+        "shape": "box",
+        "x": {
+          "frac": -0.3,
+          "offset": 0
+        },
+        "y": {
+          "frac": 0.5,
+          "offset": -0.05
+        },
+        "z": {
+          "frac": 0,
+          "offset": 0
+        },
+        "w": {
+          "frac": 0,
+          "offset": 0.35
+        },
+        "h": {
+          "frac": 1,
+          "offset": -0.1
+        },
+        "d": {
+          "frac": 0,
+          "offset": 0.5
+        },
+        "color": "#8a8d8f",
+        "roughness": 0.85,
+        "metalness": 0.05,
+        "opacity": 1
+      },
+      {
+        "shape": "box",
+        "x": {
+          "frac": 0.3,
+          "offset": 0
+        },
+        "y": {
+          "frac": 0.5,
+          "offset": -0.05
+        },
+        "z": {
+          "frac": 0,
+          "offset": 0
+        },
+        "w": {
+          "frac": 0,
+          "offset": 0.35
+        },
+        "h": {
+          "frac": 1,
+          "offset": -0.1
+        },
+        "d": {
+          "frac": 0,
+          "offset": 0.5
+        },
+        "color": "#8a8d8f",
+        "roughness": 0.85,
+        "metalness": 0.05,
+        "opacity": 1
+      }
+    ],
+    "symbols2D": [
+      {
+        "shape": "rect",
+        "x": 0,
+        "y": 0,
+        "w": 0.96,
+        "h": 0.96,
+        "fill": "#94a3b8",
+        "stroke": "#475569",
+        "opacity": 0.5
+      }
+    ],
+    "createdAt": "2026-11-20T21:01:12.744Z"
+  }
+]
