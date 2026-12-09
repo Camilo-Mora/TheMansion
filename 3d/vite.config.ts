@@ -61,6 +61,20 @@ function projectStoragePlugin(): Plugin {
         createJsonEndpoint(customObjectsFile, '[]')
       );
     },
+    // In production builds there is no dev server, so ship the saved
+    // project files as static assets next to index.html.
+    generateBundle() {
+      for (const [file, fallback] of [
+        [projectFile, null],
+        [customObjectsFile, '[]'],
+      ] as const) {
+        const source = fs.existsSync(file)
+          ? fs.readFileSync(file, 'utf8')
+          : fallback;
+        if (source === null) continue;
+        this.emitFile({ type: 'asset', fileName: path.basename(file), source });
+      }
+    },
   };
 }
 

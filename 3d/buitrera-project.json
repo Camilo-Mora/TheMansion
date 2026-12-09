@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "savedAt": 1796785859680,
+  "savedAt": 1796786559592,
   "folders": [],
   "activeFolderId": null,
   "features": [
@@ -266,9 +266,10 @@
     "xOffset": 0
   },
   "selectedPlaneRef": {
-    "kind": "plane-feature",
-    "planeId": "plane-1"
+    "kind": "feature-face",
+    "featureId": "cut-3",
+    "faceRole": "cap-end"
   },
-  "selectedFeatureId": "ins-5",
+  "selectedFeatureId": "cut-3",
   "viewLock": "free"
 }

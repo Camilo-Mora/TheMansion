@@ -246,7 +246,11 @@ export function App() {
   // Load saved project from working folder (3d/buitrera-project.json) on launch
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/project')
+    fetch(
+      import.meta.env.DEV
+        ? '/api/project'
+        : `${import.meta.env.BASE_URL}buitrera-project.json`
+    )
       .then((res) => (res.ok ? res.json() : null))
       .then((parsed: SavedProject | null) => {
         if (cancelled || !parsed || !Array.isArray(parsed.features)) return;
@@ -295,6 +299,8 @@ export function App() {
     } catch {
       // Ignore storage quota errors
     }
+
+    if (!import.meta.env.DEV) return;
 
     const timer = window.setTimeout(() => {
       fetch('/api/project', {

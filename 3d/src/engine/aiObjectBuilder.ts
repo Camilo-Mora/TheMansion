@@ -68,7 +68,11 @@ export function buildBlueprint3DGroup(
 
 export async function loadCustomBlueprints(): Promise<CustomObjectBlueprint[]> {
   try {
-    const res = await fetch('/api/custom-objects');
+    const res = await fetch(
+      import.meta.env.DEV
+        ? '/api/custom-objects'
+        : `${import.meta.env.BASE_URL}custom-objects.json`
+    );
     if (res.ok) {
       const data = await res.json();
       if (Array.isArray(data)) {
@@ -99,6 +103,7 @@ export async function saveCustomBlueprints(
   } catch {
     // Ignore quota error
   }
+  if (!import.meta.env.DEV) return;
   try {
     await fetch('/api/custom-objects', {
       method: 'POST',
