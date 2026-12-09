@@ -66,6 +66,6 @@ function projectStoragePlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? '/TheMansion/' : '/',
+  base: process.env.GITHUB_ACTIONS ? '/TheMansion/3d/' : '/',
   plugins: [react(), projectStoragePlugin()],
 });

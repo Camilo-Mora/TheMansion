@@ -1,4 +1,4 @@
-name: Deploy 3D App to GitHub Pages
+name: Deploy Portfolio & 3D App to GitHub Pages
 
 on:
   push:
@@ -32,14 +32,21 @@ jobs:
         working-directory: 3d
         run: npm ci
 
-      - name: Build
+      - name: Build 3D Sketch Maker
         working-directory: 3d
         run: npm run build
+
+      - name: Assemble GitHub Pages site
+        run: |
+          mkdir -p _site/3d
+          shopt -s extglob
+          cp -r !(3d|_site|.git|.github) _site/
+          cp -r 3d/dist/* _site/3d/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: 3d/dist
+          path: _site
 
   deploy:
     environment:
