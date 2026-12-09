@@ -370,7 +370,7 @@ export function App() {
   // Load default site topography from 3DModel/Buitrera_21Sept2026.dxf
   useEffect(() => {
     let cancelled = false;
-    fetch('/Buitrera_21Sept2026.dxf')
+    fetch(`${import.meta.env.BASE_URL}Buitrera_21Sept2026.dxf`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.text();
