@@ -66,6 +66,7 @@ interface PartStudioProps {
   /** Used by the Floor planner page: hides the mountain and project controls */
   embedded?: boolean;
   traceWalls?: PartWall[];
+  onUpdateWall?: (id: string, patch: Partial<Omit<PartWall, 'id'>>) => void;
 }
 
 export const PartStudio: React.FC<PartStudioProps> = ({
@@ -93,6 +94,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
   onDeleteItems,
   embedded = false,
   traceWalls,
+  onUpdateWall,
 }) => {
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
   const [activeTool, setActiveTool] = useState<PartTool>(embedded ? 'select' : 'wall');
@@ -422,6 +424,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
           onDeleteItems={onDeleteItems}
           traceWalls={traceWalls}
           quietLengths={embedded}
+          onUpdateWall={onUpdateWall}
         />
       ) : (
         <PartStudio3D

@@ -37,3 +37,15 @@
   .fp-side { width: 100%; max-height: 42vh; overflow-y: auto; border-right: 0; border-bottom: 1px solid rgba(255,255,255,.1); }
   .fp-tree { flex: none; overflow: visible; }
 }
+
+/* wall bar: fixed at the bottom so it never covers the wall or its dots */
+.fp-stage .ps-wall-popover.docked { left: 50%; bottom: 18px; width: max-content; max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: center; padding: 8px 12px; }
+.docked .ps-wall-del-btn { order: 9; }
+.ps-wall-more { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 12px; color: #9fb0c3; }
+.ps-wall-more label { display: flex; align-items: center; gap: 5px; }
+.ps-wall-more .ps-wall-len-input { width: 54px; }
+.ps-shape-btns { display: flex; gap: 3px; }
+.ps-shape-btns button { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: #e6edf3; cursor: pointer; }
+.ps-shape-btns button:hover { background: rgba(255,255,255,.14); }
+.ps-shape-btns button[aria-pressed=true] { background: #0369a1; border-color: #0ea5e9; }
+.ps-shape-btns button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }

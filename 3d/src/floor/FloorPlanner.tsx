@@ -399,6 +399,7 @@ export default function FloorPlanner() {
               setCustom(next);
               void saveCustomBlueprints(next);
             }}
+            onUpdateWall={(id, q) => edit((p) => ({ ...p, walls: p.walls.map((w) => (w.id === id ? { ...w, ...q } : w)) }), 'curve' in q && q.curve ? `cv-${id}-${q.curve.length}` : '')}
             onResizeWall={(id, cm) => edit((p) => resizeWall(p, id, cm), `rs-${id}`)}
             onMoveWallNode={(a, b) => edit((p) => moveNode(p, a, b), 'node')}
             onMoveItems={(ids, du, dv) => edit((p) => moveItems(p, ids, du, dv), 'group')}

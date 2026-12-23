@@ -4,6 +4,7 @@ import type { CustomObjectBlueprint, PartProject } from '../types/partStudio';
 import { buildObject3DGroup, getObjectSpec } from './objectCatalog';
 import { buildBlueprint3DGroup } from './aiObjectBuilder';
 import { findClosedWallLoops } from './wallLoops';
+import { straightenCurves } from './wallCurve';
 
 export function getPartProjectBounds(project: PartProject): {
   centerU: number;
@@ -44,9 +45,10 @@ export function getPartProjectBounds(project: PartProject): {
  * Used by both PartStudio3D (isolated) and Viewport3D (inserted on Site).
  */
 export function buildPartProject3DGroup(
-  project: PartProject,
+  source: PartProject,
   customBlueprints: CustomObjectBlueprint[] = []
 ): THREE.Group {
+  const project = straightenCurves(source);
   const group = new THREE.Group();
 
   // Floor slabs for closed wall loops
@@ -203,7 +205,7 @@ export function buildPartProject3DGroup(
     mesh.receiveShadow = true;
     mesh.userData = {
       partKind: 'wall',
-      partId: w.id,
+      partId: w.id.split('~')[0],
       topElevationCm: w.heightCm,
       label: `Top of Wall (${w.heightCm} cm)`,
     };

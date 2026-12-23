@@ -87,6 +87,8 @@ export interface PartWall {
   b: Point2D;
   thicknessCm: number;
   heightCm: number;
+  /** Points a curved wall passes through between a and b (Floor planner) */
+  curve?: Point2D[];
 }
 
 export type DoorStyle = 'standard' | 'sliding' | 'doorway';

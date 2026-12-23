@@ -21,6 +21,9 @@ import type {
 import { getObjectSpec } from '../engine/objectCatalog';
 import { renderBlueprint2D } from './ObjectPreview';
 import { findClosedWallLoops, polygonSignedArea } from '../engine/wallLoops';
+import {
+  addCurvePoint, isCurved, nearestOnWall, pointOnWall, shapeWall, straightenCurves, wallLength, wallPath,
+} from '../engine/wallCurve';
 
 interface PartStudio2DProps {
   project: PartProject;
@@ -75,25 +78,21 @@ interface PartStudio2DProps {
   traceWalls?: PartWall[];
   /** Hide wall lengths that would not fit at the current zoom (Floor planner) */
   quietLengths?: boolean;
+  /** Enables curved walls and editing a wall's height and thickness (Floor planner) */
+  onUpdateWall?: (id: string, patch: Partial<Omit<PartWall, 'id'>>) => void;
 }
 
 function snapQuarter(val: number): number {
   return Math.round(val * 4) / 4;
 }
 
-function projectPointOnSegment(
-  p: Point2D,
-  a: Point2D,
-  b: Point2D
-): { t: number; dist: number } {
-  const dx = b.u - a.u;
-  const dy = b.v - a.v;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq < 1e-6) return { t: 0.5, dist: Math.hypot(p.u - a.u, p.v - a.v) };
-  const t = Math.max(0.08, Math.min(0.92, ((p.u - a.u) * dx + (p.v - a.v) * dy) / lenSq));
-  const projU = a.u + dx * t;
-  const projV = a.v + dy * t;
-  return { t, dist: Math.hypot(p.u - projU, p.v - projV) };
+/** Nearest place on a wall, kept away from its ends so that a door fits */
+function projectPointOnWall(p: Point2D, w: PartWall) {
+  const n = nearestOnWall(p, w);
+  if (n.t >= 0.08 && n.t <= 0.92) return n;
+  const t = Math.max(0.08, Math.min(0.92, n.t));
+  const q = pointOnWall(w, t);
+  return { u: q.u, v: q.v, t, dist: Math.hypot(p.u - q.u, p.v - q.v) };
 }
 
 export const PartStudio2D: React.FC<PartStudio2DProps> = ({
@@ -139,8 +138,10 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   onDeleteItems,
   traceWalls = [],
   quietLengths = false,
+  onUpdateWall,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const [dragCurve, setDragCurve] = useState<{ wallId: string; index: number } | null>(null);
   const isRoofLayer =
     activeTool === 'roof' || (activeTool === 'select' && editLayer === 'roof');
 
@@ -444,7 +445,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   const findNearestWall = (pt: Point2D) => {
     let best: { wall: PartWall; t: number; dist: number } | null = null;
     for (const w of project.walls) {
-      const res = projectPointOnSegment(pt, w.a, w.b);
+      const res = projectPointOnWall(pt, w);
       if (res.dist < 0.9 && (!best || res.dist < best.dist)) {
         best = { wall: w, t: res.t, dist: res.dist };
       }
@@ -495,8 +496,8 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       if (!nearExistingEndpoint) {
         const tHit = findNearestWall(raw);
         if (tHit && tHit.dist < 0.5) {
-          const wx = tHit.wall.a.u + (tHit.wall.b.u - tHit.wall.a.u) * tHit.t;
-          const wy = tHit.wall.a.v + (tHit.wall.b.v - tHit.wall.a.v) * tHit.t;
+          const wx = pointOnWall(tHit.wall, tHit.t).u;
+          const wy = pointOnWall(tHit.wall, tHit.t).v;
           targetPt = {
             u: Math.round(wx * 100) / 100,
             v: Math.round(wy * 100) / 100,
@@ -582,6 +583,14 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       return;
     }
     const raw = screenToRawPlane(e.clientX, e.clientY);
+    if (dragCurve) {
+      const w = project.walls.find((x) => x.id === dragCurve.wallId);
+      if (w?.curve) {
+        const to = { u: Math.round(raw.u * 20) / 20, v: Math.round(raw.v * 20) / 20 };
+        onUpdateWall?.(w.id, { curve: w.curve.map((p, i) => (i === dragCurve.index ? to : p)) });
+      }
+      return;
+    }
     if (draggingOpeningId) {
       const op = project.openings.find((o) => o.id === draggingOpeningId);
       if (op) {
@@ -589,7 +598,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
         let bestT = op.offsetT;
         let bestDist = Infinity;
         for (const wall of project.walls) {
-          const proj = projectPointOnSegment(raw, wall.a, wall.b);
+          const proj = projectPointOnWall(raw, wall);
           if (proj.dist < bestDist) {
             bestDist = proj.dist;
             bestWall = wall;
@@ -601,7 +610,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
         } else {
           const curWall = project.walls.find((x) => x.id === op.wallId);
           if (curWall) {
-            const proj = projectPointOnSegment(raw, curWall.a, curWall.b);
+            const proj = projectPointOnWall(raw, curWall);
             onUpdateOpening(op.id, { offsetT: proj.t });
           }
         }
@@ -678,11 +687,11 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       if (!snapped) {
         for (const w of project.walls) {
           if (sameNode(w.a) || sameNode(w.b)) continue;
-          const proj = projectPointOnSegment(raw, w.a, w.b);
+          const proj = projectPointOnWall(raw, w);
           if (proj.dist < 0.45) {
             target = {
-              u: Math.round((w.a.u + (w.b.u - w.a.u) * proj.t) * 100) / 100,
-              v: Math.round((w.a.v + (w.b.v - w.a.v) * proj.t) * 100) / 100,
+              u: Math.round(proj.u * 100) / 100,
+              v: Math.round(proj.v * 100) / 100,
             };
             break;
           }
@@ -712,8 +721,8 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       // Show blue dashed wall centerline + node when hovering over an existing wall
       const tHit = findNearestWall(raw);
       if (tHit && tHit.dist < 0.5) {
-        const wx = tHit.wall.a.u + (tHit.wall.b.u - tHit.wall.a.u) * tHit.t;
-        const wy = tHit.wall.a.v + (tHit.wall.b.v - tHit.wall.a.v) * tHit.t;
+        const wx = pointOnWall(tHit.wall, tHit.t).u;
+        const wy = pointOnWall(tHit.wall, tHit.t).v;
         setHoverWallSnap({
           wall: tHit.wall,
           pt: { u: Math.round(wx * 100) / 100, v: Math.round(wy * 100) / 100 },
@@ -745,7 +754,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           }
         } else {
           for (const w of project.walls) {
-            const mid = { u: (w.a.u + w.b.u) * 0.5, v: (w.a.v + w.b.v) * 0.5 };
+            const mid = pointOnWall(w, 0.5);
             if (inBox(w.a) || inBox(w.b) || inBox(mid)) {
               hits.push(w.id);
             }
@@ -765,16 +774,20 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     setPanDrag(null);
     setDraggingObjId(null);
     setDraggingNodePt(null);
+    setDragCurve(null);
     setDraggingOpeningId(null);
     setGroupDragPt(null);
     setSnappedGroupNode(null);
   };
 
   const toSvg = (u: number, v: number) => ({ x: u * zoom, y: -v * zoom });
+  const linePoints = (w: PartWall) =>
+    wallPath(w).map((p) => `${p.u * zoom},${-p.v * zoom}`).join(' ');
   const gridRange = 40; // -40m .. +40m
 
   const closedLoops = useMemo(
-    () => findClosedWallLoops(project.walls),
+    () => findClosedWallLoops(straightenCurves({ ...project, openings: [] }).walls),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [project.walls]
   );
 
@@ -785,7 +798,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     if (Math.hypot(endPt.u - wallStart.u, endPt.v - wallStart.v) < 0.25) {
       return [];
     }
-    const simWalls: PartWall[] = [...project.walls];
+    const simWalls: PartWall[] = [...straightenCurves({ ...project, openings: [] }).walls];
     const applyTempSplit = (wallId: string, splitPt: Point2D) => {
       const idx = simWalls.findIndex((w) => w.id === wallId);
       if (idx === -1) return;
@@ -893,19 +906,13 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   }
   let selectedWallScreen: { x: number; y: number; lengthCm: number } | null = null;
   if (selectedWall && svgRef.current) {
-    const midU = (selectedWall.a.u + selectedWall.b.u) * 0.5;
-    const midV = (selectedWall.a.v + selectedWall.b.v) * 0.5;
+    const mid = pointOnWall(selectedWall, 0.5);
     const cx = svgRef.current.clientWidth * 0.5 + pan.x;
     const cy = svgRef.current.clientHeight * 0.5 + pan.y;
     selectedWallScreen = {
-      x: cx + midU * zoom,
-      y: cy - midV * zoom,
-      lengthCm: Math.round(
-        Math.hypot(
-          selectedWall.b.u - selectedWall.a.u,
-          selectedWall.b.v - selectedWall.a.v
-        ) * 100
-      ),
+      x: cx + mid.u * zoom,
+      y: cy - mid.v * zoom,
+      lengthCm: Math.round(wallLength(selectedWall) * 100),
     };
   }
 
@@ -917,8 +924,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   if (selectedOpening && svgRef.current) {
     const ow = project.walls.find((x) => x.id === selectedOpening.wallId);
     if (ow) {
-      const cu = ow.a.u + (ow.b.u - ow.a.u) * selectedOpening.offsetT;
-      const cv = ow.a.v + (ow.b.v - ow.a.v) * selectedOpening.offsetT;
+      const { u: cu, v: cv } = pointOnWall(ow, selectedOpening.offsetT);
       const cx = svgRef.current.clientWidth * 0.5 + pan.x;
       const cy = svgRef.current.clientHeight * 0.5 + pan.y;
       selectedOpeningScreen = {
@@ -1139,13 +1145,15 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       {/* Floating Wall Quick-Bar (Adjust Length cm + Delete) */}
       {selectedWall && selectedWallScreen && !wallStart && (
         <div
-          className="ps-wall-popover"
-          style={{
-            left: selectedWallScreen.x,
-            top: Math.max(24, selectedWallScreen.y - 54),
-          }}
+          className={`ps-wall-popover${onUpdateWall ? ' docked' : ''}`}
+          style={
+            onUpdateWall
+              ? { pointerEvents: dragCurve ? 'none' : undefined }
+              : { left: selectedWallScreen.x, top: Math.max(24, selectedWallScreen.y - 54) }
+          }
           onPointerDown={(e) => e.stopPropagation()}
         >
+          {onUpdateWall && <span className="ps-wall-unit">Length</span>}
           <input
             type="number"
             min={20}
@@ -1172,6 +1180,54 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           >
             <Trash2 size={14} />
           </button>
+          {onUpdateWall && (
+            <div className="ps-wall-more">
+              <div className="ps-shape-btns" role="group" aria-label="Wall shape">
+                {([['straight', 'Straight'], ['curve', 'Curve'], ['s', 'S']] as const).map(([shape, label]) => {
+                  const n = selectedWall.curve?.length ?? 0;
+                  const on = shape === 'straight' ? n === 0 : shape === 'curve' ? n === 1 : n > 1;
+                  return (
+                    <button
+                      key={shape}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => !on && onUpdateWall(selectedWall.id, { curve: shapeWall(selectedWall, shape) })}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+                {isCurved(selectedWall) && (
+                  <button
+                    type="button"
+                    title="Add one more dot to drag"
+                    onClick={() => onUpdateWall(selectedWall.id, { curve: addCurvePoint(selectedWall) })}
+                  >
+                    + dot
+                  </button>
+                )}
+              </div>
+              {([['Height', 'heightCm', 30, 1000], ['Thick', 'thicknessCm', 5, 200]] as const).map(([label, field, min, max]) => (
+                <label key={field}>
+                  {label}
+                  <input
+                    key={`${selectedWall.id}-${selectedWall[field]}`}
+                    type="number"
+                    min={min}
+                    max={max}
+                    className="ps-wall-len-input"
+                    defaultValue={selectedWall[field]}
+                    onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                    onBlur={(e) => {
+                      const n = Math.round(parseFloat(e.target.value));
+                      if (!Number.isFinite(n)) e.target.value = String(selectedWall[field]);
+                      else if (n !== selectedWall[field]) onUpdateWall(selectedWall.id, { [field]: Math.max(min, Math.min(max, n)) });
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {/* Minimal Zoom Pill */}
@@ -1287,15 +1343,11 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
             />
           ))}
           {traceWalls.map((w) => {
-            const a = toSvg(w.a.u, w.a.v);
-            const b = toSvg(w.b.u, w.b.v);
             return (
-              <line
+              <polyline
                 key={`trace-${w.id}`}
-                x1={a.x}
-                y1={a.y}
-                x2={b.x}
-                y2={b.y}
+                points={linePoints(w)}
+                fill="none"
                 stroke="#f59e0b"
                 strokeOpacity={0.55}
                 strokeWidth={2}
@@ -1639,7 +1691,8 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           {project.walls.map((w) => {
             const sa = toSvg(w.a.u, w.a.v);
             const sb = toSvg(w.b.u, w.b.v);
-            const lenM = Math.hypot(w.b.u - w.a.u, w.b.v - w.a.v);
+            const lenM = wallLength(w);
+            const midP = pointOnWall(w, 0.5);
             const strokeW = Math.max(3, (w.thicknessCm / 100) * zoom);
             const isSel =
               selectedItemId === w.id || selectedItemIds.includes(w.id);
@@ -1675,18 +1728,17 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                   onSelectItem(w.id);
                 }}
               >
-                <line
-                  x1={sa.x}
-                  y1={sa.y}
-                  x2={sb.x}
-                  y2={sb.y}
+                <polyline
+                  points={linePoints(w)}
+                  fill="none"
+                  strokeLinejoin="round"
                   stroke={isEqualMatch ? '#60a5fa' : isSel ? '#38bdf8' : '#e6edf3'}
                   strokeWidth={strokeW}
                   strokeLinecap="square"
                 />
                 {(!quietLengths || isSel || lenM * zoom > 70) && <text
-                  x={(sa.x + sb.x) / 2}
-                  y={(sa.y + sb.y) / 2 - strokeW * 0.7 - 6}
+                  x={midP.u * zoom}
+                  y={-midP.v * zoom - strokeW * 0.7 - 6}
                   textAnchor="middle"
                   fill={isEqualMatch ? '#60a5fa' : '#9aa4b2'}
                   fontSize={11}
@@ -1738,14 +1790,10 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           {project.openings.map((op) => {
             const w = project.walls.find((x) => x.id === op.wallId);
             if (!w) return null;
-            const len = Math.hypot(w.b.u - w.a.u, w.b.v - w.a.v) || 1;
-            const ux = (w.b.u - w.a.u) / len;
-            const uy = (w.b.v - w.a.v) / len;
+            const { u: cu, v: cv, du: ux, dv: uy } = pointOnWall(w, op.offsetT);
             // Perpendicular normal in plane (u, v)
             const nx = -uy;
             const ny = ux;
-            const cu = w.a.u + (w.b.u - w.a.u) * op.offsetT;
-            const cv = w.a.v + (w.b.v - w.a.v) * op.offsetT;
             const wM = op.widthCm / 100;
             const halfW = wM * 0.5;
             const p0 = toSvg(cu - ux * halfW, cv - uy * halfW);
@@ -1985,15 +2033,37 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
             />
           )}
 
+          {/* Dots that bend the selected wall */}
+          {onUpdateWall && selectedWall && activeTool === 'select' &&
+            selectedWall.curve?.map((p, index) => {
+              const q = toSvg(p.u, p.v);
+              return (
+                <circle
+                  key={`curve-${index}`}
+                  className="ps-curve-dot"
+                  cx={q.x}
+                  cy={q.y}
+                  r={7}
+                  fill="#f59e0b"
+                  stroke="#0d1117"
+                  strokeWidth={2}
+                  style={{ cursor: 'grab' }}
+                  onPointerDown={(e) => {
+                    if (e.button !== 0) return;
+                    e.stopPropagation();
+                    setDragCurve({ wallId: selectedWall.id, index });
+                  }}
+                >
+                  <title>Drag to bend the wall</title>
+                </circle>
+              );
+            })}
+
           {/* Hover preview for Door / Window */}
           {hoverWallHit && (
             (() => {
               const w = hoverWallHit.wall;
-              const len = Math.hypot(w.b.u - w.a.u, w.b.v - w.a.v) || 1;
-              const ux = (w.b.u - w.a.u) / len;
-              const uy = (w.b.v - w.a.v) / len;
-              const cu = w.a.u + (w.b.u - w.a.u) * hoverWallHit.t;
-              const cv = w.a.v + (w.b.v - w.a.v) * hoverWallHit.t;
+              const { u: cu, v: cv, du: ux, dv: uy } = pointOnWall(w, hoverWallHit.t);
               const halfW =
                 (activeTool === 'door' ? doorWidthCm : windowWidthCm) / 200;
               const p0 = toSvg(cu - ux * halfW, cv - uy * halfW);
@@ -2015,11 +2085,9 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           {/* Hover Wall T-Junction Indicator (Blue dashed centerline + node) */}
           {activeTool === 'wall' && hoverWallSnap && (
             <g pointerEvents="none">
-              <line
-                x1={toSvg(hoverWallSnap.wall.a.u, hoverWallSnap.wall.a.v).x}
-                y1={toSvg(hoverWallSnap.wall.a.u, hoverWallSnap.wall.a.v).y}
-                x2={toSvg(hoverWallSnap.wall.b.u, hoverWallSnap.wall.b.v).x}
-                y2={toSvg(hoverWallSnap.wall.b.u, hoverWallSnap.wall.b.v).y}
+              <polyline
+                points={linePoints(hoverWallSnap.wall)}
+                fill="none"
                 stroke="#38bdf8"
                 strokeWidth={2}
                 strokeDasharray="6 5"

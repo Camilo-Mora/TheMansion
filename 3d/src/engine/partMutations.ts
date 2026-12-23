@@ -1,5 +1,6 @@
 import type { Point2D } from '../types/cad';
 import type { PartOpening, PartProject, PartWall } from '../types/partStudio';
+import { nearestOnWall, wallLength, wallPiece, withEnds } from './wallCurve';
 
 // Pure editing steps for one floor plan. They follow the same rules as the Part
 // Studio in App.tsx, without depending on the mountain project.
@@ -11,15 +12,11 @@ const clampT = (t: number) => Math.max(0.02, Math.min(0.98, t));
 
 function splitWall(p: PartProject, wallId: string, pt: Point2D): PartProject {
   const w = p.walls.find((x) => x.id === wallId);
-  if (!w) return p;
-  const dx = w.b.u - w.a.u;
-  const dv = w.b.v - w.a.v;
-  const lenSq = dx * dx + dv * dv;
-  if (lenSq < 1e-6) return p;
-  const t = ((pt.u - w.a.u) * dx + (pt.v - w.a.v) * dv) / lenSq;
+  if (!w || wallLength(w) < 1e-3) return p;
+  const { t } = nearestOnWall(pt, w);
   if (t <= 0.02 || t >= 0.98) return p;
-  const w1: PartWall = { ...w, id: newId('pw'), b: { ...pt } };
-  const w2: PartWall = { ...w, id: newId('pw'), a: { ...pt } };
+  const w1: PartWall = { ...w, ...wallPiece(w, 0, t), id: newId('pw'), b: { ...pt } };
+  const w2: PartWall = { ...w, ...wallPiece(w, t, 1), id: newId('pw'), a: { ...pt } };
   return {
     ...p,
     walls: p.walls.flatMap((x) => (x.id === wallId ? [w1, w2] : [x])),
@@ -35,15 +32,8 @@ function splitWall(p: PartProject, wallId: string, pt: Point2D): PartProject {
 
 const wallAt = (p: PartProject, pt: Point2D) =>
   p.walls.find((w) => {
-    const dx = w.b.u - w.a.u;
-    const dv = w.b.v - w.a.v;
-    const lenSq = dx * dx + dv * dv;
-    if (lenSq < 1e-6) return false;
-    const t = ((pt.u - w.a.u) * dx + (pt.v - w.a.v) * dv) / lenSq;
-    return (
-      t > 0.02 && t < 0.98 &&
-      Math.hypot(pt.u - w.a.u - dx * t, pt.v - w.a.v - dv * t) < 0.05
-    );
+    const n = nearestOnWall(pt, w);
+    return n.t > 0.02 && n.t < 0.98 && n.dist < 0.05;
   });
 
 export function addWall(
@@ -75,7 +65,7 @@ export function moveItems(p: PartProject, ids: string[], du: number, dv: number)
   const mv = (q: Point2D) => ({ u: q.u + du, v: q.v + dv });
   return {
     ...p,
-    walls: p.walls.map((w) => (s.has(w.id) ? { ...w, a: mv(w.a), b: mv(w.b) } : w)),
+    walls: p.walls.map((w) => (s.has(w.id) ? { ...w, a: mv(w.a), b: mv(w.b), curve: w.curve?.map(mv) } : w)),
     objects: p.objects.map((o) => (s.has(o.id) ? { ...o, u: o.u + du, v: o.v + dv } : o)),
   };
 }
@@ -87,7 +77,7 @@ export function duplicateItems(p: PartProject, ids: string[]): { plan: PartProje
   const walls = p.walls.filter((w) => s.has(w.id)).map((w) => {
     const id = newId('pw');
     map.set(w.id, id);
-    return { ...w, id, a: mv(w.a), b: mv(w.b) };
+    return { ...w, id, a: mv(w.a), b: mv(w.b), curve: w.curve?.map(mv) };
   });
   const openings: PartOpening[] = p.openings
     .filter((o) => map.has(o.wallId))
@@ -111,7 +101,7 @@ export function resizeWall(p: PartProject, id: string, lengthCm: number): PartPr
   if (!w) return p;
   const dx = w.b.u - w.a.u;
   const dv = w.b.v - w.a.v;
-  const k = Math.max(0.2, lengthCm / 100) / (Math.hypot(dx, dv) || 1);
+  const k = Math.max(0.2, lengthCm / 100) / (wallLength(w) || 1);
   const r = (n: number) => Math.round(n * 100) / 100;
   // Walls that share the moving corner follow it, so the room stays closed
   return moveNode(p, w.b, { u: r(w.a.u + dx * k), v: r(w.a.v + dv * k) });
@@ -121,10 +111,8 @@ export function moveNode(p: PartProject, from: Point2D, to: Point2D): PartProjec
   const hit = (q: Point2D) => Math.abs(q.u - from.u) < 0.02 && Math.abs(q.v - from.v) < 0.02;
   return {
     ...p,
-    walls: p.walls.map((w) => ({
-      ...w,
-      a: hit(w.a) ? { ...to } : w.a,
-      b: hit(w.b) ? { ...to } : w.b,
-    })),
+    walls: p.walls.map((w) =>
+      hit(w.a) || hit(w.b) ? withEnds(w, hit(w.a) ? { ...to } : w.a, hit(w.b) ? { ...to } : w.b) : w
+    ),
   };
 }
