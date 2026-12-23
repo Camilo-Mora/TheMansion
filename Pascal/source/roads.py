@@ -74,6 +74,9 @@ O['truck']=option([(q,rd,3.25),ap],ct);O['garage']=option([(q,rd,3.25),ap],ct,gr
 b=min((b for b in pickle.load(open('high.pkl','rb')) if b[2]==15 and 1528.65<=b[1]<1529.6),key=lambda b:b[0]);print('higher',[round(float(v),1) for v in b[1:16]])
 q,rd,z,ex,ye=b[16],b[17]-1542,b[1]-1542,b[10],b[11]
 O['high']=option([(q,rd,3.25),(np.linspace([ex-.5,ye-4.6],[ex+10.5,ye-4.6],20),np.full(20,z),1.7)],(ex-17,ye-6.3,ex,ye+9.3,z),(ex-17,ye+3.8,ex,ye+9.3,'n'))
+# pushed into the hill under the north patio, about 1.4 m higher again, still 15%
+b=pickle.load(open('near.pkl','rb'));q,rd,z,ex,ye=b[16],b[17]-1542,b[2]-1542,b[8],b[9]
+O['near']=option([(q,rd,3.25),(np.linspace([ex-.5,ye-4.6],[ex+13,ye-4.6],20),np.full(20,z),1.7)],(ex-17,ye-6.3,ex,ye+9.3,z),(ex-17,ye+3.8,ex,ye+9.3,'n'))
 b=min((b for b in pickle.load(open('wide.pkl','rb')) if b[1]=='further up'),key=lambda b:b[0]);q=b[-1];q=q[q[:,1]<-24.5];lq=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))]
 O['west']=option([(q,1524-1542+14*lq/lq[-1],2.5)],(-27.6,-25.5,-20.7,-5.5,-4.),(-20.7,-23.6,-15.2,-10.1,'w'))
 G['opt']=O;G['t']=dict(nx=len(xs),nz=len(zs),xs=np.round(xs,2).tolist(),zs=np.round(zs,2).tolist(),h=i16(base,40),m=base64.b64encode(mask.tobytes()).decode())
