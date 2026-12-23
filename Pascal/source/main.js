@@ -6,6 +6,7 @@ export const VIEWS={
  south:{p:[26,22,62],t:[1,1,-6],n:'From the south'},
  top:{p:[1,116,-4],t:[1,0,-4.1],n:'Straight down'},
  pool:{p:[-13,5.5,17],t:[3,0,-6],n:'Pool terrace'},
+ road:{p:[38,15,-124],t:[11,-14,-56],n:'The road'},
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -19,5 +20,7 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 const tb=document.getElementById('dusk'),lb=document.getElementById('cut');
 if(tb)tb.onchange=()=>{A.time(tb.checked?'dusk':'day',R);need()};
 if(lb)lb.onchange=()=>{A.cut(lb.checked);need();if(lb.checked)go('top')};
+const rd=document.querySelectorAll('[name=road]');const setRoad=k=>{A.road(k);need();try{localStorage.setItem('road',k)}catch{}};rd.forEach(r=>r.onchange=()=>{if(r.checked){setRoad(r.value);if(!lb.checked)go(r.value==='west'?'west':'road')}});
+let st='garage';try{st=localStorage.getItem('road')||st}catch{}{const e=[...rd].find(r=>r.value===st)||rd[0];if(e){e.checked=true;A.road(e.value)}}
 const ld=document.getElementById('load');if(ld)ld.hidden=true;
 window.__={A,R,cam,C,go,THREE,need,VIEWS};

@@ -27,6 +27,7 @@ const M={
  fire:new THREE.MeshStandardMaterial({color:0xff7a20,emissive:0xff6a10,emissiveIntensity:2}),
  path:new THREE.MeshStandardMaterial({color:0xb7b1a6,roughness:.9}),
  white:new THREE.MeshStandardMaterial({color:0xe9e4da,roughness:.9}),
+ road:new THREE.MeshStandardMaterial({color:0xa39e94,roughness:.95}),
  plant:new THREE.MeshStandardMaterial({color:0x3f6a2c,roughness:1,flatShading:true})
 };
 function worldUV(g){ // box-project so textures keep real-world size
@@ -49,8 +50,9 @@ export function build(){
   const n=ns(x,z)*.5+.5;c.copy(c1).lerp(c2,n*.75);c.lerp(c3,Math.min(1,Math.max(0,sl-.25)*.9));if(sl>1.1)c.lerp(c4,.25*n);
   const R=Math.hypot(x,z);if(R>90){const f=Math.min(1,(R-90)/200),m=ns(x/60,z/50)*.5+.5;c.lerp(new THREE.Color(0x3a4f2c).lerp(new THREE.Color(0x6b7a42),m*.7),f)}
   {const q=R>90?.03:.14;c.multiplyScalar(1-q+rnd()*2*q)};col.set([c.r,c.g,c.b],k*3)}
- const idx=[];for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,d=a+nx,e=d+1;for(const t of[[a,d,b],[b,d,e]]){const s=K[t[0]]+K[t[1]]+K[t[2]];if(s===0||s===3)idx.push(...t)}}
- const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.setIndex(idx);tg.computeVertexNormals();
+ const mkIdx=drop=>{const D=new Set(drop||[]),idx=[];for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){if(D.has(j*(nx-1)+i))continue;const a=j*nx+i,b=a+1,d=a+nx,e=d+1;for(const t of[[a,d,b],[b,d,e]]){const s=K[t[0]]+K[t[1]]+K[t[2]];if(s===0||s===3)idx.push(...t)}}return idx};
+ const pub=b64(G.pub,Int32Array);for(const k of pub){const v=.93+rnd()*.14;col.set([.40*v,.35*v,.28*v],k*3)}
+ const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(pos,3));tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.setIndex(mkIdx());tg.computeVertexNormals();
  const full=pos.slice(),cut=pos.slice(),colF=col.slice(),colC=col.slice();for(let k=0;k<nx*nz;k++)if(cut[k*3+1]>LOW-.15){cut[k*3+1]=LOW-.15;colC.set([.30,.20,.12],k*3)}
  const ground=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=ground.castShadow=true;scene.add(ground);
  // ---------- upper terrace, pool
@@ -123,7 +125,8 @@ export function build(){
  // ---------- trees and shrubs
  const blob=(n,s)=>{const gs=[];for(let i=0;i<n;i++){let g=new THREE.IcosahedronGeometry(s*(.55+rnd()*.4),n>3?2:1);g.deleteAttribute('normal');g.deleteAttribute('uv');g=mergeVertices(g);const p=g.attributes.position;for(let k=0;k<p.count;k++){const v=V(p.getX(k),p.getY(k),p.getZ(k)),f=1+.16*Math.sin(v.x*7+i)*Math.sin(v.y*6+i*2)*Math.sin(v.z*7)+.08*Math.sin(v.x*17)*Math.sin(v.z*19+v.y*13);p.setXYZ(k,v.x*f,v.y*f*.8,v.z*f)}g.translate((rnd()-.5)*s*1.5,(rnd()-.3)*s*.7,(rnd()-.5)*s*1.5);gs.push(g)}const g=mergeGeometries(gs);g.computeVertexNormals();return g};
  const all=[G.terrace,...Object.values(G.patios),...Object.values(G.rooms).map(r=>[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]])].map(p=>grow(p,1));
- const free=(x,z)=>!all.some(p=>inP([x,z],p));
+ const feet=Object.values(G.opt).filter(o=>o.foot).map(o=>o.foot),PK=new Set([...pub,...b64(G.opt.now.paint,Int32Array)]),cell=(x,z)=>{let i=0,j=0;while(i<nx-2&&T.xs[i+1]<x)i++;while(j<nz-2&&T.zs[j+1]<z)j++;return j*nx+i};
+ const free=(x,z)=>!all.some(p=>inP([x,z],p))&&!feet.some(p=>inP([x,z],p))&&!PK.has(cell(x,z))&&!(x>-14&&x<66&&z<-80&&z>-135);
  // keep the valley side of every patio open
  const view=(x,z)=>Object.entries(G.patios).some(([k,p])=>{const f=G.rooms[k].face;let a=1e9,b=-1e9,c=1e9,d=-1e9;p.forEach(q=>{a=Math.min(a,q[0]);b=Math.max(b,q[0]);c=Math.min(c,q[1]);d=Math.max(d,q[1])});return f==='n'?x>a-1&&x<b+1&&z<c+2&&z>c-16:z>c-1&&z<d+1&&(f==='e'?x>b-2&&x<b+16:x<a+2&&x>a-16)});
  const fm=()=>new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
@@ -142,6 +145,35 @@ export function build(){
    const q=sky.material.uniforms;q.turbidity.value=dusk?5:3;q.rayleigh.value=dusk?2.2:.9;q.mieCoefficient.value=.004;q.mieDirectionalG.value=.8;q.sunPosition.value.copy(s);
    scene.fog=new THREE.FogExp2(dusk?0xb79a94:0xbccfdc,dusk?.00034:.00036);lights.forEach(l=>l.intensity=dusk?26:3);M.warm.emissiveIntensity=dusk?.75:.18;renderer.toneMappingExposure=dusk?.85:.68;
    const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),s2=new Sky();s2.scale.setScalar(900);for(const k in q)if(s2.material.uniforms[k]&&q[k].value!==undefined)s2.material.uniforms[k].value=q[k].value;es.add(s2);scene.environment=pm.fromScene(es,0,1,2000).texture;scene.environmentIntensity=dusk?.35:.28;pm.dispose()},
-  cut(on){upper.visible=!on;tg.attributes.position.array.set(on?cut:full);tg.attributes.color.array.set(on?colC:colF);tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()}};
+  // ---------- road options: each one is a patch over the untouched ground, built on first use
+  road(name){cur=name;for(const k in grp)grp[k].visible=k===name;const f=full.slice(),c=colF.slice(),o=G.opt[name];
+   if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
+   if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3)});if(!grp[name])grp[name]=mkRoad(o)}
+   now=[f,c,o&&o.drop];paint()},
+  cut(on){cutOn=on;upper.visible=!on;paint()}};
+ let cutOn=false,cur='none',now=[full,colF,null];const grp={};
+ const paint=()=>{const[f,c,d]=now,P=tg.attributes.position.array,Q=tg.attributes.color.array;P.set(f);Q.set(c);if(cutOn)for(let k=0;k<nx*nz;k++)if(P[k*3+1]>LOW-.15){P[k*3+1]=LOW-.15;Q.set([.30,.20,.12],k*3)}
+  tg.setIndex(mkIdx(d));tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()};
+ function mkRoad(o){const g=new THREE.Group();scene.add(g);
+  const strip=(p,w,dy,m)=>{const V3=[];for(let i=0;i<p.length;i++){const a=p[Math.max(i-1,0)],b=p[Math.min(i+1,p.length-1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx_=-(b[1]-a[1])/l,nz_=(b[0]-a[0])/l;V3.push([p[i][0]-nx_*w,p[i][2]+dy,p[i][1]-nz_*w],[p[i][0]+nx_*w,p[i][2]+dy,p[i][1]+nz_*w])}
+   const q=[];for(let i=0;i<p.length-1;i++){const a=V3[2*i],b=V3[2*i+1],c=V3[2*i+2],d=V3[2*i+3];q.push(...a,...b,...c,...b,...d,...c)}const G_=new THREE.BufferGeometry();G_.setAttribute('position',new THREE.BufferAttribute(new Float32Array(q),3));const mm=m.clone();mm.side=2;return add(g,G_,mm,{cast:false})};
+  o.roads.forEach((r,i)=>{strip(r.p,r.w,i?.0:.02,M.road)});
+  if(o.court){const[a,b,c,d,y]=o.court;bx(g,a,y-.3,b,c,y+.01,d,M.deck,{cast:false})}
+  if(o.garage){const[a,b,c,d,s]=o.garage,y=o.court[4],H=3,n=5,N=s==='n';
+   bx(g,a,y-.2,b,c,y+.03,d,M.conc);if(N){bx(g,a-.3,y,b,a,y+H,d,M.stone);bx(g,c,y,b,c+.3,y+H,d,M.stone);bx(g,a,y,d-.2,c,y+H,d,M.warm)}else{bx(g,a,y,b-.3,c,y+H,b,M.stone);bx(g,a,y,d,c,y+H,d+.3,M.stone);bx(g,c-.2,y,b,c,y+H,d,M.warm)}
+   bx(g,a-.3,y+H,b-(N?1:.3),c+.3,y+H+.4,d+.3,M.conc);if(!N)bx(g,a-1,y+H,b-.3,a,y+H+.4,d+.3,M.conc);
+   // stone wall above the opening, up to the hillside
+   let top=-99;for(let i=0;i<=8;i++){const t=i/8;top=Math.max(top,N?hAt(a+(c-a)*t,b+.8):hAt(a+.8,b+(d-b)*t))}top=Math.max(top+.25,y+H+.7);
+   if(N)bx(g,a-.3,y+H+.4,b-.15,c+.3,top,b+.6,M.stone);else bx(g,a-.15,y+H+.4,b-.3,a+.6,top,d+.3,M.stone);
+   const step=(N?c-a:d-b)/n;for(let i=1;i<n;i++)if(i===2||i===4){const t=(N?a:b)+step*i;N?bx(g,t-.15,y,b,t+.15,y+H,b+.3,M.conc):bx(g,a,y,t-.15,a+.3,y+H,t+.15,M.conc)}
+   const cl=[0x2b2d30,0x8f2a22,0xd9d6cf,0x33506b];[0,1,2,4].forEach((i,k)=>{const t=(N?a:b)+step*(i+.5),m=new THREE.MeshStandardMaterial({color:cl[k],roughness:.35,metalness:.3}),e=N?b+.6:a+.6;car(g,N?t:e+2.3,y+.03,N?e+2.3:t,N?-Math.PI/2:0,m)});
+   const L=new THREE.PointLight(0xffd9a0,14,16,1.5);L.position.set((a+c)/2,y+2.6,(b+d)/2);g.add(L)}
+  else if(o.court&&o===G.opt.truck){const[a,b,c,d,y]=o.court;truck(g,a+7.2,y,d-6.8,-Math.PI/2);const pile=(x,z,w,h,l,m)=>bx(g,x,y,z,x+w,y+h,z+l,m);pile(a+1,d-3,2.4,1.1,1.6,M.stone);pile(a+1,d-5.4,2.4,.7,1.6,M.wood);pile(a+1,d-7.6,3,.4,1.4,M.steel)}
+  if(o===G.opt.truck||o===G.opt.garage){const p=o.roads[0].p,i=Math.round(p.length*.42),a=p[i],b=p[i+1],h=Math.atan2(b[1]-a[1],b[0]-a[0]);(o===G.opt.truck?truck:(q,x,y,z,r)=>car(q,x,y,z,r,new THREE.MeshStandardMaterial({color:0xe8e6e0,roughness:.35,metalness:.3})))(g,a[0],a[2]+.05,a[1],h)}
+  for(const r of o.rail){const[x0,z0,y0,x1,z1,y1]=r,L=Math.hypot(x1-x0,z1-z0),t=Math.atan2(z1-z0,x1-x0);add(g,new THREE.BoxGeometry(.1,.9,.1).translate(x0,y0+.45,z0),M.steel);for(const e of[.5,.85])add(g,new THREE.BoxGeometry(L+.05,.12,.06).rotateZ(Math.atan2(y1-y0,L)).rotateY(-t).translate((x0+x1)/2,(y0+y1)/2+e,(z0+z1)/2),M.wood)}
+  return g}
+ const put=(g,x,y,z,r,parts)=>parts.forEach(([a,b,c,d,e,f,m])=>add(g,new THREE.BoxGeometry(d,e,f).translate(a,b+e/2,c).rotateY(-r).translate(x,y,z),m));
+ function car(g,x,y,z,r,m){put(g,x,y,z,r,[[0,.45,0,4.9,.55,1.85,m],[-.2,1,0,2.8,.6,1.65,M.dark],[-.2,1.6,0,2.5,.06,1.6,m],[1.5,.05,0,.7,.6,1.9,M.steel],[-1.5,.05,0,.7,.6,1.9,M.steel]])}
+ function truck(g,x,y,z,r){const w=new THREE.MeshStandardMaterial({color:0xd98a1c,roughness:.5});put(g,x,y,z,r,[[3.3,.6,0,2.2,2.2,2.4,M.white],[4.2,1.6,0,.45,.9,2.2,M.dark],[-1,.8,0,6.2,.3,2.3,M.steel],[-1,1.1,0,6.2,1.5,2.45,w],[3.1,.0,0,1,.95,2.5,M.dark],[-1.4,.0,0,1,.95,2.5,M.dark],[-2.8,.0,0,1,.95,2.5,M.dark]])}
  return api}
 export {THREE};
