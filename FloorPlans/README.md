@@ -1,9 +1,9 @@
-# Floor plans
+# Floor planner
 
-One `.json` file per plan. Open `index.html` here, or press **Floor** on the main page.
+`index.html` is the floor planner page. The plans themselves are in `Pascal/floor plans`, one `.json` file per plan.
 
-- **Save** writes into this folder (Chrome or Edge). The first time, choose this `FloorPlans` folder.
+- **Save** writes into `Pascal/floor plans` (Chrome or Edge). The first time, choose that folder.
 - Then commit and push, so that the website shows the change.
-- `index.json` is the list of plans the website reads. Save keeps it up to date.
+- `index.json`, next to the plans, is the list the website reads. Save keeps it up to date.
 - `index.html` is built from `3d/src/floor`. Do not edit it by hand. `npm run build` inside `3d` rebuilds it, and GitHub does it too on every push.
-- The plans are independent from the mountain viewer in `Pascal`. All plans share its map position: `u` = metres east, `v` = metres north, so floors line up.
+- The plans are independent from the mountain viewer. All plans share its map position: `u` = metres east, `v` = metres north, so floors line up.

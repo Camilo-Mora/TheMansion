@@ -2,6 +2,7 @@
 .fp-side { width: 264px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; box-sizing: border-box; background: #12171f; border-right: 1px solid rgba(255,255,255,.1); font-size: 13px; }
 .fp-side button, .fp-side select { font: inherit; color: inherit; cursor: pointer; }
 .fp-side :focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+.fp-links { display: flex; justify-content: space-between; }
 .fp-back { display: inline-flex; gap: 6px; align-items: center; color: #9fb0c3; text-decoration: none; }
 .fp-back:hover { color: #fff; }
 .fp-side h1 { font-size: 19px; margin: 0; }

@@ -2,7 +2,7 @@ import type { CustomObjectBlueprint, PartProject } from '../types/partStudio';
 
 export type FloorKind = 'upper' | 'lower' | 'garage' | 'other';
 
-/** One floor plan = one JSON file in the FloorPlans folder. */
+/** One floor plan = one JSON file in the folder Pascal/floor plans. */
 export interface FloorPlan extends PartProject {
   format: 'mansion-floorplan';
   version: 1;
@@ -26,6 +26,8 @@ type PickerWindow = Window & {
 };
 
 const INDEX = 'index.json';
+export const FOLDER = 'floor plans';
+export const FOLDER_PATH = 'Pascal\\floor plans';
 export const canUseFolder = () =>
   typeof (window as PickerWindow).showDirectoryPicker === 'function';
 
@@ -64,7 +66,7 @@ function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<
 }
 export const rememberedFolder = async (): Promise<Dir | null> => {
   try {
-    return ((await idb('readonly', (s) => s.get('dir'))) as Dir | undefined) ?? null;
+    return ((await idb('readonly', (s) => s.get('plans'))) as Dir | undefined) ?? null;
   } catch {
     return null;
   }
@@ -82,17 +84,23 @@ export async function pickFolder(): Promise<Dir | null> {
     if ((e as DOMException).name === 'AbortError') return null;
     throw e;
   }
-  // Choosing the repository folder also works: use its FloorPlans folder
-  try {
-    dir = (await dir.getDirectoryHandle('FloorPlans')) as Dir;
-  } catch {
-    /* the chosen folder is used as it is */
-  }
-  return dir;
+  // Choosing TheMansion or Pascal also works: go down to "floor plans" from there
+  if (dir.name === FOLDER) return dir;
+  const down = async (d: Dir, name: string) => {
+    try {
+      return (await d.getDirectoryHandle(name)) as Dir;
+    } catch {
+      return null;
+    }
+  };
+  const pascal = (await down(dir, 'Pascal')) ?? dir;
+  const found = await down(pascal, FOLDER);
+  if (!found) throw new Error(`"${dir.name}" is not the right folder. Choose ${FOLDER_PATH}, inside TheMansion.`);
+  return found;
 }
 export async function rememberFolder(dir: Dir) {
   try {
-    await idb('readwrite', (s) => s.put(dir, 'dir'));
+    await idb('readwrite', (s) => s.put(dir, 'plans'));
   } catch {
     /* works for this visit only */
   }
@@ -144,7 +152,7 @@ export type PlanFolder = Dir;
 // ---- without a folder: the website's own copy, or the one built into the page
 export async function readWebsite(): Promise<LoadedPlan[]> {
   try {
-    const base = import.meta.env.DEV ? '/FloorPlans/' : './';
+    const base = import.meta.env.DEV ? '/floor-plans/' : '../Pascal/floor%20plans/';
     const get = async (f: string) => {
       const r = await fetch(base + encodeURIComponent(f), { cache: 'no-cache' });
       if (!r.ok) throw new Error(String(r.status));
@@ -159,7 +167,7 @@ export async function readWebsite(): Promise<LoadedPlan[]> {
   } catch {
     /* opened by double click, or offline */
   }
-  const built = import.meta.glob('../../../FloorPlans/*.json', { eager: true, import: 'default' });
+  const built = import.meta.glob('../../../Pascal/floor plans/*.json', { eager: true, import: 'default' });
   return Object.entries(built)
     .filter(([, plan]) => isPlan(plan))
     .map(([k, plan]) => ({ file: decodeURIComponent(k.split('/').pop()!), plan: plan as FloorPlan }));

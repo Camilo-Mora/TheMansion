@@ -10,7 +10,7 @@ import {
 } from '../engine/partMutations';
 import type { CustomObjectBlueprint, PartObject, PartOpening, PartProject } from '../types/partStudio';
 import {
-  canUseFolder, download, fileNameFor, folderReady, isPlan, pickFolder, readFolder, readPlan,
+  FOLDER_PATH, canUseFolder, download, fileNameFor, folderReady, isPlan, pickFolder, readFolder, readPlan,
   readWebsite, rememberFolder, rememberedFolder, removePlan, writePlan,
   type FloorKind, type FloorPlan, type LoadedPlan, type PlanFolder,
 } from './planFiles';
@@ -185,7 +185,7 @@ export default function FloorPlanner() {
       if (!canUseFolder()) {
         download(file, plan);
         done();
-        setNote(`Downloaded "${file}". Put it in the FloorPlans folder.` +
+        setNote(`Downloaded "${file}". Put it in ${FOLDER_PATH}.` +
           (cur.saved === '' ? ` It is new, so add its name to index.json there too.` : ''));
         return;
       }
@@ -251,7 +251,7 @@ export default function FloorPlanner() {
   };
   const remove = async (i: Item) => {
     const onDisk = i.saved !== '';
-    if (onDisk && !linked) return setNote('Connect the FloorPlans folder first, then delete.');
+    if (onDisk && !linked) return setNote('Connect the folder first, then delete.');
     if (!window.confirm(`Delete "${i.plan.name}"?` + (onDisk ? ` This also deletes the file ${i.file}.` : ''))) return;
     try {
       if (onDisk && dir) await removePlan(dir, i.file);
@@ -283,7 +283,10 @@ export default function FloorPlanner() {
   return (
     <div className="fp-page">
       <nav className="fp-side" aria-label="Floor plans">
-        <a className="fp-back" href="../index.html"><ArrowLeft size={14} /> Main page</a>
+        <div className="fp-links">
+          <a className="fp-back" href="../index.html"><ArrowLeft size={14} /> Main page</a>
+          <a className="fp-back" href="../Pascal/index.html">3D mountain</a>
+        </div>
         <h1>Floor plans</h1>
         <div className="fp-tree">
           {FLOORS.map(([floor, label]) => {
@@ -347,7 +350,7 @@ export default function FloorPlanner() {
           }} />
           <p role="status">
             {note || (linked ? `Saving into: ${dir?.name}`
-              : canUseFolder() ? 'The first time you save, choose the FloorPlans folder.'
+              : canUseFolder() ? `The first time you save, choose ${FOLDER_PATH}.`
               : 'This browser cannot save into a folder. Save downloads the file. Chrome and Edge save directly.')}
           </p>
         </div>

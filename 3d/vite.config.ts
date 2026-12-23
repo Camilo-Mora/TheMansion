@@ -55,10 +55,10 @@ function projectStoragePlugin(): Plugin {
   return {
     name: 'strataplan-project-storage',
     configureServer(server) {
-      // The Floor planner (floor.html) reads the plans of the main folder
-      server.middlewares.use('/FloorPlans', (req, res, next) => {
+      // The Floor planner (floor.html) reads the plans in Pascal/floor plans
+      server.middlewares.use('/floor-plans', (req, res, next) => {
         const name = path.basename(decodeURIComponent((req.url ?? '').split('?')[0]));
-        const file = path.resolve(__dirname, '../FloorPlans', name);
+        const file = path.resolve(__dirname, '../Pascal/floor plans', name);
         if (!name.endsWith('.json') || !fs.existsSync(file)) return next();
         res.setHeader('Content-Type', 'application/json');
         res.end(fs.readFileSync(file, 'utf8'));
