@@ -123,7 +123,8 @@ export default function FloorPlanner() {
   const edit = (fn: (p: PartProject) => PartProject, key = '') => {
     if (!cur) return;
     const now = Date.now();
-    const same = key !== '' && key === lastEdit.current.key && now - lastEdit.current.at < 900;
+    const same = key !== '' && key === lastEdit.current.key &&
+      (key.startsWith('drag-') || now - lastEdit.current.at < 900);
     lastEdit.current = { key, at: now };
     const before = cur.plan;
     if (!same) {
@@ -400,6 +401,7 @@ export default function FloorPlanner() {
               void saveCustomBlueprints(next);
             }}
             onUpdateWall={(id, q) => edit((p) => ({ ...p, walls: p.walls.map((w) => (w.id === id ? { ...w, ...q } : w)) }), 'curve' in q && q.curve ? `cv-${id}-${q.curve.length}` : '')}
+            onDragWalls={(walls, key) => edit((p) => ({ ...p, walls }), key)}
             onResizeWall={(id, cm) => edit((p) => resizeWall(p, id, cm), `rs-${id}`)}
             onMoveWallNode={(a, b) => edit((p) => moveNode(p, a, b), 'node')}
             onMoveItems={(ids, du, dv) => edit((p) => moveItems(p, ids, du, dv), 'group')}

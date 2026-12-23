@@ -21,8 +21,10 @@ import type {
 import { getObjectSpec } from '../engine/objectCatalog';
 import { renderBlueprint2D } from './ObjectPreview';
 import { findClosedWallLoops, polygonSignedArea } from '../engine/wallLoops';
+import { moveNode } from '../engine/partMutations';
+import { PlannerHelp } from './PlannerHelp';
 import {
-  addCurvePoint, isCurved, nearestOnWall, pointOnWall, shapeWall, straightenCurves, wallLength, wallPath,
+  addCurvePoint, isCurved, nearestOnWall, pointOnWall, shapeWall, straightenCurves, wallLength, wallPath, withEnds,
 } from '../engine/wallCurve';
 
 interface PartStudio2DProps {
@@ -78,6 +80,8 @@ interface PartStudio2DProps {
   traceWalls?: PartWall[];
   /** Hide wall lengths that would not fit at the current zoom (Floor planner) */
   quietLengths?: boolean;
+  /** Replaces all walls while a corner or a wall is dragged; one key per drag (Floor planner) */
+  onDragWalls?: (walls: PartWall[], key: string) => void;
   /** Enables curved walls and editing a wall's height and thickness (Floor planner) */
   onUpdateWall?: (id: string, patch: Partial<Omit<PartWall, 'id'>>) => void;
 }
@@ -94,6 +98,20 @@ function projectPointOnWall(p: Point2D, w: PartWall) {
   const q = pointOnWall(w, t);
   return { u: q.u, v: q.v, t, dist: Math.hypot(p.u - q.u, p.v - q.v) };
 }
+
+type View = { zoom: number; pan: { x: number; y: number } };
+/** Where each plan was left, so that going to 3D and back keeps the zoom */
+const lastView = new Map<string, View>();
+interface WallDrag {
+  key: string;
+  start: Point2D;
+  walls: PartWall[];
+  /** a corner being moved, or null when the wall itself moves */
+  node: Point2D | null;
+  wall: PartWall;
+}
+const samePt = (p: Point2D, q: Point2D) => Math.abs(p.u - q.u) < 0.02 && Math.abs(p.v - q.v) < 0.02;
+const cm = (n: number) => Math.round(n * 100) / 100;
 
 export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   project,
@@ -139,6 +157,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   traceWalls = [],
   quietLengths = false,
   onUpdateWall,
+  onDragWalls,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragCurve, setDragCurve] = useState<{ wallId: string; index: number } | null>(null);
@@ -223,8 +242,40 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
         }
       : null;
   };
-  const [zoom, setZoom] = useState<number>(28); // pixels per meter
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 80, y: 0 });
+  // The Floor planner uses the mouse like floorplanner.com; the mountain app keeps its own way
+  const planner = !!onDragWalls;
+  const [view, setViewState] = useState<View>({ zoom: 28, pan: { x: 80, y: 0 } });
+  const { zoom, pan } = view;
+  const viewRef = useRef<View>(view); // always the newest, also between two fast wheel steps
+  const setView = (v: View) => {
+    viewRef.current = v;
+    if (planner) lastView.set(project.id, v);
+    setViewState(v);
+  };
+  /** Zoom while the point (x, y) of the drawing area stays where it is */
+  const zoomAt = (factor: number, x?: number, y?: number) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const v = viewRef.current;
+    const next = Math.max(planner ? 4 : 8, Math.min(planner ? 300 : 90, v.zoom * factor));
+    const k = next / v.zoom;
+    const px = x === undefined ? (planner ? 120 : 0) : x - svg.clientWidth / 2;
+    const py = y === undefined ? 0 : y - svg.clientHeight / 2;
+    setView({ zoom: next, pan: { x: px - (px - v.pan.x) * k, y: py - (py - v.pan.y) * k } });
+  };
+  // Snapping reaches about 10 pixels, so zooming in gives finer control
+  const tol = Math.min(0.6, 10 / zoom);
+  const grid = zoom < 45 ? 0.25 : zoom < 100 ? 0.1 : 0.05;
+  const toGrid = (n: number) => cm(Math.round(n / grid) * grid);
+  const snapOff = useRef(false); // S held down
+  const spaceDown = useRef(false);
+  const press = useRef<{ x: number; y: number; moved: boolean; button: number; drew: boolean } | null>(null);
+  const objGrab = useRef<Point2D>({ u: 0, v: 0 });
+  const chainFirst = useRef<Point2D | null>(null);
+  const [wallDrag, setWallDrag] = useState<WallDrag | null>(null);
+  const [guides, setGuides] = useState<Array<{ from: Point2D; to: Point2D }>>([]);
+  const [dragNote, setDragNote] = useState<{ at: Point2D; text: string } | null>(null);
+  const [typed, setTyped] = useState('');
   const [wallStart, setWallStart] = useState<Point2D | null>(null);
   const [wallStartSplit, setWallStartSplit] = useState<{
     wallId: string;
@@ -252,74 +303,191 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   const [snappedGroupNode, setSnappedGroupNode] = useState<Point2D | null>(null);
   const [draggingOpeningId, setDraggingOpeningId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
+  const endChain = () => {
+    setWallStart(null);
+    setWallStartSplit(null);
+    setHoverWallSnap(null);
+    setHoverInference(null);
+    setGuides([]);
+    setTyped('');
+    chainFirst.current = null;
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (planner && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        spaceDown.current = true;
         return;
       }
-      if (e.key === 'Escape') {
-        setWallStart(null);
-        setWallStartSplit(null);
-        setHoverWallSnap(null);
-        setHoverInference(null);
-        onSelectItem(null);
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (selectedItemIds.length > 0) {
-          onDeleteItems(selectedItemIds);
-          onSelectItems([]);
-        } else if (selectedItemId) {
-          onDeleteItem(selectedItemId);
-          onSelectItem(null);
-        }
+      const k = e.key.toLowerCase();
+      if (activeTool === 'wall' && wallStart) {
+        if (/^[0-9.,]$/.test(k)) return setTyped((t) => t + (k === ',' ? '.' : k));
+        if (k === 'backspace' && typed) return setTyped((t) => t.slice(0, -1));
+        if (k === 'enter') return void placeTyped();
       }
+      if (k === 's') snapOff.current = true;
+      else if (k === 'f') fitView();
+      else if (k === 'w') onSelectTool('wall');
+    }
+    if (e.key === 'Escape') {
+      if (planner && activeTool !== 'select' && !wallStart) onSelectTool('select');
+      endChain();
+      onSelectItem(null);
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (selectedItemIds.length > 0) {
+        onDeleteItems(selectedItemIds);
+        onSelectItems([]);
+      } else if (selectedItemId) {
+        onDeleteItem(selectedItemId);
+        onSelectItem(null);
+      }
+    }
+  };
+  const live = useRef({ onKey, zoomAt });
+  useEffect(() => {
+    live.current = { onKey, zoomAt };
+  });
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => live.current.onKey(e);
+    const up = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 's') snapOff.current = false;
+      if (e.code === 'Space') spaceDown.current = false;
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedItemId, selectedItemIds, onDeleteItem, onDeleteItems, onSelectItem, onSelectItems]);
+    const lost = () => {
+      snapOff.current = false;
+      spaceDown.current = false;
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', lost);
+    // React listens to the wheel passively, which lets the page scroll as well
+    const svg = svgRef.current;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const box = svg!.getBoundingClientRect();
+      const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+      const step = Math.max(-160, Math.min(160, px)) * (e.ctrlKey ? 0.008 : 0.0014);
+      live.current.zoomAt(Math.exp(-step), e.clientX - box.left, e.clientY - box.top);
+    };
+    svg?.addEventListener('wheel', wheel, { passive: false });
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', lost);
+      svg?.removeEventListener('wheel', wheel);
+    };
+  }, []);
 
   // Reset chain when switching tools
   useEffect(() => {
     setWallStart(null);
+    setTyped('');
+    setGuides([]);
+    chainFirst.current = null;
   }, [activeTool]);
 
-  // Center the current project's walls/objects in the working space
-  useEffect(() => {
-    if (centerSeq === 0) return;
-    let minU = Infinity;
-    let maxU = -Infinity;
-    let minV = Infinity;
-    let maxV = -Infinity;
-    for (const w of project.walls) {
-      minU = Math.min(minU, w.a.u, w.b.u);
-      maxU = Math.max(maxU, w.a.u, w.b.u);
-      minV = Math.min(minV, w.a.v, w.b.v);
-      maxV = Math.max(maxV, w.a.v, w.b.v);
-    }
-    for (const o of project.objects) {
-      minU = Math.min(minU, o.u - 1);
-      maxU = Math.max(maxU, o.u + 1);
-      minV = Math.min(minV, o.v - 1);
-      maxV = Math.max(maxV, o.v + 1);
-    }
-    if (!Number.isFinite(minU)) {
-      setPan({ x: 80, y: 0 });
-      setZoom(28);
-      return;
-    }
-    const midU = (minU + maxU) * 0.5;
-    const midV = (minV + maxV) * 0.5;
-    const span = Math.max(4, maxU - minU, maxV - minV);
+  /** Show the whole plan, in the area to the right of the tool card */
+  const fitView = () => {
+    const pts: Point2D[] = [
+      ...project.walls.flatMap(wallPath),
+      ...project.objects.flatMap((o) => [{ u: o.u - 1, v: o.v - 1 }, { u: o.u + 1, v: o.v + 1 }]),
+    ];
+    if (!pts.length) return setView({ zoom: 28, pan: { x: 80, y: 0 } });
+    const us = pts.map((p) => p.u);
+    const vs = pts.map((p) => p.v);
+    const [minU, maxU, minV, maxV] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
     const svg = svgRef.current;
     const availW = Math.max(300, (svg?.clientWidth ?? 1000) - 320);
     const availH = Math.max(300, (svg?.clientHeight ?? 700) - 100);
-    const nextZoom = Math.max(10, Math.min(60, Math.min(availW, availH) / (span * 1.4)));
-    setZoom(nextZoom);
-    // Offset slightly right (+120px) to stay centered in the area right of the 256px card
-    setPan({ x: 120 - midU * nextZoom, y: midV * nextZoom });
-  }, [centerSeq, project.walls, project.objects]);
+    const z = planner
+      ? Math.min(availW / Math.max(4, maxU - minU), availH / Math.max(4, maxV - minV)) / 1.12
+      : Math.min(availW, availH) / (Math.max(4, maxU - minU, maxV - minV) * 1.4);
+    const next = Math.max(planner ? 4 : 10, Math.min(60, z));
+    setView({ zoom: next, pan: { x: 120 - (minU + maxU) * 0.5 * next, y: (minV + maxV) * 0.5 * next } });
+  };
+  // Only when asked, or when another plan opens. Never because a wall changed.
+  const fitted = useRef('');
+  useEffect(() => {
+    const now = `${project.id}:${centerSeq}`;
+    if (centerSeq === 0 || fitted.current === now) return;
+    const first = !fitted.current;
+    fitted.current = now;
+    const kept = planner && first ? lastView.get(project.id) : undefined;
+    if (kept) setView(kept);
+    else fitView();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centerSeq, project.id]);
+
+  /** Corners that can be seen on the screen, except the ones being moved */
+  const cornersInView = (walls: PartWall[], skip: Point2D[] = []): Point2D[] => {
+    const w = (svgRef.current?.clientWidth ?? 1000) / 2;
+    const h = (svgRef.current?.clientHeight ?? 700) / 2;
+    return walls
+      .flatMap((x) => [x.a, x.b])
+      .filter((p) => Math.abs(p.u * zoom + pan.x) < w && Math.abs(-p.v * zoom + pan.y) < h && !skip.some((q) => samePt(p, q)));
+  };
+  /** Lines a point up with others, separately left-right and up-down; what is not lined up goes to the grid */
+  const alignTo = (p: Point2D, others: Point2D[]) => {
+    const best = (axis: 'u' | 'v') => {
+      const off = axis === 'u' ? 'v' : 'u';
+      let hit: Point2D | null = null;
+      let score = Infinity;
+      for (const q of others) {
+        const d = Math.abs(q[axis] - p[axis]);
+        if (d > tol) continue;
+        const sc = d + Math.abs(q[off] - p[off]) * 0.002; // of equal ones, the closest
+        if (sc < score) {
+          score = sc;
+          hit = q;
+        }
+      }
+      return hit;
+    };
+    if (snapOff.current) return { pt: { u: cm(p.u), v: cm(p.v) }, hits: [] as Point2D[] };
+    const cu = best('u');
+    const cv = best('v');
+    return {
+      pt: { u: cu ? cu.u : toGrid(p.u), v: cv ? cv.v : toGrid(p.v) },
+      hits: [cu, cv].filter((q): q is Point2D => !!q),
+    };
+  };
+  const nearestCorner = (raw: Point2D, corners: Point2D[]) => {
+    let hit: Point2D | null = null;
+    let d = snapOff.current ? 0 : tol * 1.2;
+    for (const c of corners) {
+      const e = Math.hypot(raw.u - c.u, raw.v - c.v);
+      if (e < d) {
+        d = e;
+        hit = c;
+      }
+    }
+    return hit;
+  };
+  /** Place on a wall under the pointer; keeps the wall being drawn level or plumb if it is */
+  const wallUnder = (raw: Point2D, inf?: WallInference | null, walls = project.walls) => {
+    if (snapOff.current) return null;
+    let hit: { wall: PartWall; pt: Point2D } | null = null;
+    let d = tol;
+    for (const w of walls) {
+      const n = nearestOnWall(raw, w);
+      if (n.dist < d) {
+        d = n.dist;
+        hit = { wall: w, pt: { u: cm(n.u), v: cm(n.v) } };
+      }
+    }
+    if (hit && inf && (inf.isHorizontal || inf.isVertical)) {
+      const ax = inf.isHorizontal ? 'v' : 'u';
+      const path = wallPath(hit.wall);
+      for (let i = 1; i < path.length; i++) {
+        const [p, q] = [path[i - 1], path[i]];
+        const t = (inf.pt[ax] - p[ax]) / (q[ax] - p[ax] || 1e-9);
+        const c = { u: p.u + (q.u - p.u) * t, v: p.v + (q.v - p.v) * t };
+        if (t >= 0 && t <= 1 && Math.hypot(c.u - raw.u, c.v - raw.v) < tol * 2) hit.pt = { u: cm(c.u), v: cm(c.v), [ax]: inf.pt[ax] };
+      }
+    }
+    return hit;
+  };
 
   const snapWithEndpoints = (raw: Point2D): Point2D => {
     for (const w of project.walls) {
@@ -346,71 +514,29 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       equalLengthWallId: null,
     };
 
-    if (!wallStart || activeTool !== 'wall') return empty;
+    if (activeTool !== 'wall') return empty;
+    const corners = cornersInView(project.walls);
+    const level = (p: Point2D) => ({
+      isHorizontal: !!wallStart && Math.abs(p.v - wallStart.v) < 1e-3,
+      isVertical: !!wallStart && Math.abs(p.u - wallStart.u) < 1e-3,
+    });
+    // 1. An existing corner has the highest priority
+    const corner = nearestCorner(raw, corners);
+    if (corner) return { pt: { ...corner }, ...level(corner), alignedCorners: [corner], equalLengthWallId: null };
 
-    // 1. Direct endpoint snap has highest priority
-    for (const w of project.walls) {
-      if (Math.hypot(raw.u - w.a.u, raw.v - w.a.v) < 0.5) {
-        return {
-          pt: { ...w.a },
-          isHorizontal: Math.abs(w.a.v - wallStart.v) < 1e-3,
-          isVertical: Math.abs(w.a.u - wallStart.u) < 1e-3,
-          alignedCorners: [w.a],
-          equalLengthWallId: null,
-        };
-      }
-      if (Math.hypot(raw.u - w.b.u, raw.v - w.b.v) < 0.5) {
-        return {
-          pt: { ...w.b },
-          isHorizontal: Math.abs(w.b.v - wallStart.v) < 1e-3,
-          isVertical: Math.abs(w.b.u - wallStart.u) < 1e-3,
-          alignedCorners: [w.b],
-          equalLengthWallId: null,
-        };
-      }
-    }
-
-    let u = snapQuarter(raw.u);
-    let v = snapQuarter(raw.v);
-    let isHorizontal = false;
-    let isVertical = false;
-    const alignedCorners: Point2D[] = [];
-
-    // 2. Horizontal / Vertical axis inference from wallStart
-    if (Math.abs(raw.v - wallStart.v) < 0.35) {
-      v = wallStart.v;
-      isHorizontal = true;
-    }
-    if (Math.abs(raw.u - wallStart.u) < 0.35) {
-      u = wallStart.u;
-      isVertical = true;
-    }
-
-    // 3. Alignment to any existing wall corner (u or v)
-    for (const w of project.walls) {
-      for (const c of [w.a, w.b]) {
-        if (!isVertical && Math.abs(raw.u - c.u) < 0.3) {
-          u = c.u;
-          alignedCorners.push(c);
-        } else if (Math.abs(u - c.u) < 1e-3) {
-          alignedCorners.push(c);
-        }
-        if (!isHorizontal && Math.abs(raw.v - c.v) < 0.3) {
-          v = c.v;
-          alignedCorners.push(c);
-        } else if (Math.abs(v - c.v) < 1e-3) {
-          alignedCorners.push(c);
-        }
-      }
-    }
+    // 2. Level or plumb with the start, or lined up with any corner on the screen
+    const al = alignTo(raw, wallStart ? [wallStart, ...corners] : corners);
+    let { u, v } = al.pt;
+    const { isHorizontal, isVertical } = level(al.pt);
+    const alignedCorners = al.hits.filter((c) => c !== wallStart);
 
     // 4. Equal-length inference to existing walls (along current direction)
     let equalLengthWallId: string | null = null;
-    const curLen = Math.hypot(u - wallStart.u, v - wallStart.v);
-    if (curLen > 0.35 && alignedCorners.length === 0) {
+    const curLen = wallStart ? Math.hypot(u - wallStart.u, v - wallStart.v) : 0;
+    if (wallStart && !snapOff.current && curLen > 0.35 && alignedCorners.length === 0) {
       for (const w of project.walls) {
         const wLen = Math.hypot(w.b.u - w.a.u, w.b.v - w.a.v);
-        if (wLen > 0.35 && Math.abs(curLen - wLen) < 0.2) {
+        if (wLen > 0.35 && Math.abs(curLen - wLen) < tol * 0.7) {
           const dirU = (u - wallStart.u) / curLen;
           const dirV = (v - wallStart.v) / curLen;
           u = wallStart.u + dirU * wLen;
@@ -453,25 +579,65 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     return best;
   };
 
-  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.12 : 0.89;
-    setZoom((z) => Math.max(8, Math.min(90, z * factor)));
+  const placeWall = (targetPt: Point2D, splitInfo?: { wallId: string; pt: Point2D }) => {
+    setTyped('');
+    if (!wallStart) {
+      setWallStart(targetPt);
+      setWallStartSplit(splitInfo ?? null);
+      chainFirst.current = targetPt;
+      return;
+    }
+    if (Math.hypot(targetPt.u - wallStart.u, targetPt.v - wallStart.v) < (planner ? 0.1 : 0.25)) return;
+    onAddWall(
+      { a: wallStart, b: targetPt, thicknessCm: wallThicknessCm, heightCm: wallHeightCm },
+      wallStartSplit ?? undefined,
+      splitInfo
+    );
+    if (planner && chainFirst.current && samePt(chainFirst.current, targetPt)) return endChain(); // the room is closed
+    setWallStart(targetPt);
+    setWallStartSplit(splitInfo ?? null);
+    setHoverInference(null);
   };
+  const placeAt = (raw: Point2D) => {
+    const inf = resolveWallInference(raw);
+    const onCorner = project.walls.some((w) => samePt(inf.pt, w.a) || samePt(inf.pt, w.b));
+    const hit = onCorner ? null : wallUnder(raw, inf);
+    placeWall(hit?.pt ?? inf.pt, hit ? { wallId: hit.wall.id, pt: hit.pt } : undefined);
+  };
+  /** A length typed while drawing, then Enter */
+  const placeTyped = () => {
+    const len = parseFloat(typed);
+    const to = hoverInference?.pt ?? hoverPt;
+    if (!wallStart || !to || !(len >= 0.1 && len < 200)) return setTyped('');
+    const d = Math.hypot(to.u - wallStart.u, to.v - wallStart.v);
+    if (d < 0.01) return;
+    placeWall({ u: cm(wallStart.u + ((to.u - wallStart.u) / d) * len), v: cm(wallStart.v + ((to.v - wallStart.v) / d) * len) });
+  };
+
+  const beginPan = (e: React.PointerEvent) =>
+    setPanDrag({ sx: e.clientX, sy: e.clientY, ox: viewRef.current.pan.x, oy: viewRef.current.pan.y });
+  /** Runs before any wall or object sees the click */
+  const handleDownCapture = (e: React.PointerEvent<SVGSVGElement>) => {
+    press.current = { x: e.clientX, y: e.clientY, moved: false, button: e.button, drew: false };
+    objGrab.current = { u: 0, v: 0 };
+    if (!planner) return;
+    (document.activeElement as HTMLElement | null)?.blur?.(); // finish typing in a box first
+    svgRef.current?.setPointerCapture(e.pointerId); // a drag goes on over the panels
+    if (e.button === 0 && spaceDown.current) {
+      e.stopPropagation();
+      beginPan(e);
+    }
+  };
+  const beginWallDrag = (e: React.PointerEvent, wall: PartWall, node: Point2D | null) =>
+    setWallDrag({
+      key: `drag-${Date.now()}`, start: screenToRawPlane(e.clientX, e.clientY), walls: project.walls,
+      node: node && { ...node }, wall,
+    });
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button === 1 || e.button === 2 || e.altKey) {
       e.preventDefault();
-      if (wallStart && e.button === 2) {
-        setWallStart(null);
-        return;
-      }
-      setPanDrag({
-        sx: e.clientX,
-        sy: e.clientY,
-        ox: pan.x,
-        oy: pan.y,
-      });
+      beginPan(e);
       return;
     }
 
@@ -480,50 +646,11 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     const snappedPt = snapWithEndpoints(raw);
 
     if (activeTool === 'select') {
-      setMarqueeDrag({ start: raw, cur: raw });
+      if (planner && !e.shiftKey) beginPan(e);
+      else setMarqueeDrag({ start: raw, cur: raw });
     } else if (activeTool === 'wall') {
-      const inf = resolveWallInference(raw);
-      // If hovering a wall segment (and not snapped to an existing endpoint), snap onto that wall T-junction
-      let targetPt = inf.pt;
-      let splitInfo: { wallId: string; pt: Point2D } | undefined;
-
-      const nearExistingEndpoint = project.walls.some(
-        (w) =>
-          Math.hypot(targetPt.u - w.a.u, targetPt.v - w.a.v) < 0.05 ||
-          Math.hypot(targetPt.u - w.b.u, targetPt.v - w.b.v) < 0.05
-      );
-
-      if (!nearExistingEndpoint) {
-        const tHit = findNearestWall(raw);
-        if (tHit && tHit.dist < 0.5) {
-          const wx = pointOnWall(tHit.wall, tHit.t).u;
-          const wy = pointOnWall(tHit.wall, tHit.t).v;
-          targetPt = {
-            u: Math.round(wx * 100) / 100,
-            v: Math.round(wy * 100) / 100,
-          };
-          splitInfo = { wallId: tHit.wall.id, pt: targetPt };
-        }
-      }
-
-      if (!wallStart) {
-        setWallStart(targetPt);
-        setWallStartSplit(splitInfo ?? null);
-      } else if (Math.hypot(targetPt.u - wallStart.u, targetPt.v - wallStart.v) >= 0.25) {
-        onAddWall(
-          {
-            a: wallStart,
-            b: targetPt,
-            thicknessCm: wallThicknessCm,
-            heightCm: wallHeightCm,
-          },
-          wallStartSplit ?? undefined,
-          splitInfo
-        );
-        setWallStart(targetPt);
-        setWallStartSplit(splitInfo ?? null);
-        setHoverInference(null);
-      }
+      placeAt(raw);
+      if (press.current) press.current.drew = !wallStart;
     } else if (activeTool === 'door' || activeTool === 'window') {
       const hit = findNearestWall(snappedPt);
       if (hit) {
@@ -574,15 +701,109 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     }
   };
 
+  const dragWall = (raw: Point2D, d: WallDrag) => {
+    const base = { ...project, walls: d.walls };
+    const du = raw.u - d.start.u;
+    const dv = raw.v - d.start.v;
+    if (d.node) {
+      const from = d.node;
+      const joined = d.walls.filter((w) => samePt(w.a, from) || samePt(w.b, from));
+      const farEnds = joined.map((w) => (samePt(w.a, from) ? w.b : w.a));
+      const want = { u: from.u + du, v: from.v + dv };
+      const corner = nearestCorner(want, cornersInView(d.walls, [from, ...farEnds]));
+      const al = alignTo(want, cornersInView(d.walls, [from]));
+      const under = corner || al.hits.length ? null : wallUnder(want, null, d.walls.filter((w) => !joined.includes(w)));
+      const to = corner ?? under?.pt ?? al.pt;
+      if (farEnds.some((q) => Math.hypot(q.u - to.u, q.v - to.v) < 0.1)) return; // would leave a wall without length
+      setGuides(corner ? [] : under ? [] : al.hits.map((c) => ({ from: c, to })));
+      setDragNote(null);
+      onDragWalls?.(moveNode(base, from, to).walls, d.key);
+      return;
+    }
+    // The wall itself: it slides sideways and the walls joined to it stretch along.
+    const { a, b } = d.wall;
+    const L = Math.hypot(b.u - a.u, b.v - a.v) || 1;
+    const dir = { u: (b.u - a.u) / L, v: (b.v - a.v) / L };
+    const n = { u: -dir.v, v: dir.u };
+    const nodes = [a, b];
+    if (!isCurved(d.wall)) {
+      // pieces of the same straight wall move together
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const w of d.walls) {
+          const ha = nodes.some((q) => samePt(q, w.a));
+          const hb = nodes.some((q) => samePt(q, w.b));
+          const l = Math.hypot(w.b.u - w.a.u, w.b.v - w.a.v) || 1;
+          if (ha === hb || isCurved(w) || Math.abs(((w.b.u - w.a.u) * n.u + (w.b.v - w.a.v) * n.v) / l) > 0.02) continue;
+          nodes.push(ha ? w.b : w.a);
+          grew = true;
+        }
+      }
+    }
+    const loose = isCurved(d.wall) || !d.walls.some((w) => w !== d.wall && (nodes.some((q) => samePt(q, w.a)) || nodes.some((q) => samePt(q, w.b))));
+    const others = cornersInView(d.walls, nodes);
+    let shift = { u: du, v: dv };
+    let lines: Array<{ from: Point2D; to: Point2D }> = [];
+    if (loose) {
+      // lines up with either end
+      const ends = [a, b].map((q) => ({ q, al: alignTo({ u: q.u + du, v: q.v + dv }, others) }));
+      const e = ends[0].al.hits.length >= ends[1].al.hits.length ? ends[0] : ends[1];
+      shift = { u: e.al.pt.u - e.q.u, v: e.al.pt.v - e.q.v };
+      lines = e.al.hits.map((from) => ({ from, to: e.al.pt }));
+    } else {
+      const want = du * n.u + dv * n.v;
+      let to = snapOff.current ? cm(want) : toGrid(want);
+      let hit: Point2D | null = null;
+      let near = tol;
+      if (!snapOff.current) {
+        for (const c of others) {
+          const k = (c.u - a.u) * n.u + (c.v - a.v) * n.v;
+          if (Math.abs(k - want) < near) {
+            near = Math.abs(k - want);
+            to = k;
+            hit = c;
+          }
+        }
+      }
+      shift = { u: n.u * to, v: n.v * to };
+      if (hit) {
+        const ends = [a, b].map((q) => ({ u: q.u + shift.u, v: q.v + shift.v }));
+        const h = hit;
+        ends.sort((p, q) => Math.hypot(q.u - h.u, q.v - h.v) - Math.hypot(p.u - h.u, p.v - h.v));
+        lines = [{ from: hit, to: ends[0] }];
+      }
+      setDragNote({ at: raw, text: `${Math.abs(to).toFixed(2)} m` });
+    }
+    setGuides(lines);
+    // every node is moved from its place at the start of the drag, so nothing sticks on the way
+    const walls = d.walls.map((w) => {
+      const ha = nodes.some((q) => samePt(q, w.a));
+      const hb = nodes.some((q) => samePt(q, w.b));
+      if (!ha && !hb) return w;
+      const mv = (q: Point2D) => ({ u: cm(q.u + shift.u), v: cm(q.v + shift.v) });
+      return withEnds(w, ha ? mv(w.a) : w.a, hb ? mv(w.b) : w.b);
+    });
+    if (walls.some((w) => Math.hypot(w.b.u - w.a.u, w.b.v - w.a.v) < 0.1)) return;
+    onDragWalls?.(walls, d.key);
+  };
+
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const pr = press.current;
+    if (pr && !pr.moved && e.buttons && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) >= 4) pr.moved = true;
+    // A click with a slightly unsteady hand must not move anything
+    if (planner && pr && !pr.moved && e.buttons) return;
     if (panDrag) {
-      setPan({
-        x: panDrag.ox + (e.clientX - panDrag.sx),
-        y: panDrag.oy + (e.clientY - panDrag.sy),
+      setView({
+        zoom: viewRef.current.zoom,
+        pan: { x: panDrag.ox + (e.clientX - panDrag.sx), y: panDrag.oy + (e.clientY - panDrag.sy) },
       });
       return;
     }
     const raw = screenToRawPlane(e.clientX, e.clientY);
+    if (wallDrag) {
+      dragWall(raw, wallDrag);
+      return;
+    }
     if (dragCurve) {
       const w = project.walls.find((x) => x.id === dragCurve.wallId);
       if (w?.curve) {
@@ -708,6 +929,14 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       return;
     }
 
+    if (planner && draggingObjId) {
+      const own = project.objects.find((o) => o.id === draggingObjId);
+      const want = { u: raw.u - objGrab.current.u, v: raw.v - objGrab.current.v };
+      const al = alignTo(want, project.objects.filter((o) => o !== own && o.kind !== 'RoomLabel').map((o) => ({ u: o.u, v: o.v })));
+      setGuides(own?.kind === 'RoomLabel' ? [] : al.hits.map((from) => ({ from, to: al.pt })));
+      onMoveObject(draggingObjId, al.pt.u, al.pt.v);
+      return;
+    }
     const pt = snapWithEndpoints(raw);
     if (draggingObjId) {
       onMoveObject(draggingObjId, pt.u, pt.v);
@@ -715,28 +944,39 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     }
     setHoverPt(pt);
     if (activeTool === 'wall') {
-      const inf = wallStart ? resolveWallInference(raw) : null;
+      const inf = resolveWallInference(raw);
+      const onCorner = project.walls.some((w) => samePt(inf.pt, w.a) || samePt(inf.pt, w.b));
+      const hit = onCorner ? null : wallUnder(raw, inf); // blue dashed line on the wall it will join
       setHoverInference(inf);
-
-      // Show blue dashed wall centerline + node when hovering over an existing wall
-      const tHit = findNearestWall(raw);
-      if (tHit && tHit.dist < 0.5) {
-        const wx = pointOnWall(tHit.wall, tHit.t).u;
-        const wy = pointOnWall(tHit.wall, tHit.t).v;
-        setHoverWallSnap({
-          wall: tHit.wall,
-          pt: { u: Math.round(wx * 100) / 100, v: Math.round(wy * 100) / 100 },
-        });
-      } else {
-        setHoverWallSnap(null);
-      }
+      setHoverWallSnap(hit);
+      const to = hit?.pt ?? inf.pt;
+      setGuides(inf.alignedCorners
+        .filter((c) => !samePt(c, to) && (Math.abs(c.u - to.u) < 1e-3 || Math.abs(c.v - to.v) < 1e-3))
+        .map((from) => ({ from, to })));
     } else {
       setHoverInference(null);
       setHoverWallSnap(null);
     }
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+    const pr = press.current;
+    press.current = null;
+    if (pr && !pr.moved && panDrag) {
+      if (pr.button === 2) endChain();
+      else if (planner && pr.button === 0 && !spaceDown.current) onSelectItems([]);
+    }
+    // Press, drag and release also draws one wall
+    if (planner && pr?.moved && pr.drew && activeTool === 'wall' && wallStart) {
+      const raw = screenToRawPlane(e.clientX, e.clientY);
+      if (Math.hypot(raw.u - wallStart.u, raw.v - wallStart.v) * zoom > 14) {
+        placeAt(raw);
+        endChain();
+      }
+    }
+    setWallDrag(null);
+    setDragNote(null);
+    if (activeTool !== 'wall') setGuides([]);
     if (marqueeDrag) {
       const minU = Math.min(marqueeDrag.start.u, marqueeDrag.cur.u);
       const maxU = Math.max(marqueeDrag.start.u, marqueeDrag.cur.u);
@@ -783,7 +1023,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   const toSvg = (u: number, v: number) => ({ x: u * zoom, y: -v * zoom });
   const linePoints = (w: PartWall) =>
     wallPath(w).map((p) => `${p.u * zoom},${-p.v * zoom}`).join(' ');
-  const gridRange = 40; // -40m .. +40m
+  const gridRange = planner ? 60 : 40; // metres each way
 
   const closedLoops = useMemo(
     () => findClosedWallLoops(straightenCurves({ ...project, openings: [] }).walls),
@@ -1235,7 +1475,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
         <button
           type="button"
           className="ps-zoom-btn"
-          onClick={() => setZoom((z) => Math.min(90, z * 1.2))}
+          onClick={() => zoomAt(1.25)}
           title="Zoom In"
         >
           +
@@ -1243,7 +1483,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
         <button
           type="button"
           className="ps-zoom-btn"
-          onClick={() => setZoom((z) => Math.max(8, z * 0.83))}
+          onClick={() => zoomAt(0.8)}
           title="Zoom Out"
         >
           −
@@ -1251,23 +1491,23 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
         <button
           type="button"
           className="ps-zoom-btn"
-          onClick={() => {
-            setPan({ x: 80, y: 0 });
-            setZoom(28);
-          }}
-          title="Center View"
+          onClick={fitView}
+          title={planner ? 'Show the whole plan (F)' : 'Center View'}
         >
           ⌖
         </button>
+        {planner && <PlannerHelp />}
       </div>
 
       <svg
         ref={svgRef}
         className="ps-svg"
-        onWheel={handleWheel}
+        style={planner ? { touchAction: 'none', cursor: panDrag ? 'grabbing' : activeTool === 'select' ? 'grab' : 'crosshair' } : undefined}
+        onPointerDownCapture={handleDownCapture}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
         onContextMenu={(e) => e.preventDefault()}
       >
         <g
@@ -1678,6 +1918,13 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                   if (isLocked) return;
                   if (e.button !== 0) return;
                   e.stopPropagation();
+                  if (planner && selectedItemIds.length > 1 && selectedItemIds.includes(obj.id)) {
+                    const g = screenToRawPlane(e.clientX, e.clientY);
+                    setGroupDragPt({ u: snapQuarter(g.u), v: snapQuarter(g.v) });
+                    return;
+                  }
+                  const at = screenToRawPlane(e.clientX, e.clientY);
+                  objGrab.current = { u: at.u - obj.u, v: at.v - obj.v };
                   onSelectItem(obj.id);
                   setDraggingObjId(obj.id);
                 }}
@@ -1715,9 +1962,10 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                 onPointerDown={(e) => {
                   if (wallStart) return;
                   if (activeTool === 'door' || activeTool === 'window') return;
+                  if (planner && (activeTool === 'wall' || e.shiftKey)) return; // a new wall can start here
                   if (e.button !== 0) return;
                   e.stopPropagation();
-                  if (activeTool === 'select' && selectedItemIds.includes(w.id)) {
+                  if (activeTool === 'select' && selectedItemIds.includes(w.id) && (!planner || selectedItemIds.length > 1)) {
                     const raw = screenToRawPlane(e.clientX, e.clientY);
                     setGroupDragPt({
                       u: snapQuarter(raw.u),
@@ -1726,8 +1974,12 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                     return;
                   }
                   onSelectItem(w.id);
+                  if (planner && activeTool === 'select') beginWallDrag(e, w, null);
                 }}
               >
+                {planner && activeTool === 'select' && (
+                  <polyline points={linePoints(w)} fill="none" stroke="transparent" strokeWidth={Math.max(12, strokeW)} />
+                )}
                 <polyline
                   points={linePoints(w)}
                   fill="none"
@@ -1753,31 +2005,33 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                     <circle
                       cx={sa.x}
                       cy={sa.y}
-                      r={isSel ? 5 : 3.5}
+                      r={isSel ? (planner ? 7 : 5) : 3.5}
                       fill={isSel ? '#38bdf8' : '#ffffff'}
                       stroke="#0d1117"
                       strokeWidth={1.4}
                       style={{ cursor: 'grab' }}
                       onPointerDown={(e) => {
-                        if (e.button !== 0) return;
+                        if (e.button !== 0 || (planner && activeTool !== 'select')) return;
                         e.stopPropagation();
                         onSelectItem(w.id);
-                        setDraggingNodePt({ ...w.a });
+                        if (planner) beginWallDrag(e, w, w.a);
+                        else setDraggingNodePt({ ...w.a });
                       }}
                     />
                     <circle
                       cx={sb.x}
                       cy={sb.y}
-                      r={isSel ? 5 : 3.5}
+                      r={isSel ? (planner ? 7 : 5) : 3.5}
                       fill={isSel ? '#38bdf8' : '#ffffff'}
                       stroke="#0d1117"
                       strokeWidth={1.4}
                       style={{ cursor: 'grab' }}
                       onPointerDown={(e) => {
-                        if (e.button !== 0) return;
+                        if (e.button !== 0 || (planner && activeTool !== 'select')) return;
                         e.stopPropagation();
                         onSelectItem(w.id);
-                        setDraggingNodePt({ ...w.b });
+                        if (planner) beginWallDrag(e, w, w.b);
+                        else setDraggingNodePt({ ...w.b });
                       }}
                     />
                   </>
@@ -2033,6 +2287,29 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
             />
           )}
 
+          {/* Alignment lines: which corner or object this one is in line with */}
+          {guides.map(({ from, to }, i) => {
+            const p = toSvg(from.u, from.v);
+            const q = toSvg(to.u, to.v);
+            const l = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+            const ex = ((q.x - p.x) / l) * 60;
+            const ey = ((q.y - p.y) / l) * 60;
+            return (
+              <g key={`guide-${i}`} className="ps-guide" pointerEvents="none" stroke="#f472b6">
+                <line x1={p.x - ex} y1={p.y - ey} x2={q.x + ex} y2={q.y + ey} strokeWidth={1.5} strokeDasharray="7 4" />
+                <circle cx={p.x} cy={p.y} r={6} fill="none" strokeWidth={2} />
+              </g>
+            );
+          })}
+          {dragNote && (
+            <text
+              x={dragNote.at.u * zoom + 16} y={-dragNote.at.v * zoom - 16} pointerEvents="none"
+              fill="#f9a8d4" fontSize={13} fontWeight={700} stroke="#0d1117" strokeWidth={4} paintOrder="stroke"
+            >
+              {dragNote.text}
+            </text>
+          )}
+
           {/* Dots that bend the selected wall */}
           {onUpdateWall && selectedWall && activeTool === 'select' &&
             selectedWall.curve?.map((p, index) => {
@@ -2104,6 +2381,9 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           )}
 
           {/* Rubber-band Wall Preview + Light-Blue Inference Guides */}
+          {activeTool === 'wall' && !wallStart && hoverInference && !hoverWallSnap && (
+            <circle cx={hoverInference.pt.u * zoom} cy={-hoverInference.pt.v * zoom} r={5} fill="#fbbf24" stroke="#0d1117" pointerEvents="none" />
+          )}
           {activeTool === 'wall' && wallStart && hoverPt && (
             (() => {
               const endPt = hoverWallSnap?.pt ?? hoverInference?.pt ?? hoverPt;
@@ -2114,7 +2394,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                 endPt.v - wallStart.v
               );
               const strokeW = Math.max(3, (wallThicknessCm / 100) * zoom);
-              const badgeParts: string[] = [`${lenM.toFixed(2)} m`];
+              const badgeParts: string[] = [typed ? `${typed} m, then Enter` : `${lenM.toFixed(2)} m`];
               if (hoverInference?.isHorizontal) badgeParts.push('H');
               if (hoverInference?.isVertical) badgeParts.push('V');
               if (hoverInference?.equalLengthWallId) badgeParts.push('=');
@@ -2144,24 +2424,6 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                       strokeOpacity={0.65}
                     />
                   )}
-
-                  {/* Light-blue corner alignment lines */}
-                  {hoverInference?.alignedCorners.map((c, idx) => {
-                    const sc = toSvg(c.u, c.v);
-                    return (
-                      <line
-                        key={idx}
-                        x1={sb.x}
-                        y1={sb.y}
-                        x2={sc.x}
-                        y2={sc.y}
-                        stroke="#60a5fa"
-                        strokeWidth={1}
-                        strokeDasharray="4 3"
-                        strokeOpacity={0.75}
-                      />
-                    );
-                  })}
 
                   {/* Active wall body + light-blue thickness outline */}
                   <line

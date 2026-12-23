@@ -49,3 +49,9 @@
 .ps-shape-btns button:hover { background: rgba(255,255,255,.14); }
 .ps-shape-btns button[aria-pressed=true] { background: #0369a1; border-color: #0ea5e9; }
 .ps-shape-btns button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+
+.ps-zoom-pill { z-index: 36; }
+.ps-help { position: absolute; left: calc(100% + 8px); top: 0; margin: 0; padding: 12px 14px; width: 390px; max-width: 70vw; max-height: 70vh; overflow: auto; border-radius: 10px; background: rgba(18,23,31,.97); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 10px 26px rgba(0,0,0,.55); font-size: 13px; color: #e6edf3; }
+.ps-help div { display: grid; grid-template-columns: 135px 1fr; gap: 10px; padding: 4px 0; }
+.ps-help dt { font-weight: 600; }
+.ps-help dd { margin: 0; color: #b6c2d0; }

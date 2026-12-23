@@ -67,6 +67,7 @@ interface PartStudioProps {
   embedded?: boolean;
   traceWalls?: PartWall[];
   onUpdateWall?: (id: string, patch: Partial<Omit<PartWall, 'id'>>) => void;
+  onDragWalls?: (walls: PartWall[], key: string) => void;
 }
 
 export const PartStudio: React.FC<PartStudioProps> = ({
@@ -95,6 +96,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
   embedded = false,
   traceWalls,
   onUpdateWall,
+  onDragWalls,
 }) => {
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
   const [activeTool, setActiveTool] = useState<PartTool>(embedded ? 'select' : 'wall');
@@ -425,6 +427,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
           traceWalls={traceWalls}
           quietLengths={embedded}
           onUpdateWall={onUpdateWall}
+          onDragWalls={onDragWalls}
         />
       ) : (
         <PartStudio3D
@@ -471,7 +474,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
               type="button"
               className={`ps-top-icon-btn ${activeTool === 'select' ? 'active' : ''}`}
               onClick={() => setActiveTool('select')}
-              title="Select & Move (Drag box to select)"
+              title={embedded ? 'Select and move (Esc)' : 'Select & Move (Drag box to select)'}
             >
               <MousePointer size={13} />
             </button>
@@ -709,6 +712,8 @@ export const PartStudio: React.FC<PartStudioProps> = ({
               <div className="ps-stepper-label">
                 {editLayer === 'roof'
                   ? 'Roof Mode: Background floor plan is locked as reference. Drag a box to select roof elements only.'
+                  : embedded
+                  ? 'Drag a wall, corner or object to move it. Drag an empty area to move the plan. Shift + drag selects several.'
                   : 'Floor Mode: Drag a box to select walls/objects, or click any element to edit it.'}
               </div>
             </>
