@@ -4,7 +4,7 @@
  "id": "garage-curved",
  "name": "Curved garage with passage",
  "floor": "garage",
- "savedAt": "2026-12-23T19:00:00.000Z",
+ "savedAt": "2026-12-23T20:45:32.773Z",
  "walls": [
   {
    "id": "w-garage-curved-13",
@@ -52,11 +52,21 @@
     "v": 40.51
    },
    "b": {
-    "u": -18.42,
-    "v": 41.19
+    "u": -13.25,
+    "v": 51
    },
    "thicknessCm": 40,
-   "heightCm": 300
+   "heightCm": 300,
+   "curve": [
+    {
+     "u": -20.15,
+     "v": 45.35
+    },
+    {
+     "u": -16.866024615059995,
+     "v": 50.36243011425433
+    }
+   ]
   },
   {
    "id": "w-garage-curved-17",
@@ -78,37 +88,21 @@
     "v": 36.95
    },
    "b": {
-    "u": 0.12,
-    "v": 39.82
+    "u": 13.5,
+    "v": 41.5
    },
    "thicknessCm": 40,
-   "heightCm": 300
-  },
-  {
-   "id": "w-garage-curved-19",
-   "a": {
-    "u": 0.12,
-    "v": 39.82
-   },
-   "b": {
-    "u": 0.46,
-    "v": 40.7
-   },
-   "thicknessCm": 40,
-   "heightCm": 300
-  },
-  {
-   "id": "w-garage-curved-20",
-   "a": {
-    "u": 0.46,
-    "v": 40.7
-   },
-   "b": {
-    "u": 0.92,
-    "v": 41.07
-   },
-   "thicknessCm": 40,
-   "heightCm": 300
+   "heightCm": 300,
+   "curve": [
+    {
+     "u": 0.9,
+     "v": 40.35
+    },
+    {
+     "u": 5.95,
+     "v": 42.05
+    }
+   ]
   },
   {
    "id": "w-garage-curved-21",
@@ -338,8 +332,8 @@
   {
    "id": "o-garage-curved-2",
    "kind": "fp-stairs",
-   "u": 1.0,
-   "v": 34.0,
+   "u": 1,
+   "v": 34,
    "rotationDeg": 0,
    "widthCm": 480,
    "depthCm": 220,
@@ -376,15 +370,15 @@
   {
    "id": "o-garage-curved-7",
    "kind": "RoomLabel",
-   "u": -9.0,
-   "v": 47.0,
+   "u": -9,
+   "v": 47,
    "rotationDeg": 0,
    "text": "Yard"
   },
   {
    "id": "o-garage-curved-8",
    "kind": "RoomLabel",
-   "u": -9.0,
+   "u": -9,
    "v": 36.2,
    "rotationDeg": 0,
    "text": "Garage, 4 cars"
@@ -393,15 +387,15 @@
    "id": "o-garage-curved-9",
    "kind": "RoomLabel",
    "u": -2.6,
-   "v": 27.0,
+   "v": 27,
    "rotationDeg": 0,
    "text": "Passage"
   },
   {
    "id": "o-garage-curved-10",
    "kind": "RoomLabel",
-   "u": 1.0,
-   "v": 34.0,
+   "u": 1,
+   "v": 34,
    "rotationDeg": 0,
    "text": "Stairs to the lobby"
   },
@@ -416,7 +410,7 @@
   {
    "id": "o-garage-curved-12",
    "kind": "RoomLabel",
-   "u": 16.0,
+   "u": 16,
    "v": 46.5,
    "rotationDeg": 0,
    "text": "Road"
@@ -520,11 +514,11 @@
      "v": 43.122
     },
     {
-     "u": 26.0,
+     "u": 26,
      "v": 44.577
     },
     {
-     "u": 26.0,
+     "u": 26,
      "v": 52.952
     },
     {
