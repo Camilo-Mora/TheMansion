@@ -2,10 +2,12 @@
 
 - `index.html`: the 3D viewer. One self-contained file, for viewing only.
   The Road row switches between: none, current road, new road with truck platform, new road
-  with garage, a higher garage, the highest garage (pushed in close to the house), and west parking. "None" is the untouched mountain.
+  with garage, a higher garage, the highest garage (pushed in close to the house), the same with a curved
+  grass roof, and west parking. "None" is the untouched mountain.
 - `versions/`: older copies. To undo the road work completely, copy
   `versions/index before roads.html` over `index.html`.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
+  `versions/index before grass roof garage.html` is the viewer before the curved garage.
 - `road options/`: the maps used to compare the roads.
 - `Mountain house.json`: the editable project for Pascal Editor (github.com/pascalorg/editor).
   Run `npx @pascal-app/cli editor` (needs Node.js), create a project, then Settings > Load build.

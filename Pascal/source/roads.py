@@ -77,6 +77,73 @@ O['high']=option([(q,rd,3.25),(np.linspace([ex-.5,ye-4.6],[ex+10.5,ye-4.6],20),n
 # pushed into the hill under the north patio, about 1.4 m higher again, still 15%
 b=pickle.load(open('near.pkl','rb'));q,rd,z,ex,ye=b[16],b[17]-1542,b[2]-1542,b[8],b[9]
 O['near']=option([(q,rd,3.25),(np.linspace([ex-.5,ye-4.6],[ex+13,ye-4.6],20),np.full(20,z),1.7)],(ex-17,ye-6.3,ex,ye+9.3,z),(ex-17,ye+3.8,ex,ye+9.3,'n'))
+# same road and garage as 'near', with natural shapes: curved opening, soil and planting instead of cut walls
+def soft(q,rd,ct,gr,apx,wall_=1.1,cs=1.0,fs=1.3,seed=4):
+    from shapely.ops import unary_union
+    x0,z0,x1,z1,y=ct;gf=gr[1];xc=(x0+x1)/2;hw=(x1-x0)/2;U=np.linspace(-1,1,61);bul=2.6*(1-U**2)
+    lip=np.c_[xc+U*hw,gf-bul];bot=2.4+1.05*(1-U**2);top=bot+.55          # curved front edge of the planted roof
+    und=Polygon([*lip,(x1,z1),(x0,z1)])                                            # garage plus canopy
+    yard=unary_union([Box(x0,z0,x1,gf+.2),Polygon([(x1-1,z0),(apx-4,z0),(apx+9,ye-3.2),(apx+9,ye),(x1-1,ye)])]);road=LineString(q).buffer(3.25,cap_style=2)
+    P=unary_union([yard,road]);P=P.buffer(3).buffer(-6).buffer(3);P=unary_union([P,road]);P=P.buffer(.9).buffer(-.9)
+    P=P.difference(und.buffer(.01));P=max(P.geoms,key=lambda g:g.area) if P.geom_type!='Polygon' else P
+    # level of the paving: road level near the road, yard level elsewhere
+    S=[];lv=[];t=np.gradient(q,axis=0);t/=np.hypot(*t.T)[:,None];n=np.c_[-t[:,1],t[:,0]]
+    for o in np.arange(-3.25,3.26,.5):S.append(q+n*o);lv.append(rd)
+    mx,my=np.meshgrid(np.arange(x0,apx+9,.4),np.arange(z0,gf+.3,.4));m=np.c_[mx.ravel(),my.ravel()];lr=np.interp(cKDTree(q).query(m)[1],np.arange(len(q)),rd)
+    S.append(m);lv.append(np.where(m[:,0]<x1+3,y,lr));S=np.vstack(S);lv=np.concatenate(lv);k=contains_xy(P.buffer(.05),S[:,0],S[:,1]);tr=cKDTree(S[k])
+    dd,i=tr.query(P2,k=6);lev=(lv[k][i]/(dd+.2)).sum(1)/(1/(dd+.2)).sum(1);lev=lev.reshape(X.shape);d=dist_to(P)
+    inU=contains_xy(und,X,Zz);inn=(contains_xy(P,X,Zz)|((dist_line(lip)<.6)&(Zz<gf+.05)&(X>x0)&(X<x1)))&~inU;deep=contains_xy(P.buffer(-.35),X,Zz)
+    lip_y=np.interp(X,lip[:,0],y+top-.3);dl=dist_line(lip);mound=lip_y+.95*dl-np.where(dl<.95,.45,0)                          # soil rising from the edge of the roof
+    sx=np.maximum(np.maximum(x0-X,X-x1),0);side=y+2.7-1.0*sx-.9*np.maximum(gf-Zz,0);side=np.where((Zz>gf-3)&(sx<6),side+.95*np.maximum(Zz-gf,0),-99)
+    d1=np.maximum(d-.38,0);cut_=lev+np.minimum(d1*6,wall_)+np.maximum(d1-wall_/6,0)*cs
+    h=np.clip(base,lev-.05-np.maximum(d-.3,0)*fs,np.where(d<.38,lev,np.maximum(cut_,side)));dh=cKDTree(P2[hm.ravel()]).query(P2)[0].reshape(X.shape);h=np.where(dh<4,np.maximum(h,base-1.5*dh),h);h=np.where(inU,np.maximum(np.minimum(base,mound),lip_y-.45),h);h=np.where(inn,lev-np.where(deep,.4,.1),h)
+    far=(d>16)&~inU;h=np.where((far|hm)&~inn,base,h)
+    from scipy.ndimage import gaussian_filter
+    sm=h
+    for _ in range(3):sm=np.where((d>1.4)&(np.abs(h-base)>.03)&(~hm|(dh<.01)&(np.abs(gaussian_filter(base,1)-base)>.35))&(dist_line(lip)>1.2),gaussian_filter(sm,1.3),sm)
+    h=np.where(inn|far|hm,h,sm)
+    pubm=np.zeros(X.size,bool);pubm[near_(mr,3.2)]=1;h=np.where(pubm.reshape(X.shape)&~inn,base,h)
+    q4=lambda a:np.stack([a[:-1,:-1],a[:-1,1:],a[1:,:-1],a[1:,1:]]);E=q4(inU);O_=q4(inn);drop=np.flatnonzero((E.any(0)&O_.any(0)).ravel())
+    ch=np.abs(h-base)>.03;cl=np.where(inn,2,np.where(ch,3,0));j=np.flatnonzero((ch|inn).ravel());f_=RG((zs,xs),base);fh=RG((zs,xs),h)
+    ring=P.exterior;n_=int(ring.length/.8);pt=[np.array(ring.interpolate(a/n_,normalized=True).coords[0]) for a in range(n_+1)];rail=[];toe=[];L_=lambda p:float(np.interp(0,[0],[ (lv[k][tr.query(p,k=4)[1]]).mean()]))
+    for a,b in zip(pt,pt[1:]):
+        m_=(a+b)/2;t_=(b-a)/np.hypot(*(b-a));c_=np.array([t_[1],-t_[0]]);c_=-c_ if P.contains(Point(m_+c_*.4)) else c_
+        if und.buffer(.4).contains(Point(m_)):continue
+        o1,o2=m_+c_*1.0,m_+c_*1.6;yy=L_(m_);g1=fh([o1[1],o1[0]])[0]-yy;g2=fh([o2[1],o2[0]])[0]-yy
+        if abs(m_[0]-q[0][0])<5 and m_[1]<q[0][1]+3.4:continue
+        if g2<-1.0:rail.append([*a,L_(a),*b,L_(b)])
+        elif g1>.35:s_=min(np.hypot(*(m_-lip[0])),np.hypot(*(m_-lip[-1])));w0=float(min(g1+.12,wall_+.15));w0=max(w0,2.95-2.2*(1-np.cos(np.pi*min(s_/7,1)))/2 if s_<7 else 0);toe.append([*a,*b,L_(a),L_(b),w0,*c_])
+    # planting on every new slope and on the roof
+    rng=np.random.default_rng(seed);PL=[];bx_=P.union(und).buffer(13).bounds;tries=0;pts_=[]
+    while tries<9000 and len(PL)<620:
+        tries+=1;p_=rng.uniform([bx_[0],bx_[1]],[bx_[2],bx_[3]]);pp=Point(p_)
+        if P.buffer(.55).contains(pp):continue
+        hh=float(fh([p_[1],p_[0]])[0]);b0=float(f_([p_[1],p_[0]])[0]);u_=und.contains(pp)
+        if not u_ and abs(hh-b0)<.08:continue
+        if any(g_.contains(pp) for g_ in house):continue
+        if u_ or ((p_[0]-xc)/(hw+2))**4+((p_[1]-gf-1.5)/5.5)**4<1:continue
+        r_=rng.uniform(.25,.6) if (u_ or rng.random()<.6) else rng.uniform(.5,1.05)
+        if pts_ and np.min(np.hypot(*(np.array(pts_)-p_).T))<r_*1.25:continue
+        pts_.append(p_);PL.append([*p_,hh+r_*.3,r_])
+    GR=[]                                                                                                # grass on the roof
+    while len(GR)<9000:
+        a_=rng.uniform([x0-3,gf-2.7],[x1+3,gf+7]);pp=Point(a_)
+        if P.buffer(.5).contains(pp) or any(g_.contains(pp) for g_ in house) or (und.contains(pp) and np.interp(a_[0],lip[:,0],lip[:,1])>a_[1]-.45) or ((a_[0]-xc)/(hw+3))**4+((a_[1]-gf-1.5)/6)**4>rng.uniform(.45,1.1):continue
+        dz_=a_[1]-np.interp(a_[0],lip[:,0],lip[:,1])
+        if und.contains(pp) and dz_<1.25:GR.append([*a_,float(np.interp(a_[0],lip[:,0],y+top)-.12+(dz_-.4)*.95)]);continue
+        GR.append([*a_,float(fh([a_[1],a_[0]])[0])])
+    from scipy.spatial import Delaunay
+    e_=np.array(P.segmentize(.8).exterior.coords)[:-1];gx_,gz_=np.meshgrid(np.arange(P.bounds[0],P.bounds[2],.9),np.arange(P.bounds[1],P.bounds[3],.9));c__=np.c_[gx_.ravel(),gz_.ravel()];c__=c__[contains_xy(P.buffer(-.4),c__[:,0],c__[:,1])]
+    V_=np.vstack([e_,c__]);T_=Delaunay(V_).simplices;T_=T_[contains_xy(P.buffer(.02),*V_[T_].mean(1).T)];d_,i_=tr.query(V_,k=6);vy=(lv[k][i_]/(d_+.2)).sum(1)/(1/(d_+.2)).sum(1)
+    dv=(np.gradient(xs)[None,:]*np.gradient(zs)[:,None]);A_=np.where(inU,0,1);print('soft cells',len(j),'drop',len(drop),'rails',len(rail),'toe',len(toe),'plants',len(PL),'fill %.0f cut %.0f'%((np.maximum(h-base,0)*dv*A_).sum(),(np.maximum(base-h,0)*dv*A_).sum()),'max fill %.1f cut %.1f'%(((h-base)*A_).max(),((base-h)*A_).max()))
+    return dict(i=b64(j.astype('<i4')),h=b64(np.round(h.ravel()[j]*40).astype('<i2')),c=b64(cl.ravel()[j].astype('u1')),drop=drop.tolist(),rail=rnd3(rail),toe=rnd3(toe),plants=rnd3(PL),
+      roads=[dict(w=3.25,p=rnd3(np.r_[np.c_[q,rd][::2],np.c_[q,rd][-1:]]))],pave=dict(v=rnd3(np.c_[V_,vy]),t=T_.tolist()),grass=rnd3(GR),court=rnd3(ct),lip=dict(p=rnd3(np.c_[lip,y+top,y+bot]),box=rnd3([x0,gf,x1,z1])),foot=rnd3(P.union(und).buffer(1).simplify(.2).exterior.coords)),P,h
+def dist_to(P):
+    r=np.array([P.exterior.interpolate(a).coords[0] for a in np.arange(0,P.exterior.length,.15)]);d=cKDTree(r).query(P2)[0].reshape(X.shape);return np.where(contains_xy(P,X,Zz),0,d)
+def dist_line(l):
+    r=np.vstack([a+(b-a)*np.linspace(0,1,6)[:,None] for a,b in zip(l[:-1],l[1:])]);return cKDTree(r).query(P2)[0].reshape(X.shape)
+O['soft'],softP,softH=soft(q,rd,(ex-17,ye-6.3,ex,ye+9.3,z),(ex-17,ye+3.8,ex,ye+9.3,'n'),ex+13)
+pickle.dump((softP,softH,base,xs,zs),open('soft.pkl','wb'))
 b=min((b for b in pickle.load(open('wide.pkl','rb')) if b[1]=='further up'),key=lambda b:b[0]);q=b[-1];q=q[q[:,1]<-24.5];lq=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))]
 O['west']=option([(q,1524-1542+14*lq/lq[-1],2.5)],(-27.6,-25.5,-20.7,-5.5,-4.),(-20.7,-23.6,-15.2,-10.1,'w'))
 G['opt']=O;G['t']=dict(nx=len(xs),nz=len(zs),xs=np.round(xs,2).tolist(),zs=np.round(zs,2).tolist(),h=i16(base,40),m=base64.b64encode(mask.tobytes()).decode())
