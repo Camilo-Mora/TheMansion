@@ -178,7 +178,7 @@ export function build(){
  function mesh3(g,tri,m){const G_=new THREE.BufferGeometry();G_.setAttribute('position',new THREE.BufferAttribute(new Float32Array(tri.flat()),3));const mm=m.clone();mm.side=2;return add(g,G_,mm)}
  function softGarage(g,o){const y=o.court[4],L=o.lip.p,[a,b,c,d]=o.lip.box,N=L.length,quad=(T_,A,B,C_,D)=>T_.push(A,B,C_,A,C_,D);
   const P=o.pave.v;mesh3(g,o.pave.t.flatMap(t=>t.map(i=>[P[i][0],P[i][2]+.01,P[i][1]])),M.deck);
-  slab(g,[...L.map(q=>[q[0],q[1]]),[c,d],[a,d]],y+.04,.25,M.deck);
+  slab(g,o.lip.und,y+.04,.25,M.deck);
   const off=(i,w)=>{const p=L[Math.max(i-1,0)],q=L[Math.min(i+1,N-1)],l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[L[i][0]+(q[1]-p[1])/l*w,L[i][1]-(q[0]-p[0])/l*w]};
   // slim concrete arch: raised lip in front, vaulted ceiling behind, gravel drain and grass on top
   const lip=[],vault=[],grav=[],turf=[];
@@ -187,7 +187,8 @@ export function build(){
    quad(grav,f(i,.13,t0-.2),f(k,.13,t1-.2),f(k,-.4,t1-.2),f(i,-.4,t0-.2));quad(turf,f(i,-.4,t0-.2),f(k,-.4,t1-.2),f(k,-1.25,t1+.38),f(i,-1.25,t0+.38));
    quad(vault,[L[i][0],u0,L[i][1]],[L[k][0],u1,L[k][1]],[L[k][0],u1,d],[L[i][0],u0,d])}
   mesh3(g,lip,M.conc);mesh3(g,vault,M.white);mesh3(g,grav,M.path);mesh3(g,turf,M.turf);
-  bx(g,a-.8,y,b-.1,a,y+2.8,d,M.stone);bx(g,c,y,b-.1,c+.8,y+2.8,d,M.stone);
+  const sd=[];o.lip.sides.forEach((s,n)=>{const m=n?1:-1;for(let i=0;i<s.length-1;i++){const e=k=>{const p=s[Math.max(k-1,0)],q=s[Math.min(k+1,s.length-1)],l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[s[k][0]-m*(q[1]-p[1])/l*.6,s[k][1]+m*(q[0]-p[0])/l*.6]},A=s[i],B=s[i+1],C=e(i),D=e(i+1),h=y+2.85;
+   quad(sd,[A[0],y,A[1]],[B[0],y,B[1]],[B[0],h,B[1]],[A[0],h,A[1]]);quad(sd,[A[0],h,A[1]],[B[0],h,B[1]],[D[0],h,D[1]],[C[0],h,C[1]]);quad(sd,[C[0],y,C[1]],[D[0],y,D[1]],[D[0],h,D[1]],[C[0],h,C[1]])}});mesh3(g,sd,M.stone);
   const bk=new THREE.Shape([new THREE.Vector2(a,y),...L.map(q=>new THREE.Vector2(q[0],q[3])),new THREE.Vector2(c,y)]);add(g,new THREE.ExtrudeGeometry(bk,{depth:.2,bevelEnabled:false}).translate(0,0,d-.2),M.warm);
   for(const t of[.345,.655]){const i=Math.round(t*(N-1));add(g,new THREE.CylinderGeometry(.17,.17,L[i][3]-y,16).translate(L[i][0],(y+L[i][3])/2,b+.1),M.conc)}
   // stone wall that sweeps down from the arch, with the same concrete edge on top

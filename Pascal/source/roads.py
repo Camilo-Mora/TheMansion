@@ -80,23 +80,31 @@ O['near']=option([(q,rd,3.25),(np.linspace([ex-.5,ye-4.6],[ex+13,ye-4.6],20),np.
 # same road and garage as 'near', with natural shapes: curved opening, soil and planting instead of cut walls
 def soft(q,rd,ct,gr,apx,wall_=1.1,cs=1.0,fs=1.3,seed=4):
     from shapely.ops import unary_union
-    x0,z0,x1,z1,y=ct;gf=gr[1];xc=(x0+x1)/2;hw=(x1-x0)/2;U=np.linspace(-1,1,61);bul=2.6*(1-U**2)
+    x0,z0,x1,z1,y=ct;gf=gr[1];xc=(x0+x1)/2;hw=(x1-x0)/2+.9;xa,xb=xc-hw,xc+hw;U=np.linspace(-1,1,61);bul=2.6*(1-U**2)
     lip=np.c_[xc+U*hw,gf-bul];bot=2.4+1.05*(1-U**2);top=bot+.55          # curved front edge of the planted roof
-    und=Polygon([*lip,(x1,z1),(x0,z1)])                                            # garage plus canopy
+    from scipy.interpolate import splprep,splev
+    def curve(c,n=70):
+        t_,_=splprep(np.array(c,float).T,s=0,k=3);return np.array(splev(np.linspace(0,1,n),t_)).T
+    # side walls: curved inside the garage, flaring at the mouth, then an S along the yard
+    WS=curve([(x0+.1,z1),(x0-.05,z1-1.8),(x0-.35,z1-3.7),(xa,gf),(x0-2.6,gf-2.0),(x0-3.0,gf-3.7),(x0-2.1,gf-5.3),(x0-1.0,gf-6.6),(x0-.9,gf-8.0),(x0-.6,gf-9.2),(x0+.8,z0+.2)],110)
+    ES=curve([(x1-.1,z1),(x1+.05,z1-1.8),(x1+.3,z1-3.7),(xb,gf),(x1+2.7,gf-.35),(x1+5.0,gf+.75),(x1+7.6,gf+1.35),(x1+10.2,gf+.55),(x1+12.6,gf-.45),(x1+15.,gf-.75)],130)
+    iw=int(np.argmin(np.hypot(*(WS-lip[0]).T)));ie=int(np.argmin(np.hypot(*(ES-lip[-1]).T)))
+    und=Polygon([*lip,*ES[:ie][::-1],*WS[:iw]]).buffer(0)
+    pock=unary_union([Polygon([*WS[iw:],(x0+3,z0+.4),(x0+3,gf-1)]).buffer(0),Polygon([*ES[ie:],(x1+15,gf-3),(x1-2,gf-3),(x1-2,gf-.6)]).buffer(0)])                                            # garage plus canopy
     yard=unary_union([Box(x0,z0,x1,gf+.2),Polygon([(x1-1,z0),(apx-4,z0),(apx+9,ye-3.2),(apx+9,ye),(x1-1,ye)])]);road=LineString(q).buffer(3.25,cap_style=2)
-    P=unary_union([yard,road]);P=P.buffer(3).buffer(-6).buffer(3);P=unary_union([P,road]);P=P.buffer(.9).buffer(-.9)
+    P=unary_union([yard,road]);P=P.buffer(3).buffer(-6).buffer(3);P=unary_union([P,road,pock]);P=P.buffer(.9).buffer(-.9)
     P=P.difference(und.buffer(.01));P=max(P.geoms,key=lambda g:g.area) if P.geom_type!='Polygon' else P
     # level of the paving: road level near the road, yard level elsewhere
     S=[];lv=[];t=np.gradient(q,axis=0);t/=np.hypot(*t.T)[:,None];n=np.c_[-t[:,1],t[:,0]]
     for o in np.arange(-3.25,3.26,.5):S.append(q+n*o);lv.append(rd)
-    mx,my=np.meshgrid(np.arange(x0,apx+9,.4),np.arange(z0,gf+.3,.4));m=np.c_[mx.ravel(),my.ravel()];lr=np.interp(cKDTree(q).query(m)[1],np.arange(len(q)),rd)
+    mx,my=np.meshgrid(np.arange(x0-4,apx+9,.4),np.arange(z0,gf+1.8,.4));m=np.c_[mx.ravel(),my.ravel()];lr=np.interp(cKDTree(q).query(m)[1],np.arange(len(q)),rd)
     S.append(m);lv.append(np.where(m[:,0]<x1+3,y,lr));S=np.vstack(S);lv=np.concatenate(lv);k=contains_xy(P.buffer(.05),S[:,0],S[:,1]);tr=cKDTree(S[k])
     dd,i=tr.query(P2,k=6);lev=(lv[k][i]/(dd+.2)).sum(1)/(1/(dd+.2)).sum(1);lev=lev.reshape(X.shape);d=dist_to(P)
-    inU=contains_xy(und,X,Zz);inn=(contains_xy(P,X,Zz)|((dist_line(lip)<.6)&(Zz<gf+.05)&(X>x0)&(X<x1)))&~inU;deep=contains_xy(P.buffer(-.35),X,Zz)
+    inU=contains_xy(und,X,Zz);inn=(contains_xy(P,X,Zz)|((dist_line(lip)<.6)&(Zz<gf+.05)&(X>xa)&(X<xb)))&~inU;deep=contains_xy(P.buffer(-.35),X,Zz)
     lip_y=np.interp(X,lip[:,0],y+top-.3);dl=dist_line(lip);SL=np.tan(np.radians(35));st_=lambda x:1.15*np.clip((np.abs((x-xc)/hw)-.3)/.4,0,1)   # 35 degree grass, stone ledge up to 1.15 m toward the ends
     led=lambda x:2.3+.35*np.sin(x*1.3)+.2*np.sin(x*2.9+1);lz=lambda x:np.interp(x,lip[:,0],lip[:,1])
     dv_=Zz-lz(X);mound=lip_y+SL*np.maximum(dv_-.4,0)+st_(X)*np.clip((dv_-led(X))/.35,0,1)-np.where(dl<.95,.2,0)                          # soil rising from the edge of the roof
-    sx=np.maximum(np.maximum(x0-X,X-x1),0);side=np.where((Zz>gf-3)&(sx<6),y+2.65-1.0*sx-.9*np.maximum(gf-Zz,0)+SL*np.maximum(Zz-gf-.4,0)+1.15*np.clip((Zz-gf-led(X))/.35,0,1),-99)
+    sx=np.maximum(np.maximum(xa-X,X-xb),0);side=np.where((Zz>gf-3)&(sx<6),y+2.65-1.0*sx-.9*np.maximum(gf-Zz,0)+SL*np.maximum(Zz-gf-.4,0)+1.15*np.clip((Zz-gf-led(X))/.35,0,1),-99)
     d1=np.maximum(d-.38,0);cut_=lev+np.minimum(d1*6,wall_)+np.maximum(d1-wall_/6,0)*cs
     h=np.clip(base,lev-.05-np.maximum(d-.3,0)*fs,np.where(d<.38,lev,np.maximum(cut_,side)));dh=cKDTree(P2[hm.ravel()]).query(P2)[0].reshape(X.shape);h=np.where(dh<4,np.maximum(h,base-1.5*dh),h);h=np.where(inU,np.maximum(np.minimum(base,mound),lip_y-.2),h);h=np.where(inn,lev-np.where(deep,.4,.1),h)
     far=(d>16)&~inU;h=np.where((far|hm)&~inn,base,h)
@@ -116,10 +124,23 @@ def soft(q,rd,ct,gr,apx,wall_=1.1,cs=1.0,fs=1.3,seed=4):
         if g2<-1.0:rail.append([*a,L_(a),*b,L_(b)])
         elif g1>.35:s_=min(np.hypot(*(m_-lip[0])),np.hypot(*(m_-lip[-1])));w0=float(min(g1+.12,wall_+.15));w0=max(w0,2.95-2.2*(1-np.cos(np.pi*min(s_/7,1)))/2 if s_<7 else 0);toe.append([*a,*b,L_(a),L_(b),w0,*c_])
     RK=[]                                                                                                # ledge: natural rocks, not a wall
-    for x_ in np.arange(x0-1.5,x1+1.6,.33):
-        t_=float(st_(np.clip(x_,x0,x1)));zz_=lz(x_)+led(x_)+.12
+    for x_ in np.arange(xa-.6,xb+.7,.33):
+        t_=float(st_(np.clip(x_,xa,xb)));zz_=lz(x_)+led(x_)+.12
         if t_<.12 or any(g_.contains(Point(x_,zz_)) for g_ in house):continue
         RK.append([x_,zz_,float(fh([zz_-.55,x_])[0]),t_])
+    # each wall run fades out in a soft S instead of stopping square
+    runs=[];
+    for t_ in toe:
+        if runs and np.hypot(runs[-1][-1][2]-t_[0],runs[-1][-1][3]-t_[1])<.1:runs[-1].append(t_)
+        else:runs.append([t_])
+    if len(runs)>1 and np.hypot(runs[-1][-1][2]-runs[0][0][0],runs[-1][-1][3]-runs[0][0][1])<.1:runs[0]=runs.pop()+runs[0]
+    atlip=lambda a:min(np.hypot(a[0]-lip[0][0],a[1]-lip[0][1]),np.hypot(a[0]-lip[-1][0],a[1]-lip[-1][1]))<1.6
+    toe=[]
+    for R_ in runs:
+        c_=np.cumsum([np.hypot(t_[2]-t_[0],t_[3]-t_[1]) for t_ in R_]);n0,n1=not atlip(R_[0]),not atlip(R_[-1])
+        if c_[-1]<1.6:continue
+        for t_,s_ in zip(R_,c_):
+            e_=min(s_ if n0 else 99,c_[-1]-s_ if n1 else 99);u_=min(e_/3.2,1);t_[6]=float(max(t_[6]*(.12+.88*u_*u_*(3-2*u_)),.1));toe.append(t_)
     # planting: same shrubs, sizes and density as the rest of the mountain, wherever the road options left bare ground
     bare=unary_union([Polygon(o['foot']).buffer(0) for o in O.values() if o.get('foot')]+[P.union(und).buffer(1)]).difference(P.buffer(.7));rng=np.random.default_rng(seed);PL=[];bb=bare.bounds
     for p_ in rng.uniform([bb[0],bb[1]],[bb[2],bb[3]],(int(.36*(bb[2]-bb[0])*(bb[3]-bb[1])),2)):
@@ -132,7 +153,7 @@ def soft(q,rd,ct,gr,apx,wall_=1.1,cs=1.0,fs=1.3,seed=4):
     V_=np.vstack([e_,c__]);T_=Delaunay(V_).simplices;T_=T_[contains_xy(P.buffer(.02),*V_[T_].mean(1).T)];d_,i_=tr.query(V_,k=6);vy=(lv[k][i_]/(d_+.2)).sum(1)/(1/(d_+.2)).sum(1)
     dv=(np.gradient(xs)[None,:]*np.gradient(zs)[:,None]);A_=np.where(inU,0,1);print('soft cells',len(j),'drop',len(drop),'rails',len(rail),'toe',len(toe),'plants',len(PL),'fill %.0f cut %.0f'%((np.maximum(h-base,0)*dv*A_).sum(),(np.maximum(base-h,0)*dv*A_).sum()),'max fill %.1f cut %.1f'%(((h-base)*A_).max(),((base-h)*A_).max()))
     return dict(i=b64(j.astype('<i4')),h=b64(np.round(h.ravel()[j]*40).astype('<i2')),c=b64(cl.ravel()[j].astype('u1')),drop=drop.tolist(),rail=rnd3(rail),toe=rnd3(toe),plants=rnd3(PL),
-      roads=[dict(w=3.25,p=rnd3(np.r_[np.c_[q,rd][::2],np.c_[q,rd][-1:]]))],pave=dict(v=rnd3(np.c_[V_,vy]),t=T_.tolist()),rocks=rnd3(RK),court=rnd3(ct),lip=dict(p=rnd3(np.c_[lip,y+top,y+bot]),box=rnd3([x0,gf,x1,z1])),foot=rnd3(P.union(und).buffer(1).simplify(.2).exterior.coords)),P,h
+      roads=[dict(w=3.25,p=rnd3(np.r_[np.c_[q,rd][::2],np.c_[q,rd][-1:]]))],pave=dict(v=rnd3(np.c_[V_,vy]),t=T_.tolist()),rocks=rnd3(RK),court=rnd3(ct),lip=dict(sides=[rnd3(WS[:iw+3]),rnd3(ES[:ie+3])],und=rnd3(np.array(und.exterior.coords)[:-1]),p=rnd3(np.c_[lip,y+top,y+bot]),box=rnd3([x0,gf,x1,z1])),foot=rnd3(P.union(und).buffer(1).simplify(.2).exterior.coords)),P,h
 def dist_to(P):
     r=np.array([P.exterior.interpolate(a).coords[0] for a in np.arange(0,P.exterior.length,.15)]);d=cKDTree(r).query(P2)[0].reshape(X.shape);return np.where(contains_xy(P,X,Zz),0,d)
 def dist_line(l):
