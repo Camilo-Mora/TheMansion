@@ -80,20 +80,18 @@ O['near']=option([(q,rd,3.25),(np.linspace([ex-.5,ye-4.6],[ex+13,ye-4.6],20),np.
 # same road and garage as 'near', with natural shapes: curved opening, soil and planting instead of cut walls
 def soft(q,rd,ct,gr,apx,wall_=1.1,cs=1.0,fs=1.3,seed=4):
     from shapely.ops import unary_union
-    x0,z0,x1,z1,y=ct;gf=gr[1];xc=(x0+x1)/2;hw=(x1-x0)/2+.9;xa,xb=xc-hw,xc+hw;U=np.linspace(-1,1,61);bul=2.6*(1-U**2)
+    # side walls: the two lines drawn in the floor planner (Garage - curved), read from the plan itself
+    x0,z0,x1,z1,y=ct;gf=gr[1];WS,ES=drawn_walls()
+    iw=int(np.argmin(np.abs(np.where(WS[:,1]>gf-1.5,WS[:,1],9e9)-gf)));ie=int(np.argmin(np.abs(np.where(ES[:,1]>gf-1.5,ES[:,1],9e9)-gf)));WS[iw,1]=ES[ie,1]=gf
+    xa,xb=WS[iw,0],ES[ie,0];xc=(xa+xb)/2;hw=(xb-xa)/2;U=np.linspace(-1,1,61);bul=2.6*(1-U**2)
     lip=np.c_[xc+U*hw,gf-bul];bot=2.4+1.05*(1-U**2);top=bot+.55          # curved front edge of the planted roof
-    from scipy.interpolate import splprep,splev
-    def curve(c,n=70):
-        t_,_=splprep(np.array(c,float).T,s=0,k=3);return np.array(splev(np.linspace(0,1,n),t_)).T
-    # side walls: curved inside the garage, flaring at the mouth, then an S along the yard
-    WS=curve([(x0+.1,z1),(x0-.05,z1-1.8),(x0-.35,z1-3.7),(xa,gf),(x0-2.6,gf-2.0),(x0-3.0,gf-3.7),(x0-2.1,gf-5.3),(x0-1.0,gf-6.6),(x0-.9,gf-8.0),(x0-.6,gf-9.2),(x0+.8,z0+.2)],110)
-    ES=curve([(x1-.1,z1),(x1+.05,z1-1.8),(x1+.3,z1-3.7),(xb,gf),(x1+2.7,gf-.35),(x1+5.0,gf+.75),(x1+7.6,gf+1.35),(x1+10.2,gf+.55),(x1+12.6,gf-.45),(x1+15.,gf-.75)],130)
-    iw=int(np.argmin(np.hypot(*(WS-lip[0]).T)));ie=int(np.argmin(np.hypot(*(ES-lip[-1]).T)))
     und=Polygon([*lip,*ES[:ie][::-1],*WS[:iw]]).buffer(0)
-    pock=unary_union([Polygon([*WS[iw:],(x0+3,z0+.4),(x0+3,gf-1)]).buffer(0),Polygon([*ES[ie:],(x1+15,gf-3),(x1-2,gf-3),(x1-2,gf-.6)]).buffer(0)])                                            # garage plus canopy
+    pock=unary_union([Polygon([*WS[iw:],(x0+6,z0+.2),(x0+6,gf-1)]).buffer(0),Polygon([*ES[ie:],(ES[-1,0],gf-5),(x1-2,gf-5),(x1-2,gf-.6)]).buffer(0)])
+    outside=unary_union([Polygon([*WS[iw:],(WS[-1,0],z0-6),(x0-14,z0-6),(x0-14,gf),]).buffer(0),Polygon([*ES[ie:],(ES[-1,0],z1),(ES[ie,0],z1)]).buffer(0)])
+    drawn=unary_union([LineString([*WS[iw:],(-8.6,z0)]),LineString(ES[ie:])])
     yard=unary_union([Box(x0,z0,x1,gf+.2),Polygon([(x1-1,z0),(apx-4,z0),(apx+9,ye-3.2),(apx+9,ye),(x1-1,ye)])]);road=LineString(q).buffer(3.25,cap_style=2)
     P=unary_union([yard,road]);P=P.buffer(3).buffer(-6).buffer(3);P=unary_union([P,road,pock]);P=P.buffer(.9).buffer(-.9)
-    P=P.difference(und.buffer(.01));P=max(P.geoms,key=lambda g:g.area) if P.geom_type!='Polygon' else P
+    P=P.difference(outside).buffer(-.05).buffer(.05).difference(und.buffer(.01));P=max(P.geoms,key=lambda g:g.area) if P.geom_type!='Polygon' else P
     # level of the paving: road level near the road, yard level elsewhere
     S=[];lv=[];t=np.gradient(q,axis=0);t/=np.hypot(*t.T)[:,None];n=np.c_[-t[:,1],t[:,0]]
     for o in np.arange(-3.25,3.26,.5):S.append(q+n*o);lv.append(rd)
@@ -121,8 +119,9 @@ def soft(q,rd,ct,gr,apx,wall_=1.1,cs=1.0,fs=1.3,seed=4):
         if und.buffer(.4).contains(Point(m_)):continue
         o1,o2=m_+c_*1.0,m_+c_*1.6;yy=L_(m_);g1=fh([o1[1],o1[0]])[0]-yy;g2=fh([o2[1],o2[0]])[0]-yy
         if abs(m_[0]-q[0][0])<5 and m_[1]<q[0][1]+3.4:continue
-        if g2<-1.0:rail.append([*a,L_(a),*b,L_(b)])
-        elif g1>.35:s_=min(np.hypot(*(m_-lip[0])),np.hypot(*(m_-lip[-1])));w0=float(min(g1+.12,wall_+.15));w0=max(w0,2.95-2.2*(1-np.cos(np.pi*min(s_/7,1)))/2 if s_<7 else 0);toe.append([*a,*b,L_(a),L_(b),w0,*c_])
+        if drawn.distance(Point(m_))<.3:s_=min(np.hypot(*(m_-lip[0])),np.hypot(*(m_-lip[-1])));w0=float(np.clip(g1+.12,.8,wall_+.15));w0=max(w0,2.95-2.2*(1-np.cos(np.pi*min(s_/9,1)))/2 if s_<9 else 0);toe.append([*a,*b,L_(a),L_(b),w0,*c_,max(0,-g2)+.6])
+        elif g2<-1.0:rail.append([*a,L_(a),*b,L_(b)])
+        elif g1>.35:s_=min(np.hypot(*(m_-lip[0])),np.hypot(*(m_-lip[-1])));w0=float(min(g1+.12,wall_+.15));w0=max(w0,2.95-2.2*(1-np.cos(np.pi*min(s_/7,1)))/2 if s_<7 else 0);toe.append([*a,*b,L_(a),L_(b),w0,*c_,.6])
     RK=[]                                                                                                # ledge: natural rocks, not a wall
     for x_ in np.arange(xa-.6,xb+.7,.33):
         t_=float(st_(np.clip(x_,xa,xb)));zz_=lz(x_)+led(x_)+.12
@@ -154,6 +153,19 @@ def soft(q,rd,ct,gr,apx,wall_=1.1,cs=1.0,fs=1.3,seed=4):
     dv=(np.gradient(xs)[None,:]*np.gradient(zs)[:,None]);A_=np.where(inU,0,1);print('soft cells',len(j),'drop',len(drop),'rails',len(rail),'toe',len(toe),'plants',len(PL),'fill %.0f cut %.0f'%((np.maximum(h-base,0)*dv*A_).sum(),(np.maximum(base-h,0)*dv*A_).sum()),'max fill %.1f cut %.1f'%(((h-base)*A_).max(),((base-h)*A_).max()))
     return dict(i=b64(j.astype('<i4')),h=b64(np.round(h.ravel()[j]*40).astype('<i2')),c=b64(cl.ravel()[j].astype('u1')),drop=drop.tolist(),rail=rnd3(rail),toe=rnd3(toe),plants=rnd3(PL),
       roads=[dict(w=3.25,p=rnd3(np.r_[np.c_[q,rd][::2],np.c_[q,rd][-1:]]))],pave=dict(v=rnd3(np.c_[V_,vy]),t=T_.tolist()),rocks=rnd3(RK),court=rnd3(ct),lip=dict(sides=[rnd3(WS[:iw+3]),rnd3(ES[:ie+3])],und=rnd3(np.array(und.exterior.coords)[:-1]),p=rnd3(np.c_[lip,y+top,y+bot]),box=rnd3([x0,gf,x1,z1])),foot=rnd3(P.union(und).buffer(1).simplify(.2).exterior.coords)),P,h
+def drawn_walls():
+    from scipy.interpolate import CubicSpline
+    from scipy.ndimage import gaussian_filter1d
+    W={w['id'].rsplit('-',1)[1]:w for w in json.load(open('/tmp/TheMansion/Pascal/floor plans/Garage - curved.json'))['walls']};out=[]
+    for ids in(('13','14','15','16'),('17','18')):
+        L=[]
+        for n in ids:
+            w=W[n];p=np.array([[q['u'],-q['v']] for q in [w['a'],*w.get('curve',[]),w['b']]]);t=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]
+            q=CubicSpline(t,p,bc_type='natural')(np.linspace(0,t[-1],80)) if len(p)>2 else p          # the same curve the planner draws
+            L+=list(q[1:] if L else q)
+        L=np.array(L);t=np.r_[0,np.cumsum(np.hypot(*np.diff(L,axis=0).T))];n=int(t[-1]/.2);g=np.c_[[np.interp(np.linspace(0,t[-1],n),t,L[:,k]) for k in(0,1)]].T
+        out.append(gaussian_filter1d(g,4,axis=0,mode='nearest'));out[-1][0]=L[0];out[-1][-1]=L[-1]
+    return out
 def dist_to(P):
     r=np.array([P.exterior.interpolate(a).coords[0] for a in np.arange(0,P.exterior.length,.15)]);d=cKDTree(r).query(P2)[0].reshape(X.shape);return np.where(contains_xy(P,X,Zz),0,d)
 def dist_line(l):

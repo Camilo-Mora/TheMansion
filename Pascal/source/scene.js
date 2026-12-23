@@ -193,10 +193,10 @@ export function build(){
   for(const t of[.345,.655]){const i=Math.round(t*(N-1));add(g,new THREE.CylinderGeometry(.17,.17,L[i][3]-y,16).translate(L[i][0],(y+L[i][3])/2,b+.1),M.conc)}
   // stone wall that sweeps down from the arch, with the same concrete edge on top
   const W=o.toe,near=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.1,hs=W.map((w,i)=>{const A=W[i-1],B=W[i+1];return[A&&near([A[2],A[3]],[w[0],w[1]])?(A[6]+w[6])/2:w[6],B&&near([w[2],w[3]],[B[0],B[1]])?(B[6]+w[6])/2:w[6]]}),st=[],cp=[];
-  W.forEach(([x0,z0,x1,z1,y0,y1,,nx_,nz_],i)=>{const[h0,h1]=hs[i],q=(e,w,h)=>e?[x1+nx_*w,y1+h,z1+nz_*w]:[x0+nx_*w,y0+h,z0+nz_*w];quad(st,q(0,0,-.3),q(1,0,-.3),q(1,0,h1),q(0,0,h0));
-   quad(cp,q(0,-.08,h0),q(1,-.08,h1),q(1,-.08,h1+.2),q(0,-.08,h0+.2));quad(cp,q(0,-.08,h0+.2),q(1,-.08,h1+.2),q(1,.45,h1+.2),q(0,.45,h0+.2));quad(cp,q(0,.45,h0+.2),q(1,.45,h1+.2),q(1,.45,h1-.7),q(0,.45,h0-.7))});
+  W.forEach(([x0,z0,x1,z1,y0,y1,,nx_,nz_,dp=.6],i)=>{const[h0,h1]=hs[i],nn=(w)=>{let a=nx_,b=nz_;if(w){a+=w[7];b+=w[8]}const l=Math.hypot(a,b)||1;return[a/l,b/l]},pv=W[i-1],nx=W[i+1],n0=nn(pv&&near([pv[2],pv[3]],[x0,z0])&&pv),n1=nn(nx&&near([x1,z1],[nx[0],nx[1]])&&nx),q=(e,w,h)=>e?[x1+n1[0]*w,y1+h,z1+n1[1]*w]:[x0+n0[0]*w,y0+h,z0+n0[1]*w],bk=dp>.7?.02:.7;quad(st,q(0,0,-.3),q(1,0,-.3),q(1,0,h1),q(0,0,h0));
+   quad(cp,q(0,-.08,h0),q(1,-.08,h1),q(1,-.08,h1+.2),q(0,-.08,h0+.2));quad(cp,q(0,-.08,h0+.2),q(1,-.08,h1+.2),q(1,.45,h1+.2),q(0,.45,h0+.2));quad(cp,q(0,.45,h0+.2),q(1,.45,h1+.2),q(1,.45,h1-bk),q(0,.45,h0-bk));if(dp>.7)quad(st,q(0,.44,h0+.02),q(1,.44,h1+.02),q(1,.44,-dp),q(0,.44,-dp))});
   mesh3(g,st,M.stone);mesh3(g,cp,M.conc);
-  const cl=[0x2b2d30,0x8f2a22,0xd9d6cf,0x33506b],step=(c-a)/5;[0,1,2,4].forEach((i,k)=>car(g,a+step*(i+.5),y+.04,b+2.9,-Math.PI/2,new THREE.MeshStandardMaterial({color:cl[k],roughness:.35,metalness:.3})));
+  const cl=[0x2b2d30,0x8f2a22,0xd9d6cf,0x33506b],step=(c-a)/5;[0,1,2,3].forEach((i,k)=>car(g,a+step*(i+.5),y+.04,b+2.9,-Math.PI/2,new THREE.MeshStandardMaterial({color:cl[k],roughness:.35,metalness:.3})));
   const li=new THREE.PointLight(0xffd9a0,14,16,1.5);li.position.set((a+c)/2,y+2.5,(b+d)/2);g.add(li);
   const scat=(q,l,mt,fn)=>{const m=new THREE.InstancedMesh(q,mt,l.length),ob=new THREE.Object3D(),cc=new THREE.Color();l.forEach((t,i)=>{fn(ob,cc,t);ob.updateMatrix();m.setMatrixAt(i,ob.matrix);m.setColorAt(i,cc)});m.receiveShadow=true;g.add(m);return m};
   [0,1].forEach(n=>scat(blob(2,.85),o.plants.filter((_,i)=>i%2===n),fm(),(ob,cc,t)=>{ob.position.set(t[0],t[2],t[1]);ob.rotation.set(0,rnd()*6.3,0);ob.scale.set(t[3],t[3]*(.8+rnd()*.4),t[3]);cc.setHSL(.19+rnd()*.085,.34+rnd()*.2,.13+rnd()*.12)}).castShadow=true);
