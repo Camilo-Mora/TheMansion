@@ -4,7 +4,7 @@
  "id": "garage-curved",
  "name": "Curved garage with passage",
  "floor": "garage",
- "savedAt": "2026-12-23T20:45:32.773Z",
+ "savedAt": "2026-12-23T22:27:58.112Z",
  "walls": [
   {
    "id": "w-garage-curved-13",
@@ -151,33 +151,7 @@
    },
    "b": {
     "u": -3.5,
-    "v": 19.4
-   },
-   "thicknessCm": 30,
-   "heightCm": 300
-  },
-  {
-   "id": "w-garage-curved-25",
-   "a": {
-    "u": -3.5,
-    "v": 19.4
-   },
-   "b": {
-    "u": -1.7,
-    "v": 19.4
-   },
-   "thicknessCm": 30,
-   "heightCm": 300
-  },
-  {
-   "id": "w-garage-curved-26",
-   "a": {
-    "u": -1.7,
-    "v": 32.6
-   },
-   "b": {
-    "u": -1.7,
-    "v": 21.5
+    "v": 30.5
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -186,11 +160,11 @@
    "id": "w-garage-curved-27",
    "a": {
     "u": -1.7,
-    "v": 21.5
+    "v": 32.6
    },
    "b": {
     "u": -1.7,
-    "v": 19.4
+    "v": 30.5
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -199,11 +173,11 @@
    "id": "w-garage-curved-28",
    "a": {
     "u": -1.7,
-    "v": 19.4
+    "v": 30.5
    },
    "b": {
-    "u": 0.5,
-    "v": 19.4
+    "u": 0.5000000000000002,
+    "v": 30.5
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -211,12 +185,12 @@
   {
    "id": "w-garage-curved-29",
    "a": {
-    "u": 0.5,
-    "v": 19.4
+    "u": 0.5000000000000002,
+    "v": 30.5
    },
    "b": {
-    "u": 0.5,
-    "v": 21.5
+    "u": 0.5000000000000002,
+    "v": 32.6
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -224,40 +198,14 @@
   {
    "id": "w-garage-curved-30",
    "a": {
-    "u": 0.5,
-    "v": 21.5
+    "u": 0.5000000000000002,
+    "v": 32.6
    },
    "b": {
     "u": -1.7,
-    "v": 21.5
+    "v": 32.6
    },
    "thicknessCm": 30,
-   "heightCm": 300
-  },
-  {
-   "id": "w-garage-curved-31",
-   "a": {
-    "u": -1.7,
-    "v": 35.36
-   },
-   "b": {
-    "u": -1.7,
-    "v": 32.6
-   },
-   "thicknessCm": 25,
-   "heightCm": 300
-  },
-  {
-   "id": "w-garage-curved-32",
-   "a": {
-    "u": -1.7,
-    "v": 32.6
-   },
-   "b": {
-    "u": 3.65,
-    "v": 32.6
-   },
-   "thicknessCm": 25,
    "heightCm": 300
   },
   {
@@ -285,6 +233,32 @@
    },
    "thicknessCm": 25,
    "heightCm": 300
+  },
+  {
+   "a": {
+    "u": -3.5,
+    "v": 30.5
+   },
+   "b": {
+    "u": -1.7,
+    "v": 30.5
+   },
+   "thicknessCm": 30,
+   "heightCm": 300,
+   "id": "pw-my0m5r591"
+  },
+  {
+   "a": {
+    "u": 3.65,
+    "v": 32.6
+   },
+   "b": {
+    "u": 0.5000000000000002,
+    "v": 32.6
+   },
+   "thicknessCm": 30,
+   "heightCm": 300,
+   "id": "pw-my0pd8960"
   }
  ],
  "openings": [
@@ -297,16 +271,6 @@
    "heightCm": 210,
    "sillCm": 0,
    "doorStyle": "doorway"
-  },
-  {
-   "id": "d-garage-curved-36",
-   "kind": "door",
-   "wallId": "w-garage-curved-23",
-   "offsetT": 0.458,
-   "widthCm": 95,
-   "heightCm": 210,
-   "sillCm": 0,
-   "doorStyle": "standard"
   },
   {
    "id": "d-garage-curved-37",
@@ -323,8 +287,8 @@
   {
    "id": "o-garage-curved-1",
    "kind": "fp-elevator",
-   "u": -0.6,
-   "v": 20.45,
+   "u": -0.5999999999999994,
+   "v": 31.550000000000004,
    "rotationDeg": 0,
    "widthCm": 180,
    "depthCm": 180
@@ -384,14 +348,6 @@
    "text": "Garage, 4 cars"
   },
   {
-   "id": "o-garage-curved-9",
-   "kind": "RoomLabel",
-   "u": -2.6,
-   "v": 27,
-   "rotationDeg": 0,
-   "text": "Passage"
-  },
-  {
    "id": "o-garage-curved-10",
    "kind": "RoomLabel",
    "u": 1,
@@ -402,8 +358,8 @@
   {
    "id": "o-garage-curved-11",
    "kind": "RoomLabel",
-   "u": -0.6,
-   "v": 20.45,
+   "u": -0.5999999999999994,
+   "v": 31.550000000000004,
    "rotationDeg": 0,
    "text": "Elevator"
   },
