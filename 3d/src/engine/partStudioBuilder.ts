@@ -72,6 +72,21 @@ export function buildPartProject3DGroup(
     group.add(slab);
   }
 
+  // Fixed background shapes from the Floor planner (terrace, pool, hall floor)
+  (project.context ?? []).forEach((c, i) => {
+    if (c.points.length < 3) return;
+    const shape = new THREE.Shape(c.points.map((p) => new THREE.Vector2(p.u, p.v)));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, -0.03 + i * 0.01, 0);
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(c.color), roughness: 0.9 })
+    );
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  });
+
   const evaluator = new Evaluator();
   evaluator.attributes = ['position', 'normal'];
   evaluator.useGroups = false;

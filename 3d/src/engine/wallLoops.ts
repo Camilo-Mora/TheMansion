@@ -45,6 +45,19 @@ export function findClosedWallLoops(walls: PartWall[]): Point2D[][] {
     addDirected(w.b, w.a);
   }
 
+  // Free-standing wall ends do not close a room: ignore them, so that the room
+  // around them still gets its floor and area
+  for (let again = true; again; ) {
+    again = false;
+    for (const [k, list] of adj) {
+      if (list.length !== 1) continue;
+      const other = adj.get(list[0].to);
+      if (other) adj.set(list[0].to, other.filter((e) => e.to !== k));
+      adj.delete(k);
+      again = true;
+    }
+  }
+
   // Sort outgoing edges CCW around each vertex
   for (const list of adj.values()) {
     list.sort((a, b) => a.angle - b.angle);

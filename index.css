@@ -626,6 +626,10 @@ section {
     gap: 5px;
 }
 
+a.btn-map {
+    text-decoration: none;
+}
+
 .btn-map:hover {
     background: var(--accent-color);
     color: var(--bg-color);

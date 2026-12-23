@@ -71,6 +71,10 @@ interface PartStudio2DProps {
   onDuplicateItems: (ids: string[]) => string[];
   onDeleteItem: (id: string) => void;
   onDeleteItems: (ids: string[]) => void;
+  /** Walls of another floor, drawn faintly as a guide (Floor planner) */
+  traceWalls?: PartWall[];
+  /** Hide wall lengths that would not fit at the current zoom (Floor planner) */
+  quietLengths?: boolean;
 }
 
 function snapQuarter(val: number): number {
@@ -133,6 +137,8 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   onDuplicateItems,
   onDeleteItem,
   onDeleteItems,
+  traceWalls = [],
+  quietLengths = false,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const isRoofLayer =
@@ -1262,6 +1268,43 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
             />
           )}
 
+          {/* Fixed background shapes and guide walls (Floor planner) */}
+          {(project.context ?? []).map((c, i) => (
+            <polygon
+              key={`ctx-${i}`}
+              points={c.points
+                .map((p) => {
+                  const s = toSvg(p.u, p.v);
+                  return `${s.x},${s.y}`;
+                })
+                .join(' ')}
+              fill={c.color}
+              fillOpacity={0.2}
+              stroke={c.color}
+              strokeOpacity={0.5}
+              strokeWidth={1.2}
+              pointerEvents="none"
+            />
+          ))}
+          {traceWalls.map((w) => {
+            const a = toSvg(w.a.u, w.a.v);
+            const b = toSvg(w.b.u, w.b.v);
+            return (
+              <line
+                key={`trace-${w.id}`}
+                x1={a.x}
+                y1={a.y}
+                x2={b.x}
+                y2={b.y}
+                stroke="#f59e0b"
+                strokeOpacity={0.55}
+                strokeWidth={2}
+                strokeDasharray="6 5"
+                pointerEvents="none"
+              />
+            );
+          })}
+
           {/* Closed Wall Loop Fills + Area (m²) */}
           {(previewClosedLoops.length > 0 ? previewClosedLoops : closedLoops).map(
             (loop, idx) => {
@@ -1284,7 +1327,8 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                 />
                 <text
                   x={sc.x}
-                  y={sc.y}
+                  y={sc.y + (quietLengths ? Math.max(16, zoom * 0.62) : 0)}
+                  opacity={quietLengths && Math.sqrt(area) * zoom < 46 ? 0 : 1}
                   textAnchor="middle"
                   dominantBaseline="middle"
                   fill="rgba(232, 197, 147, 0.78)"
@@ -1346,6 +1390,35 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
             const detailStroke = isSel ? '#7dd3fc' : 'rgba(226, 232, 240, 0.55)';
 
             const renderSymbol = () => {
+              if (obj.kind === 'RoomLabel') {
+                const lines = (obj.text || 'Room').split('\n');
+                const fs = Math.max(9, Math.min(17, zoom * 0.42));
+                return (
+                  <g transform={`rotate(${obj.rotationDeg})`}>
+                    <rect
+                      x={-Math.max(...lines.map((l) => l.length)) * fs * 0.3 - 6}
+                      y={-lines.length * fs * 0.62 - 3}
+                      width={Math.max(...lines.map((l) => l.length)) * fs * 0.6 + 12}
+                      height={lines.length * fs * 1.24 + 6}
+                      rx={5}
+                      fill={isSel ? 'rgba(56,189,248,0.25)' : 'rgba(13,17,23,0.55)'}
+                    />
+                    {lines.map((l, i) => (
+                      <text
+                        key={i}
+                        y={(i - (lines.length - 1) / 2) * fs * 1.2}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fill={isSel ? '#7dd3fc' : '#fde9c8'}
+                        fontSize={fs}
+                        fontWeight={700}
+                      >
+                        {l}
+                      </text>
+                    ))}
+                  </g>
+                );
+              }
               if (spec.blueprint) {
                 return renderBlueprint2D(
                   spec.blueprint,
@@ -1611,7 +1684,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                   strokeWidth={strokeW}
                   strokeLinecap="square"
                 />
-                <text
+                {(!quietLengths || isSel || lenM * zoom > 70) && <text
                   x={(sa.x + sb.x) / 2}
                   y={(sa.y + sb.y) / 2 - strokeW * 0.7 - 6}
                   textAnchor="middle"
@@ -1620,7 +1693,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                   fontWeight={isEqualMatch ? 700 : 400}
                 >
                   {lenM.toFixed(2)}m{isEqualMatch ? ' =' : ''}
-                </text>
+                </text>}
 
                 {/* Draggable End Nodes when not mid-wall-chain */}
                 {!wallStart && activeTool !== 'door' && activeTool !== 'window' && (

@@ -119,6 +119,15 @@ export interface PartObject {
   widthCm?: number;
   depthCm?: number;
   heightCm?: number;
+  /** Text shown for room names (Floor planner) */
+  text?: string;
+}
+
+/** Fixed background shape (terrace, pool, hall outline) used by the Floor planner */
+export interface PartContextShape {
+  name: string;
+  color: string;
+  points: Point2D[];
 }
 
 export interface PartProject {
@@ -128,6 +137,7 @@ export interface PartProject {
   walls: PartWall[];
   openings: PartOpening[];
   objects: PartObject[];
+  context?: PartContextShape[];
 }
 
 export const DEFAULT_PART_PROJECTS: PartProject[] = [

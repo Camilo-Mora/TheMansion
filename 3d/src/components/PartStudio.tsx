@@ -63,6 +63,9 @@ interface PartStudioProps {
   onDuplicateItems: (ids: string[]) => string[];
   onDeleteItem: (id: string) => void;
   onDeleteItems: (ids: string[]) => void;
+  /** Used by the Floor planner page: hides the mountain and project controls */
+  embedded?: boolean;
+  traceWalls?: PartWall[];
 }
 
 export const PartStudio: React.FC<PartStudioProps> = ({
@@ -88,9 +91,11 @@ export const PartStudio: React.FC<PartStudioProps> = ({
   onDuplicateItems,
   onDeleteItem,
   onDeleteItems,
+  embedded = false,
+  traceWalls,
 }) => {
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
-  const [activeTool, setActiveTool] = useState<PartTool>('wall');
+  const [activeTool, setActiveTool] = useState<PartTool>(embedded ? 'select' : 'wall');
   const [wallThicknessCm, setWallThicknessCm] = useState<number>(20);
   const [wallHeightCm, setWallHeightCm] = useState<number>(300);
   const [doorStyle, setDoorStyle] = useState<DoorStyle>('standard');
@@ -105,7 +110,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
   const [objPreviewMode, setObjPreviewMode] = useState<'2d' | '3d'>('3d');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
-  const [centerSeq, setCenterSeq] = useState<number>(0);
+  const [centerSeq, setCenterSeq] = useState<number>(embedded ? 1 : 0);
   const [aiDefaultType, setAiDefaultType] = useState<
     'object' | 'door' | 'window'
   >('object');
@@ -415,6 +420,8 @@ export const PartStudio: React.FC<PartStudioProps> = ({
           onDuplicateItems={onDuplicateItems}
           onDeleteItem={onDeleteItem}
           onDeleteItems={onDeleteItems}
+          traceWalls={traceWalls}
+          quietLengths={embedded}
         />
       ) : (
         <PartStudio3D
@@ -442,6 +449,9 @@ export const PartStudio: React.FC<PartStudioProps> = ({
       <aside className="ps-card">
         {/* Top Row: Site + Select Icon + Center Icon + 2D | 3D Toggle */}
         <div className="ps-top-row">
+          {embedded ? (
+            <span className="ps-sub-title" style={{ margin: 0 }}>Tools</span>
+          ) : (
           <button
             type="button"
             className="ps-site-btn"
@@ -451,6 +461,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
             <Mountain size={13} />
             <span>Site</span>
           </button>
+          )}
 
           <div className="ps-top-right-group">
             <button
@@ -525,6 +536,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
         ) : (
           <>
             {/* Project Dropdown */}
+            {!embedded && (
             <div className="ps-project-row">
               <select
                 className="ps-select"
@@ -549,6 +561,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                 <Plus size={14} />
               </button>
             </div>
+            )}
 
             {/* Core Tools */}
             <div className="ps-tools">
@@ -1555,7 +1568,17 @@ export const PartStudio: React.FC<PartStudioProps> = ({
             return (
               <div className="ps-selected-inspector">
                 <div className="ps-sub-title">{spec.label}</div>
-                {spec.resizable ? (
+                {selectedObj.kind === 'RoomLabel' && (
+                  <textarea
+                    className="ps-label-input"
+                    rows={2}
+                    value={selectedObj.text ?? ''}
+                    placeholder="Room name"
+                    aria-label="Room name"
+                    onChange={(e) => onUpdateObject(selectedObj.id, { text: e.target.value })}
+                  />
+                )}
+                {selectedObj.kind === 'RoomLabel' ? null : spec.resizable ? (
                   (
                     [
                       ['Width (cm)', 'widthCm', curW, 20, 800, 10],
