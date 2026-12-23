@@ -1,0 +1,23 @@
+import {build,THREE} from './scene.js';
+import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
+export const VIEWS={
+ east:{p:[72,25,18],t:[0,1,-5],n:'From the east'},
+ west:{p:[-60,24,26],t:[0,0,-4],n:'From the west'},
+ south:{p:[26,22,62],t:[1,1,-6],n:'From the south'},
+ top:{p:[1,116,-4],t:[1,0,-4.1],n:'Straight down'},
+ pool:{p:[-13,5.5,17],t:[3,0,-6],n:'Pool terrace'},
+ rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
+const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.setPixelRatio(Math.min(devicePixelRatio,2));
+const A=build(),cam=new THREE.PerspectiveCamera(38,1,.5,14000),C=new OrbitControls(cam,cv);C.maxPolarAngle=1.62;C.minDistance=8;C.maxDistance=260;C.enableDamping=false;
+let dirty=true;const need=()=>dirty=true;C.addEventListener('change',need);
+const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?56:38;cam.updateProjectionMatrix();need()};
+const go=k=>{const v=VIEWS[k];cam.position.set(...v.p);C.target.set(...v.t);C.update();need();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))};
+A.time('day',R);size();new ResizeObserver(size).observe(cv);go('east');
+(function f(){requestAnimationFrame(f);if(dirty){dirty=false;R.render(A.scene,cam)}})();
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+const tb=document.getElementById('dusk'),lb=document.getElementById('cut');
+if(tb)tb.onchange=()=>{A.time(tb.checked?'dusk':'day',R);need()};
+if(lb)lb.onchange=()=>{A.cut(lb.checked);need();if(lb.checked)go('top')};
+const ld=document.getElementById('load');if(ld)ld.hidden=true;
+window.__={A,R,cam,C,go,THREE,need,VIEWS};
