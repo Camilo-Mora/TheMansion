@@ -3,7 +3,7 @@
 - `index.html`: the 3D viewer. One self-contained file, for viewing only.
   The Road row switches between: none, current road, new road with truck platform, new road
   with garage, a higher garage, the highest garage (pushed in close to the house), the same with a curved
-  grass roof, and west parking. "None" is the untouched mountain.
+  planted roof, and west parking. "None" is the untouched mountain.
 - `versions/`: older copies. To undo the road work completely, copy
   `versions/index before roads.html` over `index.html`.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
