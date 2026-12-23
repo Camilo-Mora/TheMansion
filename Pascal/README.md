@@ -2,7 +2,7 @@
 
 - `index.html`: the 3D viewer. One self-contained file, for viewing only.
   The Road row switches between: none, current road, new road with truck platform, new road
-  with garage, and west parking. "None" is the untouched mountain.
+  with garage, the same with a higher garage, and west parking. "None" is the untouched mountain.
 - `versions/`: older copies. To undo the road work completely, copy
   `versions/index before roads.html` over `index.html`.
 - `road options/`: the maps used to compare the roads.

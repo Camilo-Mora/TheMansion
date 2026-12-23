@@ -44,7 +44,7 @@ def option(roads,court=None,garage=None):
     if garage:
         gx0,gz0,gx1,gz1,side=garage;y=court[4];back=Box(gx0-.3,gz0-.0,gx1+.3,gz1+4) if side=='n' else Box(gx0,gz0-.3,gx1+4,gz1+.3)
         m=contains_xy(back,X,Zz)&~inn;h=np.where(m,np.maximum(base,np.where(contains_xy(Box(gx0-.3,gz0-.3,gx1+.3,gz1+.3),X,Zz),y+3.5,-99)),h)
-        e=(Zz>gz0) if side=='n' else (X>gx0);r_=((X>gx0-.2)&(X<gx1+.2)&(abs(Zz-gz0)<1)) if side=='n' else ((Zz>gz0-.2)&(Zz<gz1+.2)&(abs(X-gx0)<1))
+        e=~inn;r_=((X>gx0-.2)&(X<gx1+.2)&(abs(Zz-gz0)<1)) if side=='n' else ((Zz>gz0-.2)&(Zz<gz1+.2)&(abs(X-gx0)<1))
         q4=lambda a:np.stack([a[:-1,:-1],a[:-1,1:],a[1:,:-1],a[1:,1:]]);E=q4(e);M=q4(r_).all(0);drop=np.flatnonzero((M&(E.any(0)&~E.all(0))).ravel())
     ch=np.abs(h-base)>.03;cl=np.where(inn,2,np.where(ch,1,0))
     j=np.flatnonzero((ch|inn).ravel());rail=[]
@@ -70,6 +70,10 @@ ct=(ex-17,ye-6.3,ex,ye+9.3,z);gr=(ex-17,ye+3.8,ex,ye+9.3,'n')
 ap=(np.array([[ex-.5,ye-4.6],[ex+10.5,ye-4.6]]),np.array([z,z]),1.7)   # room for the truck to swing out
 ap=(np.linspace(ap[0][0],ap[0][1],20),np.full(20,z),1.7)
 O['truck']=option([(q,rd,3.25),ap],ct);O['garage']=option([(q,rd,3.25),ap],ct,gr)
+# same idea, about 1.6 m higher: steeper road (15%), similar walls
+b=min((b for b in pickle.load(open('high.pkl','rb')) if b[2]==15 and 1528.65<=b[1]<1529.6),key=lambda b:b[0]);print('higher',[round(float(v),1) for v in b[1:16]])
+q,rd,z,ex,ye=b[16],b[17]-1542,b[1]-1542,b[10],b[11]
+O['high']=option([(q,rd,3.25),(np.linspace([ex-.5,ye-4.6],[ex+10.5,ye-4.6],20),np.full(20,z),1.7)],(ex-17,ye-6.3,ex,ye+9.3,z),(ex-17,ye+3.8,ex,ye+9.3,'n'))
 b=min((b for b in pickle.load(open('wide.pkl','rb')) if b[1]=='further up'),key=lambda b:b[0]);q=b[-1];q=q[q[:,1]<-24.5];lq=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))]
 O['west']=option([(q,1524-1542+14*lq/lq[-1],2.5)],(-27.6,-25.5,-20.7,-5.5,-4.),(-20.7,-23.6,-15.2,-10.1,'w'))
 G['opt']=O;G['t']=dict(nx=len(xs),nz=len(zs),xs=np.round(xs,2).tolist(),zs=np.round(zs,2).tolist(),h=i16(base,40),m=base64.b64encode(mask.tobytes()).decode())
