@@ -55,3 +55,4 @@
 .ps-help div { display: grid; grid-template-columns: 135px 1fr; gap: 10px; padding: 4px 0; }
 .ps-help dt { font-weight: 600; }
 .ps-help dd { margin: 0; color: #b6c2d0; }
+.ps-shape-btns .ps-level-btn { display: grid; place-items: center; min-width: 34px; padding: 4px 8px; }

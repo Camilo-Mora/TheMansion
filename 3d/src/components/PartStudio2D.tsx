@@ -21,7 +21,7 @@ import type {
 import { getObjectSpec } from '../engine/objectCatalog';
 import { renderBlueprint2D } from './ObjectPreview';
 import { findClosedWallLoops, polygonSignedArea } from '../engine/wallLoops';
-import { moveNode } from '../engine/partMutations';
+import { levelWall, moveNode } from '../engine/partMutations';
 import { PlannerHelp } from './PlannerHelp';
 import {
   addCurvePoint, isCurved, nearestOnWall, pointOnWall, shapeWall, straightenCurves, wallLength, wallPath, withEnds,
@@ -1422,6 +1422,27 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           </button>
           {onUpdateWall && (
             <div className="ps-wall-more">
+              <div className="ps-shape-btns" role="group" aria-label="Wall direction">
+                {(['h', 'v'] as const).map((axis) => {
+                  const across = axis === 'h' ? 'v' : 'u';
+                  const name = axis === 'h' ? 'Make it horizontal' : 'Make it vertical';
+                  return (
+                    <button
+                      key={axis}
+                      type="button"
+                      className="ps-level-btn"
+                      title={name}
+                      aria-label={name}
+                      aria-pressed={Math.abs(selectedWall.a[across] - selectedWall.b[across]) < 1e-3}
+                      onClick={() => onDragWalls?.(levelWall(project, selectedWall.id, axis).walls, '')}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                        <path d={axis === 'h' ? 'M2 9H16' : 'M9 2V16'} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  );
+                })}
+              </div>
               <div className="ps-shape-btns" role="group" aria-label="Wall shape">
                 {([['straight', 'Straight'], ['curve', 'Curve'], ['s', 'S']] as const).map(([shape, label]) => {
                   const n = selectedWall.curve?.length ?? 0;

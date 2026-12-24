@@ -4,7 +4,7 @@
  "id": "upper-tunnels",
  "name": "Stairs beside elevator (both tunnels)",
  "floor": "upper",
- "savedAt": "2026-12-23T22:58:09.131Z",
+ "savedAt": "2026-12-24T00:29:01.621Z",
  "walls": [
   {
    "id": "w-upper-tunnels-68",
@@ -49,11 +49,11 @@
    "id": "w-upper-tunnels-74",
    "a": {
     "u": -3.7,
-    "v": 22.4
+    "v": 24.65
    },
    "b": {
     "u": -3.7,
-    "v": 10.2
+    "v": 12.35
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -62,11 +62,11 @@
    "id": "w-upper-tunnels-75",
    "a": {
     "u": -3.7,
-    "v": 10.2
+    "v": 12.35
    },
    "b": {
-    "u": -1.6,
-    "v": 10.2
+    "u": -1.5999999999999996,
+    "v": 12.35
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -74,12 +74,12 @@
   {
    "id": "w-upper-tunnels-76",
    "a": {
-    "u": -1.6,
-    "v": 10.2
+    "u": -1.5999999999999996,
+    "v": 12.35
    },
    "b": {
     "u": 4.1,
-    "v": 10.2
+    "v": 12.35
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -88,11 +88,11 @@
    "id": "w-upper-tunnels-77",
    "a": {
     "u": 4.1,
-    "v": 10.2
+    "v": 12.35
    },
    "b": {
     "u": 4.1,
-    "v": 14.3
+    "v": 16.55
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -101,11 +101,11 @@
    "id": "w-upper-tunnels-78",
    "a": {
     "u": 4.1,
-    "v": 14.3
+    "v": 16.55
    },
    "b": {
     "u": 4.1,
-    "v": 16.5
+    "v": 18.75
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -114,11 +114,11 @@
    "id": "w-upper-tunnels-79",
    "a": {
     "u": 4.1,
-    "v": 16.5
+    "v": 18.75
    },
    "b": {
     "u": 4.1,
-    "v": 19
+    "v": 21.25
    },
    "thicknessCm": 30,
    "heightCm": 300
@@ -127,50 +127,24 @@
    "id": "w-upper-tunnels-80",
    "a": {
     "u": 4.1,
-    "v": 19
+    "v": 21.25
    },
    "b": {
     "u": 4.1,
-    "v": 22.4
+    "v": 24.65
    },
    "thicknessCm": 30,
    "heightCm": 300
   },
   {
-   "id": "w-upper-tunnels-81",
-   "a": {
-    "u": 2.5,
-    "v": 21.5
-   },
-   "b": {
-    "u": 0.5,
-    "v": 21.5
-   },
-   "thicknessCm": 15,
-   "heightCm": 300
-  },
-  {
-   "id": "w-upper-tunnels-82",
-   "a": {
-    "u": 0.5,
-    "v": 21.5
-   },
-   "b": {
-    "u": -1.6,
-    "v": 21.5
-   },
-   "thicknessCm": 15,
-   "heightCm": 300
-  },
-  {
    "id": "w-upper-tunnels-85",
    "a": {
-    "u": -1.6,
-    "v": 19
+    "u": -1.5999999999999996,
+    "v": 21.25
    },
    "b": {
-    "u": -1.6,
-    "v": 16.5
+    "u": -1.5999999999999996,
+    "v": 18.75
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -178,12 +152,12 @@
   {
    "id": "w-upper-tunnels-86",
    "a": {
-    "u": -1.6,
-    "v": 21.5
+    "u": -1.5999999999999996,
+    "v": 14.15
    },
    "b": {
-    "u": -1.6,
-    "v": 19
+    "u": -3.7,
+    "v": 14.15
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -191,25 +165,12 @@
   {
    "id": "w-upper-tunnels-87",
    "a": {
-    "u": -1.6,
-    "v": 14.3
+    "u": -1.5999999999999996,
+    "v": 16.55
    },
    "b": {
-    "u": -1.6,
-    "v": 10.2
-   },
-   "thicknessCm": 15,
-   "heightCm": 300
-  },
-  {
-   "id": "w-upper-tunnels-89",
-   "a": {
-    "u": 0.5,
-    "v": 21.5
-   },
-   "b": {
-    "u": 0.5,
-    "v": 19.4
+    "u": -1.5999999999999996,
+    "v": 12.35
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -217,12 +178,12 @@
   {
    "id": "w-upper-tunnels-90",
    "a": {
-    "u": 0.5,
-    "v": 19.4
+    "u": 3,
+    "v": 21.95
    },
    "b": {
-    "u": 0.5,
-    "v": 19
+    "u": 3,
+    "v": 21.25
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -230,12 +191,12 @@
   {
    "id": "w-upper-tunnels-91",
    "a": {
-    "u": -1.6,
-    "v": 19
+    "u": -1.5999999999999996,
+    "v": 21.25
    },
    "b": {
-    "u": 0.5,
-    "v": 19
+    "u": 3,
+    "v": 21.25
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -243,12 +204,12 @@
   {
    "id": "w-upper-tunnels-92",
    "a": {
-    "u": 0.5,
-    "v": 19
+    "u": 3,
+    "v": 21.25
    },
    "b": {
     "u": 4.1,
-    "v": 19
+    "v": 21.25
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -256,12 +217,12 @@
   {
    "id": "w-upper-tunnels-95",
    "a": {
-    "u": -1.6,
-    "v": 16.5
+    "u": -1.5999999999999996,
+    "v": 18.75
    },
    "b": {
-    "u": 0.65,
-    "v": 16.5
+    "u": 0.6500000000000004,
+    "v": 18.75
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -269,12 +230,12 @@
   {
    "id": "w-upper-tunnels-96",
    "a": {
-    "u": 0.65,
-    "v": 16.5
+    "u": 0.6500000000000004,
+    "v": 18.75
    },
    "b": {
-    "u": 2.6,
-    "v": 16.5
+    "u": 2.5999999999999996,
+    "v": 18.75
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -282,12 +243,12 @@
   {
    "id": "w-upper-tunnels-97",
    "a": {
-    "u": 2.6,
-    "v": 16.5
+    "u": 2.5999999999999996,
+    "v": 18.75
    },
    "b": {
     "u": 4.1,
-    "v": 16.5
+    "v": 18.75
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -295,12 +256,12 @@
   {
    "id": "w-upper-tunnels-98",
    "a": {
-    "u": 0.65,
-    "v": 16.5
+    "u": 0.6500000000000004,
+    "v": 18.75
    },
    "b": {
-    "u": 0.65,
-    "v": 14.3
+    "u": 0.6500000000000004,
+    "v": 16.55
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -308,12 +269,12 @@
   {
    "id": "w-upper-tunnels-99",
    "a": {
-    "u": -1.6,
-    "v": 14.3
+    "u": -1.5999999999999996,
+    "v": 16.55
    },
    "b": {
-    "u": 0.65,
-    "v": 14.3
+    "u": 0.6500000000000004,
+    "v": 16.55
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -321,12 +282,12 @@
   {
    "id": "w-upper-tunnels-100",
    "a": {
-    "u": 0.65,
-    "v": 14.3
+    "u": 0.6500000000000004,
+    "v": 16.55
    },
    "b": {
     "u": 4.1,
-    "v": 14.3
+    "v": 16.55
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -385,12 +346,12 @@
   },
   {
    "a": {
-    "u": -1.6,
-    "v": 16.5
+    "u": -1.5999999999999996,
+    "v": 18.75
    },
    "b": {
-    "u": -1.6,
-    "v": 14.3
+    "u": -1.5999999999999996,
+    "v": 16.55
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -411,17 +372,8 @@
    "id": "d-upper-tunnels-73",
    "kind": "window",
    "wallId": "w-upper-tunnels-72",
-   "offsetT": 0.5,
-   "widthCm": 998,
-   "heightCm": 280,
-   "sillCm": 5
-  },
-  {
-   "id": "d-upper-tunnels-109",
-   "kind": "window",
-   "wallId": "w-upper-tunnels-68",
-   "offsetT": 0.248,
-   "widthCm": 489,
+   "offsetT": 0.3876225567587248,
+   "widthCm": 600,
    "heightCm": 280,
    "sillCm": 5
   },
@@ -468,7 +420,7 @@
    "id": "d-upper-tunnels-114",
    "kind": "door",
    "wallId": "w-upper-tunnels-86",
-   "offsetT": 0.7418757756642009,
+   "offsetT": 0.678883364764266,
    "widthCm": 90,
    "heightCm": 210,
    "sillCm": 0,
@@ -480,7 +432,7 @@
    "id": "d-upper-tunnels-115",
    "kind": "door",
    "wallId": "w-upper-tunnels-87",
-   "offsetT": 0.3171,
+   "offsetT": 0.15298836854191158,
    "widthCm": 100,
    "heightCm": 210,
    "sillCm": 0,
@@ -490,7 +442,7 @@
    "id": "d-upper-tunnels-116",
    "kind": "door",
    "wallId": "w-upper-tunnels-100",
-   "offsetT": 0.3433,
+   "offsetT": 0.4285107884184781,
    "widthCm": 95,
    "heightCm": 210,
    "sillCm": 0,
@@ -517,7 +469,7 @@
   {
    "kind": "window",
    "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.4016393442622951,
+   "offsetT": 0.47955905080474376,
    "widthCm": 180,
    "heightCm": 140,
    "sillCm": 90,
@@ -526,20 +478,11 @@
   {
    "kind": "window",
    "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.636535399235283,
+   "offsetT": 0.7116010029713341,
    "widthCm": 180,
    "heightCm": 140,
    "sillCm": 90,
    "id": "po-my0qa01w7"
-  },
-  {
-   "kind": "window",
-   "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.8360976530757434,
-   "widthCm": 180,
-   "heightCm": 140,
-   "sillCm": 90,
-   "id": "po-my0qa5bq8"
   }
  ],
  "objects": [
@@ -705,33 +648,33 @@
   {
    "id": "o-upper-tunnels-24",
    "kind": "SinkCounter",
-   "u": -0.75,
-   "v": 21.88,
+   "u": -0.7999999999999998,
+   "v": 21.65,
    "rotationDeg": 180,
    "widthCm": 170,
-   "depthCm": 60
+   "depthCm": 90
   },
   {
    "id": "o-upper-tunnels-25",
    "kind": "Stove",
-   "u": 0.6,
-   "v": 21.88,
+   "u": 0.5,
+   "v": 21.75,
    "rotationDeg": 180
   },
   {
    "id": "o-upper-tunnels-26",
    "kind": "fp-counter",
-   "u": 1.8,
-   "v": 21.88,
+   "u": 2,
+   "v": 21.65,
    "rotationDeg": 180,
-   "widthCm": 140,
-   "depthCm": 60
+   "widthCm": 209,
+   "depthCm": 90
   },
   {
    "id": "o-upper-tunnels-27",
    "kind": "fp-elevator",
-   "u": -0.42,
-   "v": 15.4,
+   "u": -0.41999999999999993,
+   "v": 17.65,
    "rotationDeg": 0,
    "widthCm": 190,
    "depthCm": 190
@@ -739,40 +682,31 @@
   {
    "id": "o-upper-tunnels-28",
    "kind": "Freezer",
-   "u": 1.05,
-   "v": 19.5,
+   "u": 3.5,
+   "v": 21.65,
    "rotationDeg": 0
-  },
-  {
-   "id": "o-upper-tunnels-29",
-   "kind": "fp-counter",
-   "u": 2,
-   "v": 19.4,
-   "rotationDeg": 0,
-   "widthCm": 100,
-   "depthCm": 60
   },
   {
    "id": "o-upper-tunnels-30",
    "kind": "Toilet",
-   "u": 0,
-   "v": 21.15,
-   "rotationDeg": 0
+   "u": -2.0999999999999996,
+   "v": 12.85,
+   "rotationDeg": 180
   },
   {
    "id": "o-upper-tunnels-31",
    "kind": "Vanity",
-   "u": -1.0000000000000004,
-   "v": 21.15,
-   "rotationDeg": 0,
+   "u": -3,
+   "v": 12.85,
+   "rotationDeg": 180,
    "widthCm": 80,
    "depthCm": 50
   },
   {
    "id": "o-upper-tunnels-32",
    "kind": "Shower",
-   "u": 3.4,
-   "v": 15.75,
+   "u": 3.4000000000000004,
+   "v": 18,
    "rotationDeg": 0,
    "widthCm": 110,
    "depthCm": 130
@@ -780,16 +714,16 @@
   {
    "id": "o-upper-tunnels-33",
    "kind": "Toilet",
-   "u": 1.15,
-   "v": 16.05,
+   "u": 1.1500000000000004,
+   "v": 18.3,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-34",
    "kind": "Vanity",
-   "u": 3.5,
-   "v": 14.6,
-   "rotationDeg": 180,
+   "u": 1,
+   "v": 17.1,
+   "rotationDeg": 270,
    "widthCm": 90,
    "depthCm": 45
   },
@@ -797,14 +731,14 @@
    "id": "o-upper-tunnels-35",
    "kind": "Bed",
    "u": 2.25,
-   "v": 11.35,
+   "v": 13.6,
    "rotationDeg": 180
   },
   {
    "id": "o-upper-tunnels-36",
    "kind": "Wardrobe",
-   "u": -0.42,
-   "v": 10.6,
+   "u": -0.41999999999999993,
+   "v": 12.85,
    "rotationDeg": 180,
    "widthCm": 200,
    "depthCm": 55
@@ -812,86 +746,22 @@
   {
    "id": "o-upper-tunnels-37",
    "kind": "fp-stairs",
-   "u": 0,
-   "v": 17.18,
+   "u": 0.5999999999999996,
+   "v": 19.45,
    "rotationDeg": 0,
-   "widthCm": 280,
+   "widthCm": 450,
    "depthCm": 108,
    "heightCm": 15
   },
   {
    "id": "o-upper-tunnels-38",
    "kind": "fp-stairs",
-   "u": 0,
-   "v": 18.32,
+   "u": 0.5999999999999996,
+   "v": 20.65,
    "rotationDeg": 180,
-   "widthCm": 280,
+   "widthCm": 450,
    "depthCm": 108,
    "heightCm": 30
-  },
-  {
-   "id": "o-upper-tunnels-39",
-   "kind": "RoomLabel",
-   "u": 0.5,
-   "v": 26.4,
-   "rotationDeg": 0,
-   "text": "Living room"
-  },
-  {
-   "id": "o-upper-tunnels-40",
-   "kind": "RoomLabel",
-   "u": -0.6,
-   "v": 24.15,
-   "rotationDeg": 0,
-   "text": "Island"
-  },
-  {
-   "id": "o-upper-tunnels-41",
-   "kind": "RoomLabel",
-   "u": 2.3,
-   "v": 20.7,
-   "rotationDeg": 0,
-   "text": "Pantry"
-  },
-  {
-   "id": "o-upper-tunnels-42",
-   "kind": "RoomLabel",
-   "u": -0.3500000000000001,
-   "v": 20.15,
-   "rotationDeg": 0,
-   "text": "Toilet"
-  },
-  {
-   "id": "o-upper-tunnels-43",
-   "kind": "RoomLabel",
-   "u": 2.1,
-   "v": 15.5,
-   "rotationDeg": 0,
-   "text": "Bathroom"
-  },
-  {
-   "id": "o-upper-tunnels-44",
-   "kind": "RoomLabel",
-   "u": 1.2,
-   "v": 13.3,
-   "rotationDeg": 0,
-   "text": "Bedroom"
-  },
-  {
-   "id": "o-upper-tunnels-46",
-   "kind": "RoomLabel",
-   "u": 0.3,
-   "v": 17.75,
-   "rotationDeg": 0,
-   "text": "Stairs down"
-  },
-  {
-   "id": "o-upper-tunnels-47",
-   "kind": "RoomLabel",
-   "u": -0.4,
-   "v": 15.4,
-   "rotationDeg": 0,
-   "text": "Elevator"
   },
   {
    "id": "o-upper-tunnels-48",

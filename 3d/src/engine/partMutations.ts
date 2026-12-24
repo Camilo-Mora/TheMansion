@@ -116,3 +116,64 @@ export function moveNode(p: PartProject, from: Point2D, to: Point2D): PartProjec
     ),
   };
 }
+
+/**
+ * Makes a wall exactly horizontal or vertical. Joined walls follow.
+ * A wall that is only a little off keeps its place and straightens; one that points
+ * elsewhere turns around one end and keeps its length.
+ */
+export function levelWall(p: PartProject, id: string, axis: 'h' | 'v'): PartProject {
+  const w = p.walls.find((x) => x.id === id);
+  if (!w) return p;
+  const same = (q: Point2D, r: Point2D) => Math.abs(q.u - r.u) < 0.02 && Math.abs(q.v - r.v) < 0.02;
+  const [along, across] = axis === 'h' ? (['u', 'v'] as const) : (['v', 'u'] as const);
+  const L = Math.hypot(w.b.u - w.a.u, w.b.v - w.a.v);
+  if (L < 0.01) return p;
+  const reach = w.b[along] - w.a[along];
+  const straighten = Math.abs(reach) >= L * 0.85;
+  // Pieces of one straight wall are straightened together
+  const nodes = [w.a, w.b];
+  const run = new Set([id]);
+  for (let grew = straighten && !w.curve?.length; grew; ) {
+    grew = false;
+    for (const x of p.walls) {
+      if (run.has(x.id) || x.curve?.length) continue;
+      const ha = nodes.some((q) => same(q, x.a));
+      const hb = nodes.some((q) => same(q, x.b));
+      const l = Math.hypot(x.b.u - x.a.u, x.b.v - x.a.v) || 1;
+      const cross = ((x.b.u - x.a.u) * (w.b.v - w.a.v) - (x.b.v - x.a.v) * (w.b.u - w.a.u)) / (l * L);
+      if ((!ha && !hb) || Math.abs(cross) > 0.05) continue;
+      run.add(x.id);
+      if (!hb) nodes.push(x.b);
+      if (!ha) nodes.push(x.a);
+      grew = true;
+    }
+  }
+  // The end with more walls joined to it stays where it is
+  const joined = (q: Point2D) => p.walls.filter((x) => !run.has(x.id) && (same(x.a, q) || same(x.b, q))).length;
+  const keep = joined(w.b) > joined(w.a) ? w.b : w.a;
+  // If a piece is already level, the others go to its line (the longest one wins)
+  let line = keep[across];
+  let best = 0;
+  for (const x of p.walls) {
+    const l = Math.hypot(x.b.u - x.a.u, x.b.v - x.a.v);
+    if (x.id !== id && run.has(x.id) && l > best && Math.abs(x.a[across] - x.b[across]) < 1e-3) {
+      best = l;
+      line = x.a[across];
+    }
+  }
+  const cm = (n: number) => Math.round(n * 100) / 100;
+  const to = (q: Point2D): Point2D => {
+    if (!nodes.some((n) => same(n, q))) return q;
+    if (straighten) return q[across] === line ? q : { ...q, [across]: line };
+    if (same(q, keep)) return q;
+    const sign = (reach || 1) * (keep === w.a ? 1 : -1) < 0 ? -1 : 1;
+    return { ...q, [across]: keep[across], [along]: cm(keep[along] + sign * L) };
+  };
+  const walls = p.walls.map((x) => {
+    const a = to(x.a);
+    const b = to(x.b);
+    return a === x.a && b === x.b ? x : withEnds(x, a, b);
+  });
+  return walls.some((x) => Math.hypot(x.b.u - x.a.u, x.b.v - x.a.v) < 0.05) ? p : { ...p, walls };
+}
