@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import G from './geom.json';
+import { buildHouse } from './house.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), LOW=-4;
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
 function tex(w,h,fn,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
@@ -58,7 +59,7 @@ export function build(){
  const ground=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=ground.castShadow=true;scene.add(ground);
  // ---------- upper terrace, pool
  const inP=(p,q)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
- slab(upper,G.terrace,0,.3,M.deck,[G.pool]);
+ slab(upper,G.terrace,0,.3,M.deck,[G.pool,[[-1.8,-21.2],[3.5,-21.2],[3.5,-18.8],[-1.8,-18.8]]]);
  const grow=(q,d)=>{let A=0;q.forEach((p,i)=>{const n=q[(i+1)%q.length];A+=p[0]*n[1]-n[0]*p[1]});const s=A>0?1:-1;return q.map((p,i)=>{const a=q[(i+q.length-1)%q.length],b=q[(i+1)%q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]+s*d*(b[1]-a[1])/l,p[1]-s*d*(b[0]-a[0])/l]})};
  slab(upper,grow(G.pool,.75),.04,.05,M.beach,[G.pool]);
  slab(upper,G.pool,-.12,.02,M.water,[],{cast:false});
@@ -72,26 +73,14 @@ export function build(){
  for(let i=0;i<G.twall.length;i++){const a=G.twall[i],b=G.twall[(i+1)%G.twall.length];if(Math.min(a[4],b[4])>-.55||Math.hypot(a[0]-b[0],a[1]-b[1])>1.2)continue;const L=Math.hypot(b[0]-a[0],b[1]-a[1]),g=new THREE.BoxGeometry(L,1,.03).rotateY(-Math.atan2(b[1]-a[1],b[0]-a[0])).translate((a[0]+b[0])/2,.5,(a[1]+b[1])/2);add(upper,g,M.glass,{cast:false})}
  // ---------- main house
  const u=(x,y)=>[(x+4409.55)/22.29-214,-((3746.12-y)/22.29-134)];
- const [hx0,hz0,hx1,hz1]=G.house,HH=3;
- const wall=(x0,y0,x1,y1,m=M.stone,h=HH,t=.3)=>{const a=u(x0,y0),b=u(x1,y1);bx(upper,Math.min(a[0],b[0])-(a[0]===b[0]?t/2:0),0,Math.min(a[1],b[1])-(a[1]===b[1]?t/2:0),Math.max(a[0],b[0])+(a[0]===b[0]?t/2:0),h,Math.max(a[1],b[1])+(a[1]===b[1]?t/2:0),m)};
  const glaze=(grp,ax,az,bx_,bz,y0,y1,st=1.6)=>{const L=Math.hypot(bx_-ax,bz-az),n=Math.max(1,Math.round(L/st)),al=ax===bx_;for(let i=0;i<=n;i++){const x=ax+(bx_-ax)*i/n,z=az+(bz-az)*i/n;bx(grp,x-.04,y0,z-.04,x+.04,y1,z+.04,M.steel)}
   for(const y of[y0+.03,y1-.05])bx(grp,Math.min(ax,bx_)-.04,y-.03,Math.min(az,bz)-.04,Math.max(ax,bx_)+.04,y+.05,Math.max(az,bz)+.04,M.steel);
   add(grp,new THREE.BoxGeometry(al?.02:L,y1-y0,al?L:.02).translate((ax+bx_)/2,(y0+y1)/2,(az+bz)/2),M.glass,{cast:false})};
- wall(278,336,278,511);wall(278,557,452,557);wall(452,323,452,408);wall(452,447,452,557);
- {const a=u(278,123),b=u(278,336),d=u(452,123),e=u(452,323),f=u(452,408),g=u(452,447);glaze(upper,a[0],a[1],d[0],d[1],0,HH);glaze(upper,a[0],a[1],b[0],b[1],0,HH);glaze(upper,d[0],d[1],e[0],e[1],0,HH);glaze(upper,f[0],f[1],g[0],g[1],0,HH)}
- wall(323,337,323,465,M.white);wall(323,337,408,337,M.white);wall(323,394,452,394,M.white,HH,.15);wall(323,465,452,465,M.white);wall(278,511,413,511,M.white);
- bx(upper,hx0,.0,hz0,hx1,.04,hz1,M.wood);
- bx(upper,hx0-1.3,HH+.06,hz0-2,hx1+1.3,HH+.12,hz1+1,M.wood);bx(upper,hx0-1.35,HH+.12,hz0-2.05,hx1+1.35,HH+.42,hz1+1.05,M.roof);
- bx(upper,hx0+.8,HH+.42,hz0+9,hx1-.8,HH+.85,hz1-1,M.roof);bx(upper,1.4,HH+.4,-18.2,2,HH+1.5,-17.6,M.steel);
- for(let i=0;i<=8;i++){const z=hz0+1+(hz1-hz0-2)*i/8;bx(upper,hx0-1.2,HH-.16,z-.05,hx1+1.2,HH+.06,z+.05,M.steel)}
  const box2=(grp,x0,y0,x1,y1,b,t,m)=>{const a=u(x0,y0),q=u(x1,y1);return bx(grp,a[0],b,a[1],q[0],t,q[1],m)};
- box2(upper,322,278,402,305,0,.92,M.conc);box2(upper,330,338,404,350,0,.9,M.wood);
- [[339,149,388,166],[339,205,388,222],[315,169,334,202],[397,169,417,202]].forEach(s=>box2(upper,...s,.1,.5,M.cloth));box2(upper,345,173,387,197,.1,.35,M.wood);
- box2(upper,373,416,416,442,.1,.55,M.cloth);
  // lookout
  const lounger=(grp,x,z,a,y)=>{const g=worldUV(mergeGeometries([new THREE.BoxGeometry(.75,.16,1.35).translate(0,.3,.3),new THREE.BoxGeometry(.75,.14,.8).rotateX(.6).translate(0,.5,-.65)].map(q=>q.toNonIndexed()))).rotateY(a).translate(x,y,z);add(grp,g,M.cloth);const f=worldUV(new THREE.BoxGeometry(.8,.1,1.95).translate(0,.17,0)).rotateY(a).translate(x,y,z);add(grp,f,M.wood)};
- let q=u(215,119);lounger(upper,q[0],q[1],-1,0);q=u(193,156);lounger(upper,q[0],q[1],-1,0);
- q=u(157,117);add(upper,new THREE.CylinderGeometry(.62,.5,.42,28).translate(q[0],.21,q[1]),M.steel);add(upper,new THREE.ConeGeometry(.3,.6,9).translate(q[0],.6,q[1]),M.fire,{cast:false});
+ const HS=buildHouse({upper,add,bx,glaze,M,hAt});
+ const well=new Set();for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(T.xs[i+1]>HS.hole[0]&&T.xs[i]<HS.hole[2]&&T.zs[j+1]>HS.hole[1]&&T.zs[j]<HS.hole[3])well.add(j*(nx-1)+i);
  // ---------- BBQ
  {const a=u(447,843),b=u(600,998),s=u(467,945),e=u(576,992);
  bx(upper,s[0],0,s[1],e[0],2.7,e[1],M.stone);
@@ -122,7 +111,7 @@ export function build(){
    for(let i=0,n=0;i<500&&n<34;i++){const X=cx+(rnd()-.5)*12,Z=cz+(rnd()-.5)*12;const zone=f==='n'?X>x1-3.4:Z>z1-3.2;if(!zone||!inP([X,Z],pa))continue;n++;const s=.22+rnd()*.3;add(lower,new THREE.IcosahedronGeometry(s,1).scale(1,1.2,1).translate(X,LOW+s*.8,Z),M.plant)}}
   else{bx(lower,cx-.6,LOW+.1,-6,cx+.1,LOW+.5,-3.2,M.cloth);bx(lower,cx+.5,LOW+.1,-5.2,cx+1.2,LOW+.38,-3.9,M.wood)}
  }
- const li=new THREE.PointLight(0xffb066,0,16,1.5);li.position.set(.2,2.5,-23);upper.add(li);const l2=new THREE.PointLight(0xffb066,0,12,1.5);l2.position.set(.8,2.4,-13);const l3=new THREE.PointLight(0xffb066,0,12,1.5);l3.position.set(7.6,2.4,8.5);upper.add(l2,l3);lights.push(li,l2,l3);
+ const li=new THREE.PointLight(0xffb066,0,16,1.5);li.position.set(.2,2.5,-23);upper.add(li);const l2=new THREE.PointLight(0xffb066,0,12,1.5);l2.position.set(1,2.4,-15);const l3=new THREE.PointLight(0xffb066,0,12,1.5);l3.position.set(7.6,2.4,8.5);upper.add(l2,l3);lights.push(li,l2,l3);
  // ---------- trees and shrubs
  const blob=(n,s)=>{const gs=[];for(let i=0;i<n;i++){let g=new THREE.IcosahedronGeometry(s*(.55+rnd()*.4),n>3?2:1);g.deleteAttribute('normal');g.deleteAttribute('uv');g=mergeVertices(g);const p=g.attributes.position;for(let k=0;k<p.count;k++){const v=V(p.getX(k),p.getY(k),p.getZ(k)),f=1+.16*Math.sin(v.x*7+i)*Math.sin(v.y*6+i*2)*Math.sin(v.z*7)+.08*Math.sin(v.x*17)*Math.sin(v.z*19+v.y*13);p.setXYZ(k,v.x*f,v.y*f*.8,v.z*f)}g.translate((rnd()-.5)*s*1.5,(rnd()-.3)*s*.7,(rnd()-.5)*s*1.5);gs.push(g)}const g=mergeGeometries(gs);g.computeVertexNormals();return g};
  const all=[G.terrace,...Object.values(G.patios),...Object.values(G.rooms).map(r=>[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]])].map(p=>grow(p,1));
@@ -135,6 +124,7 @@ export function build(){
  const S=[[],[],[]],Tt=[[],[]],tr=[];
  for(let i=0;i<8500;i++){const a=rnd()*6.283,R=14+Math.pow(rnd(),.8)*110,x=Math.cos(a)*R,z=Math.sin(a)*R*1.15;if(!free(x,z))continue;const y=hAt(x,z);if(y>-1.2&&rnd()>.12)continue;const s=.3+rnd()*.75;S[i%3].push([x,y+s*.25,z,s])}
  for(let i=0;i<4200;i++){const a=rnd()*6.283,R=26+Math.pow(rnd(),.7)*330,x=Math.cos(a)*R,z=Math.sin(a)*R*1.1;if(!free(x,z)||R<75&&(view(x,z)||rnd()>.3))continue;const y=hAt(x,z);if(y>-5)continue;const s=1.3+rnd()*2.1;Tt[i%2].push([x,y+s*1.5,z,s]);if(R<120)tr.push([x,y,z,s])}
+ const clear=l=>l.filter(t=>!(t[0]>HS.feet[0]-.5&&t[0]<HS.feet[2]+.5&&t[2]>HS.feet[1]-.5&&t[2]<HS.feet[3]));for(const g of[S,Tt])g.forEach((l,i)=>{g[i]=clear(l)});
  S.forEach(l=>inst(blob(2,.85),l));Tt.forEach(l=>inst(blob(5,1),l));
  {const m=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.13,1.6,6).translate(0,.8,0),new THREE.MeshStandardMaterial({color:0x4b3a2a}),tr.length),o=new THREE.Object3D();tr.forEach((t,i)=>{o.position.set(t[0],t[1]-.2,t[2]);o.scale.setScalar(t[3]);o.updateMatrix();m.setMatrixAt(i,o.matrix);moving.push([m,i,o.matrix.clone(),cell(t[0],t[2])])});m.castShadow=true;veg.add(m)}
  let moved=[];const settle=(f,C2)=>{const mm=new THREE.Matrix4(),hit=new Set();for(const q of moved){q[0].setMatrixAt(q[1],q[2]);hit.add(q[0])}moved=[];for(const q of moving){const k=q[3],dy=f[k*3+1]-full[k*3+1];if(Math.abs(dy)<.04&&!C2.has(k))continue;mm.copy(q[2]);if(C2.has(k))mm.scale(new THREE.Vector3(0,0,0));else mm.elements[13]+=dy;q[0].setMatrixAt(q[1],mm);hit.add(q[0]);moved.push(q)}hit.forEach(m=>m.instanceMatrix.needsUpdate=true)};
@@ -152,10 +142,10 @@ export function build(){
    if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
    if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
    now=[f,c,o&&o.drop];settle(f,paved);paint()},
-  cut(on){cutOn=on;upper.visible=!on;paint()}};
+  roofOff(on){HS.roof.visible=!on},doors:HS.doors,cut(on){cutOn=on;upper.visible=!on;paint()}};
  let cutOn=false,cur='none',now=[full,colF,null];const grp={};
  const paint=()=>{const[f,c,d]=now,P=tg.attributes.position.array,Q=tg.attributes.color.array;P.set(f);Q.set(c);if(cutOn)for(let k=0;k<nx*nz;k++)if(P[k*3+1]>LOW-.15){P[k*3+1]=LOW-.15;Q.set([.30,.20,.12],k*3)}
-  tg.setIndex(mkIdx(d));tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()};
+  tg.setIndex(mkIdx(cutOn?d:[...(d||[]),...well]));tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()};
  function mkRoad(o){const g=new THREE.Group();scene.add(g);
   const strip=(p,w,dy,m)=>{const V3=[];for(let i=0;i<p.length;i++){const a=p[Math.max(i-1,0)],b=p[Math.min(i+1,p.length-1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx_=-(b[1]-a[1])/l,nz_=(b[0]-a[0])/l;V3.push([p[i][0]-nx_*w,p[i][2]+dy,p[i][1]-nz_*w],[p[i][0]+nx_*w,p[i][2]+dy,p[i][1]+nz_*w])}
    const q=[];for(let i=0;i<p.length-1;i++){const a=V3[2*i],b=V3[2*i+1],c=V3[2*i+2],d=V3[2*i+3];q.push(...a,...b,...c,...b,...d,...c)}const G_=new THREE.BufferGeometry();G_.setAttribute('position',new THREE.BufferAttribute(new Float32Array(q),3));const mm=m.clone();mm.side=2;return add(g,G_,mm,{cast:false})};

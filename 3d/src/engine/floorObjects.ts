@@ -52,4 +52,10 @@ export const FLOOR_BLUEPRINTS: CustomObjectBlueprint[] = [
   make('fp-car', 'Car', 'Outdoors', 'Garage', 1.9, 4.8, 1.6,
     [box(0, [0.35, 0], 0, 1, [0.45, 0], 1, '#8f2a22'), box(0, [0.77, 0], 0.03, 0.86, [0.4, 0], 0.52, '#2b3440')],
     [rect(0, 0, 1, 1, '#7f1d1d'), rect(0, 0.05, 0.8, 0.42, '#334155')], false),
+  make('fp-column', 'Column', 'Custom', 'Structure', 0.4, 0.4, 2.8, [box(0, [0.5, 0], 0, 1, [1, 0], 1, '#a8a49b')],
+    [rect(0, 0, 1, 1, '#a8a49b'), line(-0.5, -0.5, 0.5, 0.5), line(-0.5, 0.5, 0.5, -0.5)]),
+  make('fp-stove', 'Wood stove', 'Living', 'Heating', 0.8, 0.55, 1.2,
+    [box(0, [0.5, 0], 0, 1, [1, 0], 1, '#26282b'), box(0, [0.6, 0], 0.5, 0.8, [0.5, 0], 0.06, '#ff7a20'),
+      { shape: 'cylinder', x: {}, y: { offset: 2.6 }, z: {}, w: { offset: 0.18 }, h: { offset: 2.8 }, d: { offset: 0.18 }, color: '#26282b' }],
+    [rect(0, 0, 1, 1, '#26282b', '#ff7a20'), { shape: 'circle', x: 0, y: 0, r: 0.15, fill: '#ff7a20', stroke: '#fde9c8' }]),
 ];

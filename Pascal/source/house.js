@@ -1,0 +1,103 @@
+// Main house, built from the floor plan "Upper 6m - aligned" (plan.json), with concrete columns,
+// a ring of steel beams and a four-slope wood roof. Plan u = x (east), v = -z (north).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import P from './plan.json';
+export const X0=-3.2,X1=3.7,Z0=-32.5,Z1=-13.15,ZK=-22.1;            // wall lines, and the line of the inner columns
+const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,GAP=.05,SHOE=.06,RAFT=.2;
+const YW=TOP+GAP+BEAM+SHOE;                                          // underside of the wood beams above the wall line
+export const FEET=[X0-OUT,Z0-OUT,X1+OUT,Z1+OUT];
+export function buildHouse({upper,add,bx,glaze,M,hAt}){
+ const steel=new THREE.MeshStandardMaterial({color:0x2f3336,roughness:.45,metalness:.55}),sheet=new THREE.MeshStandardMaterial({color:0x4b4f50,roughness:.55,metalness:.35}),
+  col=new THREE.MeshStandardMaterial({map:M.deck.map,color:0xd8d4ca,roughness:.85}),white=M.white,wood=M.wood,tile=new THREE.MeshStandardMaterial({color:0xb9c3c4,roughness:.6});
+ const pine=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xffffff,roughness:.8,emissive:0xc99a5e,emissiveIntensity:.32}),beamW=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xb98a66,roughness:.7});
+ const roof=new THREE.Group(),shut=new THREE.Group(),open=new THREE.Group();upper.add(roof,shut,open);
+ const xz=(u,v)=>[u,-v];
+ // a straight piece from a to b, w wide and h high; its top edge stays level across
+ const stick=(a,b,w,h)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length();d.normalize();const s=new THREE.Vector3(0,1,0).cross(d);if(s.lengthSq()<1e-6)s.set(1,0,0);s.normalize();const t=d.clone().cross(s);
+  return new THREE.BoxGeometry(w,h,L).applyMatrix4(new THREE.Matrix4().makeBasis(s,t,d)).translate((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2)};
+ const batch=(grp,l,m,o)=>l.length&&add(grp,mergeGeometries(l.map(g=>g.index?g.toNonIndexed():g)),m,o);
+ // ---- floor, and what carries it beyond the terrace
+ const hole=[-1.775,-21.175,2.275,-18.825];
+ bx(upper,X0-.1,0,Z0-.1,X1+.1,.045,hole[1],wood);bx(upper,X0-.1,0,hole[3],X1+.1,.045,Z1+.1,wood);bx(upper,X0-.1,0,hole[1],hole[0],.045,hole[3],wood);bx(upper,hole[2],0,hole[1],X1+.1,.045,hole[3],wood);
+ bx(upper,X0-.2,-.35,Z0-.2,X1+.2,0,-28.3,M.conc);
+ for(const[a,b,c,d]of[[X0-.2,Z0-.2,X1+.2,Z0+.05],[X1-.05,Z0-.2,X1+.2,-28.3],[X0-.2,Z0-.2,X0+.05,-30.9]]){let lo=0;for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)lo=Math.min(lo,hAt(a+(c-a)*i/8,b+(d-b)*j/8));bx(upper,a,lo-.6,b,c,-.35,d,M.stone)}
+ // ---- walls with their openings
+ const outer=w=>[w.a,w.b].every(p=>p.u===X0)||[w.a,w.b].every(p=>p.u===X1)||[w.a,w.b].every(p=>-p.v===Z0)||[w.a,w.b].every(p=>-p.v===Z1);
+ for(const w of P.walls){const[a,b]=[xz(w.a.u,w.a.v),xz(w.b.u,w.b.v)],al=a[0]===b[0],k=al?1:0,L=Math.abs(b[k]-a[k]),s=Math.sign(b[k]-a[k]),ex=outer(w),t=ex?.1:.075,stub=L<1;
+  const ops=P.openings.filter(o=>P.walls.find(q=>q.id===o.wallId)===w).map(o=>({...o,c:o.offsetT*L})).sort((p,q)=>p.c-q.c);
+  const piece=(p,q,y0,y1)=>{if(q-p<.012||y1-y0<.012)return;const m=a[k]+s*p,n=a[k]+s*q,thin=ex&&q-p<.32,mt=thin?steel:ex?M.stone:white,r=thin?.05:t;const B=al?[a[0]-r,m,a[0]+r,n]:[m,a[1]-r,n,a[1]+r];
+   bx(upper,Math.min(B[0],B[2]),y0,Math.min(B[1],B[3]),Math.max(B[0],B[2]),y1,Math.max(B[1],B[3]),mt);
+   if(ex&&!thin){const inn=al?(a[0]===X0?1:-1):(a[1]===Z0?1:-1);if(al)bx(upper,a[0]+inn*r,y0,Math.min(m,n),a[0]+inn*(r+.02),y1,Math.max(m,n),white);else bx(upper,Math.min(m,n),y0,a[1]+inn*r,Math.max(m,n),y1,a[1]+inn*(r+.02),white)}};
+  let e=ops.length?0:stub?0:-.075;const end=ops.length||stub?L:L+.075;
+  for(const o of ops){const p=o.c-o.widthCm/200,q=o.c+o.widthCm/200,y0=o.sillCm/100,y1=Math.min(TOP,y0+o.heightCm/100);piece(e,p,0,TOP);piece(p,q,0,y0>.06?y0:0);piece(p,q,y1,TOP);e=q;
+   const pt=t=>al?[a[0],a[1]+s*t]:[a[0]+s*t,a[1]],A=pt(p),C=pt(q);
+   if(al&&a[0]===X0&&o.doorStyle==='sliding')continue;                 // the open side is made below
+   if(o.kind==='window'||ex)glaze(upper,A[0],A[1],C[0],C[1],y0>.06?y0:.05,y1,o.widthCm>200?1.65:1.3);
+   else if(o.doorStyle==='sliding'||o.doorStyle==='standard'){const g=o.doorStyle==='sliding'?.3:0;const D=al?[a[0]-.025,A[1]+s*g,a[0]+.025,C[1]]:[A[0]+s*g,a[1]-.025,C[0],a[1]+.025];bx(upper,Math.min(D[0],D[2]),.03,Math.min(D[1],D[3]),Math.max(D[0],D[2]),y1-.02,Math.max(D[1],D[3]),wood)}}
+  piece(e,end,0,stub?TOP-.6:TOP)}
+ // ---- west side: four glass panels, closed, or hidden along the corridor wall
+ {const a=Z0+.2,W=(ZK-.2-a)/4,pane=(g,z,x)=>glaze(g,x,z,x,z+W,.05,TOP-.06,3);for(let i=0;i<4;i++){pane(shut,a+i*W,X0-.02-.07*(i%2));pane(open,ZK+.25,X0-.2-.07*i)}
+  bx(upper,X0-.45,0,a,X0+.02,.05,ZK+.25+W,steel);bx(upper,X0-.45,TOP-.06,a,X0+.02,TOP,ZK+.25+W,steel)}
+ // ---- columns and the steel ring
+ const cols=P.objects.filter(o=>o.kind==='fp-column').map(o=>xz(o.u,o.v));
+ for(const[x,z]of cols){bx(upper,x-.2,0,z-.2,x+.2,TOP,z+.2,col);bx(roof,x-.22,TOP,z-.22,x+.22,TOP+.015,z+.22,steel);bx(roof,x-.07,TOP,z-.07,x+.07,TOP+GAP,z+.07,steel)}
+ {const y0=TOP+GAP,y1=y0+BEAM,I=(p,q)=>{const al=p[0]===q[0],f=(r,a,b,e)=>al?bx(roof,p[0]-r,a,p[1]-e,p[0]+r,b,q[1]+e,steel):bx(roof,p[0]-e,a,p[1]-r,q[0]+e,b,p[1]+r,steel);f(.1,y0,y0+.02,.1);f(.1,y1-.02,y1,.1);f(.012,y0,y1,.0);const L=al?q[1]-p[1]:q[0]-p[0],n=Math.round(L/2.6);for(let i=1;i<n;i++){const t=L*i/n;al?bx(roof,p[0]-.09,y0,p[1]+t-.006,p[0]+.09,y1,p[1]+t+.006,steel):bx(roof,p[0]+t-.006,y0,p[1]-.09,p[0]+t+.006,y1,p[1]+.09,steel)}};
+  I([X0,Z0],[X0,Z1]);I([X1,Z0],[X1,Z1]);I([X0,Z0],[X1,Z0]);I([X0,Z1],[X1,Z1]);I([X0,ZK],[X1,ZK])}
+ // ---- roof: four slopes
+ const XE=X0-OUT,XF=X1+OUT,ZE=Z0-OUT,ZF=Z1+OUT,H=(XF-XE)/2,XC=(XE+XF)/2,ZR=ZE+H,ZS=ZF-H,yb=d=>YW+(d-OUT)*TAN;      // d = distance in from the edge
+ const raf=[],hip=[],ties=[],plate=[],cy=RAFT/2/Math.cos(Math.atan(TAN)),R=(a,b,da,db,w=.1,l=raf)=>l.push(stick([a[0],yb(da)+cy,a[1]],[b[0],yb(db)+cy,b[1]],w,RAFT));
+ const n=5,step=(ZS-ZR)/n;
+ for(let i=0;i<=n;i++){const z=ZR+step*i;for(const x of[XE,XF])R([x,z],[XC,z],.03,H);
+  if(z<ZK-.3){ties.push(stick([X0+.05,YW+.02,z],[X1-.05,YW+.02,z],.03,.03),stick([XC,YW+.02,z],[XC,yb(H),z],.03,.03));for(const e of[-1,1])ties.push(stick([XC,YW+.02,z],[XC+e*1.75,yb(OUT+1.7),z],.025,.025))}
+  plate.push(new THREE.BoxGeometry(.7,.34,.014).translate(XC,yb(H)+.02,z-.058),new THREE.BoxGeometry(.7,.34,.014).translate(XC,yb(H)+.02,z+.058))}
+ for(const[z0,z1]of[[ZE,ZR],[ZF,ZS]]){R([XC,z0],[XC,z1],.03,H);const s=Math.sign(z1-z0);for(const d of[H/2]){for(const x of[XE+d,XF-d])R([x,z0],[x,z0+s*d],.03,d);for(const[x,e]of[[XE,1],[XF,-1]])R([x,z0+s*d],[x+e*d,z0+s*d],.03,d)}
+  for(const[x,e]of[[XE,1],[XF,-1]])for(const o of[-.045,.045])hip.push(stick([x+o,yb(0)+cy-.02,z0],[XC+o,yb(H)+cy-.02,z1],.05,.26));
+  for(const x of[XE,XF])plate.push(stick([x,yb(0)+cy-.02,z0],[XC,yb(H)+cy-.02,z1],.02,.28))}
+ batch(roof,raf,beamW);batch(roof,hip,beamW);batch(roof,ties,steel);batch(roof,plate,steel);roof.add(new THREE.Group());
+ add(roof,stick([XC,yb(H)+cy,ZR],[XC,yb(H)+cy,ZS],.05,.3),steel);
+ const face=(dy,m,grow=0)=>{const q=[[XE,ZE],[XF,ZE],[XF,ZF],[XE,ZF]].map(p=>[p[0]+Math.sign(p[0]-XC)*grow,yb(-grow)+dy,p[1]+(p[1]<-20?-grow:grow)]),a=[XC,yb(H)+dy,ZR],b=[XC,yb(H)+dy,ZS],T=[];const t=(...v)=>T.push(...v.flat());
+  t(q[0],a,q[1]);t(q[1],a,b);t(q[1],b,q[2]);t(q[2],b,q[3]);t(q[3],b,a);t(q[3],a,q[0]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(T),3));const mm=m.clone();mm.side=2;return add(roof,g,mm)};
+ const D0=RAFT/Math.cos(Math.atan(TAN))+.005,D1=D0+.17;face(D0,pine);face(D1,sheet,.06);
+ const edge=(l,m)=>l.forEach(([a,b,c,d,y0,y1])=>bx(roof,a,y0,b,c,y1,d,m)),yE=yb(0)+D0;
+ edge([[XE-.04,ZE-.04,XF+.04,ZE,yE-.1,yE+.16],[XE-.04,ZF,XF+.04,ZF+.04,yE-.1,yE+.16],[XE-.04,ZE,XE,ZF,yE-.1,yE+.16],[XF,ZE,XF+.04,ZF,yE-.1,yE+.16]],wood);
+ edge([[XE-.18,ZE-.18,XF+.18,ZE-.05,yE+.02,yE+.14],[XE-.18,ZF+.05,XF+.18,ZF+.18,yE+.02,yE+.14],[XE-.18,ZE-.05,XE-.05,ZF+.05,yE+.02,yE+.14],[XF+.05,ZE-.05,XF+.18,ZF+.05,yE+.02,yE+.14]],steel);        // gutters
+ {const s=[],y=d=>yb(d)+D1+.025;for(const[z0,z1]of[[ZE,ZR],[ZF,ZS]])for(const x of[XE,XF])s.push(stick([x,y(0),z0],[XC,y(H),z1],.22,.03));s.push(stick([XC,y(H),ZR-.05],[XC,y(H),ZS+.05],.26,.05));
+  for(let z=ZE+.6;z<ZF-.2;z+=.6){const d=Math.min(z-ZE,ZF-z,H);for(const[x,e]of[[XE,1],[XF,-1]])s.push(stick([x,y(0),z],[x+e*d,y(d),z],.025,.035))}
+  for(let x=XE+.6;x<XF-.2;x+=.6){const d=Math.min(x-XE,XF-x);for(const[z,e]of[[ZE,1],[ZF,-1]])s.push(stick([x,y(0),z],[x,y(d),z+e*d],.025,.035))}batch(roof,s,sheet)}
+ for(const[x,z,gx,gz]of[[X0-.27,Z0-.05,XE-.1,ZE-.1],[X1+.27,Z0-.05,XF+.1,ZE-.1],[X0-.27,Z1+.05,XE-.1,ZF+.1],[X1+.27,Z1+.05,XF+.1,ZF+.1]]){add(roof,stick([gx,yE+.03,gz],[x,TOP-.35,z],.07,.07),steel);add(roof,new THREE.CylinderGeometry(.045,.045,TOP-.3,10).translate(x,(TOP-.3)/2,z),steel)}
+ // boards that close the wall between the steel ring and the roof
+ for(const[a,b,c,d]of[[X0-.03,Z0,X0+.03,Z1],[X1-.03,Z0,X1+.03,Z1],[X0,Z0-.03,X1,Z0+.03],[X0,Z1-.03,X1,Z1+.03]])bx(roof,a,TOP+GAP+BEAM,b,c,YW+D0-.01,d,wood);
+ // flat ceiling over bedroom, bathrooms, lift and corridor
+ bx(roof,X0+.1,TOP,-21.2,X1-.1,TOP+.04,Z1-.1,white);
+ // ---- stairs: 15 steps down, turn under the pantry, 8 back
+ {const S=[],y0=-4,r=4/23,zt=[-21.15,-20.05],zb=[-19.95,-18.85];for(let i=0;i<14;i++)S.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[0]+.145+i*.289,-r*(i+1)-.03,(zt[0]+zt[1])/2));for(let i=0;i<8;i++)S.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[2]-.145-i*.289,-r*(16+i)-.03,(zb[0]+zb[1])/2));
+  batch(upper,S,wood);bx(upper,hole[2],-r*15-.12,hole[1],3.5,-r*15,hole[3],M.conc);
+  bx(upper,hole[0]-.12,y0,hole[1]-.12,3.62,-.02,hole[1],white);bx(upper,hole[0]-.12,y0,hole[3],3.62,-.02,hole[3]+.12,white);bx(upper,3.5,y0,hole[1],3.62,-.02,hole[3],white);bx(upper,hole[0]-.12,y0,hole[1],hole[0],-r*2-.2,hole[3],white);bx(upper,hole[0],y0-.1,hole[1],3.5,y0,hole[3],M.path);
+  bx(upper,hole[0],.9,-20.03,hole[2],.95,-19.97,steel);for(let i=0;i<=8;i++)bx(upper,hole[0]+i*.5,-.0,-20.015,hole[0]+i*.5+.02,.9,-19.985,steel);bx(upper,hole[0]-.0,0,-19.97,hole[0]+.03,1,hole[3],M.glass,{cast:false})}
+ // ---- lift platform
+ bx(upper,-1.6,.045,-18.55,-.35,.09,-17.1,steel);bx(upper,-.32,.045,-18.6,-.2,TOP-.1,-17.05,steel);bx(upper,-1.6,.09,-18.55,-.35,1.1,-18.52,M.glass,{cast:false});
+ // ---- furniture
+ const put=(o,parts,rot)=>{const[x,z]=xz(o.u,o.v),a=(rot??o.rotationDeg)*Math.PI/180;for(const[g,m]of parts)add(upper,(g.index?g.toNonIndexed():g).rotateY(a).translate(x,.045,z),m)},B=(x0,y0,z0,x1,y1,z1)=>new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0).translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),C=(r,h,y,x=0,z=0)=>new THREE.CylinderGeometry(r,r,h,18).translate(x,y+h/2,z);
+ const isl=P.objects.find(o=>o.kind==='Island'),marble=new THREE.MeshStandardMaterial({color:0xe6e2d8,roughness:.35}),cloth=M.cloth,black=new THREE.MeshStandardMaterial({color:0x26282b,roughness:.4,metalness:.4});
+ for(const o of P.objects){const w=(o.widthCm||0)/200,d=(o.depthCm||0)/200;switch(o.kind){
+  case'Sofa':put(o,[[B(-w,.12,-d,w,.42,d),cloth],[B(-w,.42,-d,w,.78,-d+.22),cloth],[B(-w,.42,-d,-w+.2,.6,d),cloth],[B(w-.2,.42,-d,w,.6,d),cloth],[B(-w+.05,0,-d+.05,w-.05,.12,d-.05),wood]]);break;
+  case'CoffeeTable':put(o,[[B(-w,.28,-d,w,.36,d),wood],[B(-w+.2,0,-d+.2,w-.2,.28,d-.2),black]]);break;
+  case'Island':put(o,[[B(-w,.69,-d,w,.76,d),wood],[B(-w+.55,0,-.35,-w+.85,.69,.35),black],[B(w-.85,0,-.35,w-.55,.69,.35),black]]);break;
+  case'fp-stool':{const dx=o.u-isl.u,dz=-(o.v-isl.v),side=Math.abs(dx)>1.8,a=side?(dx>0?-90:90):(dz<0?0:180);put(o,[[B(-.21,.42,-.2,.21,.46,.22),wood],[B(-.21,.62,-.22,.21,.8,-.18),wood],...[[-.18,-.19],[.18,-.19],[-.18,.19],[.18,.19]].map(([x,z])=>[B(x-.015,0,z-.015,x+.015,z<0?.7:.42,z+.015),black])],a);break}
+  case'fp-counter':{const L=d;put({...o,rotationDeg:0},[[B(-L,.0,-w,L,.86,w),wood],[B(-L,.86,-w,L,.9,w),marble]]);break}
+  case'Stove':put(o,[[B(-.45,0,-.325,.45,.86,.325),black],[B(-.45,.86,-.325,.45,.905,.325),black],[B(-.45,1.65,-.33,.45,1.75,.15),black],[B(-.16,1.75,-.33,.16,2.75,-.05),black]]);break;
+  case'SinkCounter':put(o,[[B(-w,0,-d,w,.86,d),wood],[B(-w,.86,-d,w,.9,d),marble],[B(-.25,.885,-.18,.25,.907,.2),black],[C(.015,.28,.9,0,-.26),black]]);break;
+  case'Freezer':put(o,[[B(-.45,0,-.37,.45,1.95,.37),wood],[B(-.02,.6,.37,.02,1.4,.4),black]]);break;
+  case'Toilet':put(o,[[B(-.19,.0,-.35,.19,.42,.25),white],[C(.19,.42,0,0,.17),white],[B(-.2,.42,-.35,.2,.8,-.2),white]]);break;
+  case'Vanity':put(o,[[B(-w,.62,-d,w,.84,d),wood],[B(-w,.84,-d,w,.88,d),marble]]);break;
+  case'Shower':{const[x,z]=xz(o.u,o.v);bx(upper,x-d,.045,z-w,x+d,.055,z+w,tile);bx(upper,x-d,.05,z-.1,x-d+.02,2.1,z+w,M.glass,{cast:false});break}
+  case'Bed':put(o,[[B(-.95,.1,-1.05,.95,.5,1.05),cloth],[B(-1,0,-1.12,1,1.05,-1.05),wood],[B(-.8,.5,-.95,-.1,.62,-.55),white],[B(.1,.5,-.95,.8,.62,-.55),white]]);break;
+  case'Wardrobe':put(o,[[B(-w,0,-d,w,2.4,d),wood]]);break;
+  case'fp-stove':{put(o,[[B(-.4,.0,-.27,.4,1.15,.27),black],[B(-.3,.4,.262,.3,.95,.275),M.fire]]);const[x,z]=xz(o.u,o.v);add(upper,new THREE.CylinderGeometry(.09,.09,2.2,16).translate(x,2.25,z),black);add(roof,new THREE.CylinderGeometry(.13,.13,2.4,16).translate(x,4.45,z),steel);add(roof,new THREE.CylinderGeometry(.22,.22,.06,16).translate(x,5.72,z),steel);bx(upper,x-.6,.045,z-.65,x+.4,.06,z+.65,M.stone);break}
+  case'FirePit':{const[x,z]=xz(o.u,o.v);add(upper,new THREE.CylinderGeometry(.62,.5,.42,28).translate(x,.21,z),M.steel);add(upper,new THREE.ConeGeometry(.3,.6,9).translate(x,.6,z),M.fire,{cast:false});break}
+  case'fp-bench':put(o,[[B(-w,.36,-d,w,.44,d),wood],[B(-w,0,-d+.06,w,.36,d-.06),M.conc]]);break}}
+ // lamp under the point where the north beams meet
+ add(roof,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(roof,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
+ shut.visible=false;
+ return{roof,feet:FEET,doors(closed){shut.visible=closed;open.visible=!closed},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}

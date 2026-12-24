@@ -4,7 +4,7 @@
  "id": "plan-upper-6m-aligned",
  "name": "Upper 6m - aligned",
  "floor": "upper",
- "savedAt": "2026-12-24T03:05:00.000Z",
+ "savedAt": "2026-12-24T04:00:00.000Z",
  "walls": [
   {
    "id": "w-upper-tunnels-74",
@@ -391,34 +391,6 @@
    "sillCm": 5
   },
   {
-   "id": "po-6a-3",
-   "kind": "window",
-   "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.07752,
-   "widthCm": 240,
-   "heightCm": 275,
-   "sillCm": 5
-  },
-  {
-   "id": "po-6a-4",
-   "kind": "door",
-   "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.24806,
-   "widthCm": 400,
-   "heightCm": 275,
-   "sillCm": 0,
-   "doorStyle": "sliding"
-  },
-  {
-   "id": "po-6a-5",
-   "kind": "window",
-   "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.43669,
-   "widthCm": 310,
-   "heightCm": 275,
-   "sillCm": 5
-  },
-  {
    "id": "po-6a-6",
    "kind": "window",
    "wallId": "pw-my0x0inx8",
@@ -444,24 +416,6 @@
    "widthCm": 310,
    "heightCm": 275,
    "sillCm": 5
-  },
-  {
-   "id": "po-6a-9",
-   "kind": "window",
-   "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.64599,
-   "widthCm": 200,
-   "heightCm": 200,
-   "sillCm": 60
-  },
-  {
-   "id": "po-6a-10",
-   "kind": "window",
-   "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.7584,
-   "widthCm": 120,
-   "heightCm": 200,
-   "sillCm": 60
   },
   {
    "id": "po-6a-11",
@@ -508,6 +462,35 @@
    "heightCm": 240,
    "sillCm": 0,
    "doorStyle": "sliding"
+  },
+  {
+   "id": "po-6a-w1",
+   "kind": "door",
+   "wallId": "w-upper-tunnels-74",
+   "offsetT": 0.13953,
+   "widthCm": 500,
+   "heightCm": 275,
+   "sillCm": 0,
+   "doorStyle": "sliding"
+  },
+  {
+   "id": "po-6a-w2",
+   "kind": "door",
+   "wallId": "w-upper-tunnels-74",
+   "offsetT": 0.39793,
+   "widthCm": 500,
+   "heightCm": 275,
+   "sillCm": 0,
+   "doorStyle": "sliding"
+  },
+  {
+   "id": "po-6a-w3",
+   "kind": "window",
+   "wallId": "w-upper-tunnels-74",
+   "offsetT": 0.75452,
+   "widthCm": 240,
+   "heightCm": 200,
+   "sillCm": 60
   }
  ],
  "objects": [
@@ -854,6 +837,55 @@
    "u": 2.35,
    "v": 25.25,
    "rotationDeg": 0
+  },
+  {
+   "id": "o6a-c0",
+   "kind": "fp-column",
+   "u": -3.2,
+   "v": 32.5,
+   "rotationDeg": 0
+  },
+  {
+   "id": "o6a-c1",
+   "kind": "fp-column",
+   "u": 3.7,
+   "v": 32.5,
+   "rotationDeg": 0
+  },
+  {
+   "id": "o6a-c2",
+   "kind": "fp-column",
+   "u": -3.2,
+   "v": 22.1,
+   "rotationDeg": 0
+  },
+  {
+   "id": "o6a-c3",
+   "kind": "fp-column",
+   "u": 3.7,
+   "v": 22.1,
+   "rotationDeg": 0
+  },
+  {
+   "id": "o6a-c4",
+   "kind": "fp-column",
+   "u": -3.2,
+   "v": 13.15,
+   "rotationDeg": 0
+  },
+  {
+   "id": "o6a-c5",
+   "kind": "fp-column",
+   "u": 3.7,
+   "v": 13.15,
+   "rotationDeg": 0
+  },
+  {
+   "id": "o6a-stove",
+   "kind": "fp-stove",
+   "u": 3.15,
+   "v": 27.0,
+   "rotationDeg": 270
   }
  ],
  "context": [
