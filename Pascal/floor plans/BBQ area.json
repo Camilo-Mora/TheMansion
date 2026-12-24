@@ -4,7 +4,7 @@
  "id": "bbq-area-1",
  "name": "BBQ area",
  "floor": "bbq",
- "savedAt": "2026-12-24T06:40:00.000Z",
+ "savedAt": "2026-12-24T06:55:00.000Z",
  "walls": [
   {
    "id": "bbq-w-back",
@@ -385,69 +385,6 @@
    "rotationDeg": 305,
    "widthCm": 130,
    "depthCm": 80
-  },
-  {
-   "id": "bbq-o-44",
-   "kind": "fp-planter",
-   "u": 11.336,
-   "v": -10.405,
-   "rotationDeg": 63.4,
-   "widthCm": 178,
-   "depthCm": 50
-  },
-  {
-   "id": "bbq-o-45",
-   "kind": "fp-planter",
-   "u": 11.841,
-   "v": -8.724,
-   "rotationDeg": 83.1,
-   "widthCm": 179,
-   "depthCm": 50
-  },
-  {
-   "id": "bbq-o-46",
-   "kind": "fp-planter",
-   "u": 11.858,
-   "v": -6.897,
-   "rotationDeg": 95.8,
-   "widthCm": 179,
-   "depthCm": 50
-  },
-  {
-   "id": "bbq-o-47",
-   "kind": "fp-planter",
-   "u": 11.522,
-   "v": -5.066,
-   "rotationDeg": 105,
-   "widthCm": 180,
-   "depthCm": 50
-  },
-  {
-   "id": "bbq-o-48",
-   "kind": "fp-planter",
-   "u": 10.8,
-   "v": -3.505,
-   "rotationDeg": 125.1,
-   "widthCm": 172,
-   "depthCm": 50
-  },
-  {
-   "id": "bbq-o-49",
-   "kind": "fp-planter",
-   "u": 9.746,
-   "v": -1.896,
-   "rotationDeg": 121.4,
-   "widthCm": 180,
-   "depthCm": 50
-  },
-  {
-   "id": "bbq-o-50",
-   "kind": "fp-planter",
-   "u": 8.699,
-   "v": -0.296,
-   "rotationDeg": 124.9,
-   "widthCm": 180,
-   "depthCm": 50
   },
   {
    "id": "bbq-o-51",
