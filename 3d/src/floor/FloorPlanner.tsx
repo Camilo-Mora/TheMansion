@@ -20,7 +20,7 @@ interface Item extends LoadedPlan {
   saved: string;
 }
 const FLOORS: Array<[FloorKind, string]> = [
-  ['upper', 'Upper floor'], ['lower', 'Lower floor'], ['garage', 'Garage'], ['other', 'Other'],
+  ['upper', 'Upper floor'], ['lower', 'Lower floor'], ['garage', 'Garage'], ['bbq', 'BBQ area'], ['other', 'Other'],
 ];
 const DRAFTS = 'mansion-floorplan-drafts-v1';
 const LAST = 'mansion-floorplan-open';

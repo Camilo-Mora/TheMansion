@@ -58,4 +58,12 @@ export const FLOOR_BLUEPRINTS: CustomObjectBlueprint[] = [
     [box(0, [0.5, 0], 0, 1, [1, 0], 1, '#26282b'), box(0, [0.6, 0], 0.5, 0.8, [0.5, 0], 0.06, '#ff7a20'),
       { shape: 'cylinder', x: {}, y: { offset: 2.6 }, z: {}, w: { offset: 0.18 }, h: { offset: 2.8 }, d: { offset: 0.18 }, color: '#26282b' }],
     [rect(0, 0, 1, 1, '#26282b', '#ff7a20'), { shape: 'circle', x: 0, y: 0, r: 0.15, fill: '#ff7a20', stroke: '#fde9c8' }]),
+  make('fp-grill', 'BBQ grill with chimney', 'Outdoors', 'Kitchen', 1.3, 0.7, 0.9,
+    [box(0, [0.5, 0], 0, 1, [1, 0], 1, '#8b8a86'), box(0, [1, 0.02], 0.04, 0.8, [0, 0.04], 0.7, '#26282b'),
+      box(0, [0, 1.95], -0.05, 1, [0, 0.6], 0.9, '#a8a49b'), box(0, [0, 3.1], -0.15, 0.6, [0, 1.7], 0.7, '#a8a49b')],
+    [rect(0, 0, 1, 1, '#64748b'), rect(0, 0.04, 0.8, 0.7, '#26282b', '#ff7a20'),
+      ...[-0.3, -0.18, -0.06, 0.06, 0.18, 0.3].map((x) => line(x, -0.31, x, 0.39, '#ff7a20'))]),
+  make('fp-planter', 'Planter, long', 'Outdoors', 'Landscape', 1.9, 0.5, 1,
+    [box(0, [0.35, 0], 0, 1, [0.7, 0], 1, '#a8a49b'), box(0, [0.88, 0], 0, 0.94, [0.45, 0], 0.8, '#4d7a35')],
+    [rect(0, 0, 1, 1, '#a8a49b'), rect(0, 0, 0.92, 0.7, '#3f7a2c', '#4ade80')]),
 ];

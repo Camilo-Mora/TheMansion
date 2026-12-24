@@ -1,6 +1,6 @@
 import type { CustomObjectBlueprint, PartProject } from '../types/partStudio';
 
-export type FloorKind = 'upper' | 'lower' | 'garage' | 'other';
+export type FloorKind = 'upper' | 'lower' | 'garage' | 'bbq' | 'other';
 
 /** One floor plan = one JSON file in the folder Pascal/floor plans. */
 export interface FloorPlan extends PartProject {
