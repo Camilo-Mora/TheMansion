@@ -22,6 +22,7 @@ import { getObjectSpec } from '../engine/objectCatalog';
 import { renderBlueprint2D } from './ObjectPreview';
 import { findClosedWallLoops, polygonSignedArea } from '../engine/wallLoops';
 import { levelWall, moveNode } from '../engine/partMutations';
+import { NumberBox } from './NumberBox';
 import { PlannerHelp } from './PlannerHelp';
 import {
   addCurvePoint, isCurved, nearestOnWall, pointOnWall, shapeWall, straightenCurves, wallLength, wallPath, withEnds,
@@ -1394,19 +1395,14 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           onPointerDown={(e) => e.stopPropagation()}
         >
           {onUpdateWall && <span className="ps-wall-unit">Length</span>}
-          <input
-            type="number"
-            min={20}
-            step={5}
+          <NumberBox
+            key={selectedWall.id}
             className="ps-wall-len-input"
+            title="Wall length (cm)"
             value={selectedWallScreen.lengthCm}
-            onChange={(e) => {
-              const val = parseFloat(e.target.value);
-              if (Number.isFinite(val) && val >= 20) {
-                onResizeWall(selectedWall.id, val);
-              }
-            }}
-            title="Wall Length (cm)"
+            min={20}
+            max={10000}
+            onCommit={(n) => onResizeWall(selectedWall.id, n)}
           />
           <span className="ps-wall-unit">cm</span>
           <button
@@ -1471,19 +1467,14 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
               {([['Height', 'heightCm', 30, 1000], ['Thick', 'thicknessCm', 5, 200]] as const).map(([label, field, min, max]) => (
                 <label key={field}>
                   {label}
-                  <input
-                    key={`${selectedWall.id}-${selectedWall[field]}`}
-                    type="number"
+                  <NumberBox
+                    key={selectedWall.id}
+                    className="ps-wall-len-input"
+                    title={`${label === 'Thick' ? 'Thickness' : label} (cm)`}
+                    value={selectedWall[field]}
                     min={min}
                     max={max}
-                    className="ps-wall-len-input"
-                    defaultValue={selectedWall[field]}
-                    onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                    onBlur={(e) => {
-                      const n = Math.round(parseFloat(e.target.value));
-                      if (!Number.isFinite(n)) e.target.value = String(selectedWall[field]);
-                      else if (n !== selectedWall[field]) onUpdateWall(selectedWall.id, { [field]: Math.max(min, Math.min(max, n)) });
-                    }}
+                    onCommit={(n) => onUpdateWall(selectedWall.id, { [field]: n })}
                   />
                 </label>
               ))}

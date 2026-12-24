@@ -30,6 +30,7 @@ import type {
   PartTool,
   PartWall,
 } from '../types/partStudio';
+import { NumberBox } from './NumberBox';
 import { PartStudio2D } from './PartStudio2D';
 import { PartStudio3D } from './PartStudio3D';
 import { ObjectPreview } from './ObjectPreview';
@@ -732,17 +733,12 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                     −
                   </button>
                   <div className="ps-stepper-val">
-                    <input
-                      type="number"
+                    <NumberBox
+                      value={wallThicknessCm}
                       min={5}
                       max={100}
-                      className="ps-stepper-input"
-                      value={wallThicknessCm}
-                      onChange={(e) => {
-                        const n = parseFloat(e.target.value);
-                        if (Number.isFinite(n)) {
+                      onCommit={(n) => {
                           setWallThicknessCm(Math.max(5, Math.min(100, n)));
-                        }
                       }}
                     />
                     <span>cm</span>
@@ -765,17 +761,12 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                     −
                   </button>
                   <div className="ps-stepper-val">
-                    <input
-                      type="number"
+                    <NumberBox
+                      value={wallHeightCm}
                       min={50}
                       max={600}
-                      className="ps-stepper-input"
-                      value={wallHeightCm}
-                      onChange={(e) => {
-                        const n = parseFloat(e.target.value);
-                        if (Number.isFinite(n)) {
+                      onCommit={(n) => {
                           setWallHeightCm(Math.max(50, Math.min(600, n)));
-                        }
                       }}
                     />
                     <span>cm</span>
@@ -825,17 +816,12 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                     −
                   </button>
                   <div className="ps-stepper-val">
-                    <input
-                      type="number"
+                    <NumberBox
+                      value={doorWidthCm}
                       min={40}
                       max={400}
-                      className="ps-stepper-input"
-                      value={doorWidthCm}
-                      onChange={(e) => {
-                        const n = parseFloat(e.target.value);
-                        if (Number.isFinite(n)) {
+                      onCommit={(n) => {
                           setDoorWidthCm(Math.max(40, Math.min(400, n)));
-                        }
                       }}
                     />
                     <span>cm</span>
@@ -865,17 +851,12 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                     −
                   </button>
                   <div className="ps-stepper-val">
-                    <input
-                      type="number"
+                    <NumberBox
+                      value={windowWidthCm}
                       min={40}
                       max={600}
-                      className="ps-stepper-input"
-                      value={windowWidthCm}
-                      onChange={(e) => {
-                        const n = parseFloat(e.target.value);
-                        if (Number.isFinite(n)) {
+                      onCommit={(n) => {
                           setWindowWidthCm(Math.max(40, Math.min(600, n)));
-                        }
                       }}
                     />
                     <span>cm</span>
@@ -1230,20 +1211,15 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                             −
                           </button>
                           <div className="ps-stepper-val">
-                            <input
-                              type="number"
+                            <NumberBox
+                              value={curElev}
                               min={0}
                               max={1000}
-                              className="ps-stepper-input"
-                              value={curElev}
-                              onChange={(e) => {
-                                const n = parseFloat(e.target.value);
-                                if (Number.isFinite(n)) {
+                              onCommit={(n) => {
                                   const clamped = Math.max(0, Math.min(1000, Math.round(n)));
                                   setPlacementElevationCm(clamped);
                                   setPlacementFaceLabel(`Custom (${clamped} cm)`);
                                   onUpdateObject(roofDraftObj.id, { baseElevationCm: clamped });
-                                }
                               }}
                             />
                             <span>cm</span>
@@ -1288,19 +1264,14 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                                   −
                                 </button>
                                 <div className="ps-stepper-val">
-                                  <input
-                                    type="number"
+                                  <NumberBox
+                                    value={currentVal}
                                     min={minVal}
                                     max={maxVal}
-                                    className="ps-stepper-input"
-                                    value={currentVal}
-                                    onChange={(e) => {
-                                      const n = parseFloat(e.target.value);
-                                      if (Number.isFinite(n)) {
+                                    onCommit={(n) => {
                                         onUpdateObject(roofDraftObj.id, {
                                           [field]: clamp(n),
                                         });
-                                      }
                                     }}
                                   />
                                   <span>cm</span>
@@ -1414,17 +1385,13 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                                 −
                               </button>
                               <div className="ps-stepper-val">
-                                <input
-                                  type="number"
+                                <NumberBox
+                                  value={patternCount}
                                   min={2}
                                   max={60}
-                                  className="ps-stepper-input"
-                                  value={patternCount}
-                                  onChange={(e) => {
-                                    const n = parseInt(e.target.value, 10);
-                                    if (Number.isFinite(n)) {
+                                  unit="pieces"
+                                  onCommit={(n) => {
                                       setPatternCount(Math.max(2, Math.min(60, n)));
-                                    }
                                   }}
                                 />
                                 <span>pcs</span>
@@ -1449,17 +1416,12 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                                   −
                                 </button>
                                 <div className="ps-stepper-val">
-                                  <input
-                                    type="number"
+                                  <NumberBox
+                                    value={patternSpacingCm}
                                     min={10}
                                     max={500}
-                                    className="ps-stepper-input"
-                                    value={patternSpacingCm}
-                                    onChange={(e) => {
-                                      const n = parseFloat(e.target.value);
-                                      if (Number.isFinite(n)) {
+                                    onCommit={(n) => {
                                         setPatternSpacingCm(Math.max(10, Math.min(500, n)));
-                                      }
                                     }}
                                   />
                                   <span>cm</span>
@@ -1534,19 +1496,15 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                         −
                       </button>
                       <div className="ps-stepper-val">
-                        <input
-                          type="number"
+                        <NumberBox
+                          key={selectedOpening.id}
+                          value={currentVal}
                           min={minVal}
                           max={maxVal}
-                          className="ps-stepper-input"
-                          value={currentVal}
-                          onChange={(e) => {
-                            const n = parseFloat(e.target.value);
-                            if (Number.isFinite(n)) {
+                          onCommit={(n) => {
                               onUpdateOpening(selectedOpening.id, {
                                 [field]: clamp(n),
                               });
-                            }
                           }}
                         />
                         <span>cm</span>
@@ -1611,19 +1569,15 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                             −
                           </button>
                           <div className="ps-stepper-val">
-                            <input
-                              type="number"
+                            <NumberBox
+                              key={selectedObj.id}
+                              value={currentVal}
                               min={minVal}
                               max={maxVal}
-                              className="ps-stepper-input"
-                              value={currentVal}
-                              onChange={(e) => {
-                                const n = parseFloat(e.target.value);
-                                if (Number.isFinite(n)) {
+                              onCommit={(n) => {
                                   onUpdateObject(selectedObj.id, {
                                     [field]: clamp(n),
                                   });
-                                }
                               }}
                             />
                             <span>cm</span>
@@ -1661,19 +1615,15 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                       −
                     </button>
                     <div className="ps-stepper-val">
-                      <input
-                        type="number"
+                      <NumberBox
+                        key={selectedObj.id}
+                        value={selectedObj.baseElevationCm ?? 0}
                         min={0}
                         max={1000}
-                        className="ps-stepper-input"
-                        value={selectedObj.baseElevationCm ?? 0}
-                        onChange={(e) => {
-                          const n = parseFloat(e.target.value);
-                          if (Number.isFinite(n)) {
+                        onCommit={(n) => {
                             onUpdateObject(selectedObj.id, {
                               baseElevationCm: Math.max(0, Math.min(1000, Math.round(n))),
                             });
-                          }
                         }}
                       />
                       <span>cm</span>
