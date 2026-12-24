@@ -1,5 +1,5 @@
 // Main house, built from the floor plan "Upper 6m - aligned" (plan.json), with concrete columns,
-// a ring of steel beams and a four-slope wood roof. Plan u = x (east), v = -z (north).
+// a ring of beams (three styles, see BEAM STYLES) and a four-slope wood roof. Plan u = x (east), v = -z (north).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import P from './plan.json';
@@ -7,12 +7,16 @@ const S=4.1;                                                         // the hous
 export const X0=-3.2,X1=3.7,Z0=-32.5+S,Z1=-13.15+S,ZK=-22.1+S;      // wall lines, and the line of the inner columns
 const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,SIDE=.3,SHOE=.06,RAFT=.2;   // SIDE: beam centre to column centre
 const YW=TOP+BEAM+SHOE+SIDE*TAN;                                     // underside of the wood beams above the wall line
+// BEAM STYLES. 'now': steel beam on a seat. 'bolt': the same beam bolted to a plate on the side of the column, no seat.
+// 'conc': concrete beams in line with the columns. In the two new styles the four doors slide right under the beam, each on its own track.
+const TRACK=.07,PLATE=.02,CONC={w:.15,y0:2.65,y1:3.25};                // concrete: half width, underside and top (30 x 60 cm, under the same roof)
 export const FEET=[X0-OUT,Z0-OUT,X1+OUT,Z1+OUT];
 export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const steel=new THREE.MeshStandardMaterial({color:0x2f3336,roughness:.45,metalness:.55}),sheet=new THREE.MeshStandardMaterial({color:0x4b4f50,roughness:.55,metalness:.35}),
   col=new THREE.MeshStandardMaterial({map:M.deck.map,color:0xd8d4ca,roughness:.85}),white=M.white,wood=M.wood;
  const pine=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xffffff,roughness:.8,emissive:0xc99a5e,emissiveIntensity:.32}),beamW=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xb98a66,roughness:.7});
- const roof=new THREE.Group(),shut=new THREE.Group(),open=new THREE.Group();upper.add(roof,shut,open);
+ const roof=new THREE.Group();upper.add(roof);
+ const style={};for(const k of['now','bolt','conc']){const q=style[k]={beams:new THREE.Group(),shut:new THREE.Group(),open:new THREE.Group(),track:new THREE.Group()};roof.add(q.beams);upper.add(q.shut,q.open,q.track)}
  const xz=(u,v)=>[u,-v];
  // a straight piece from a to b, w wide and h high; its top edge stays level across
  const stick=(a,b,w,h)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length();d.normalize();const s=new THREE.Vector3(0,1,0).cross(d);if(s.lengthSq()<1e-6)s.set(1,0,0);s.normalize();const t=d.clone().cross(s);
@@ -44,19 +48,39 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
    else if(o.doorStyle==='sliding'||o.doorStyle==='standard'){const g=o.doorStyle==='sliding'?.3:0;const D=al?[a[0]-.025,A[1]+s*g,a[0]+.025,C[1]]:[A[0]+s*g,a[1]-.025,C[0],a[1]+.025];bx(upper,Math.min(D[0],D[2]),.03,Math.min(D[1],D[3]),Math.max(D[0],D[2]),y1-.02,Math.max(D[1],D[3]),wood)}}
   piece(e,end,0,stub?TOP-.6:TOP)}
  // ---- west side: four glass panels, closed, or hidden along the corridor wall
- {const a=Z0+.2,W=(ZK-.2-a)/4,pane=(g,z,x)=>glaze(g,x,z,x,z+W,.05,TOP-.06,3);for(let i=0;i<4;i++){pane(shut,a+i*W,X0-.02-.07*(i%2));pane(open,ZK+.25,X0-.2-.07*i)}
-  bx(upper,X0-.45,0,a,X0+.02,.05,ZK+.25+W,steel);bx(upper,X0-.45,TOP-.06,a,X0+.02,TOP,ZK+.25+W,steel)}
+ {const a=Z0+.2,W=(ZK-.2-a)/4,pane=(g,z,x)=>glaze(g,x,z,x,z+W,.05,TOP-.06,3);for(let i=0;i<4;i++){pane(style.now.shut,a+i*W,X0-.02-.07*(i%2));pane(style.now.open,ZK+.25,X0-.2-.07*i)}
+  bx(style.now.track,X0-.45,0,a,X0+.02,.05,ZK+.25+W,steel);bx(style.now.track,X0-.45,TOP-.06,a,X0+.02,TOP,ZK+.25+W,steel);
+  // new styles: slim leaves, one per track, so all four can slide to the same end. x0: middle of the first track, dir: side the others go, zp: where they park
+  const leaf=(g,z,x,h)=>{const e=z+W+.05,r=.025,m=(z+e)/2,b=(z0,y0,z1,y1)=>bx(g,x-r,y0,z0,x+r,y1,z1,steel);for(const t of[z,m-.025,e-.05])b(t,.05,t+.05,h);b(z,.05,e,.1);b(z,h-.05,e,h);bx(g,x-.006,.1,z+.05,x+.006,h-.05,e-.05,M.glass,{cast:false})};
+  const four=(k,x0,dir,zp,h)=>{for(let i=0;i<4;i++){leaf(style[k].shut,a-.025+i*W,x0+dir*TRACK*i,h);leaf(style[k].open,zp,x0+dir*TRACK*i,h)}};
+  // steel: the tracks run past the column and along the corridor wall. concrete: the columns stop the doors, so they stack inside the opening
+  four('bolt',X0-.2-PLATE-.035,-1,ZK+.25,TOP-.06);four('conc',X0+1.5*TRACK,-1,ZK-.2-W-.05,CONC.y0-.06);
+  const zt=ZK+.3+W,xt=X0-.2-PLATE-4*TRACK-.01;bx(style.bolt.track,xt,0,a,X0+.02,.05,zt,steel);bx(style.bolt.track,xt,TOP-.06,a,X0+.02,TOP,zt,steel);
+  bx(style.conc.track,X0-.145,0,a,X0+.145,.05,ZK-.2,steel);bx(style.conc.track,X0-.145,CONC.y0-.06,a,X0+.145,CONC.y0,ZK-.2,steel)}
  // ---- columns and the steel ring
  const cols=P.objects.filter(o=>o.kind==='fp-column').map(o=>xz(o.u,o.v));
- // each beam is bolted to one side of the columns and rests on a small steel seat, so two beams never meet at a corner
- const ctop=TOP+BEAM+.03,bolts=[];for(const[x,z]of cols){bx(upper,x-.2,0,z-.2,x+.2,ctop,z+.2,col);bx(roof,x-.12,ctop,z-.12,x+.12,YW+.0,z+.12,steel)}
+ // current style: each beam is bolted to one side of the columns and rests on a small steel seat, so two beams never meet at a corner
+ const ctop=TOP+BEAM+.03,bolts=[],zinc=new THREE.MeshStandardMaterial({color:0x9aa0a3,roughness:.4,metalness:.7});for(const[x,z]of cols){bx(upper,x-.2,0,z-.2,x+.2,ctop,z+.2,col);bx(roof,x-.12,ctop,z-.12,x+.12,YW+.0,z+.12,steel)}
  {const y0=TOP,y1=TOP+BEAM,near=(p,al)=>cols.filter(c=>al?Math.abs(c[0]-p)<.01:Math.abs(c[1]-p)<.01);
-  const I=(al,line,side,from,to)=>{const c=line+side*SIDE,b=(a0,lo,a1,hi,r0,r1,m=steel)=>al?bx(roof,Math.min(r0,r1),lo,a0,Math.max(r0,r1),hi,a1,m):bx(roof,a0,lo,Math.min(r0,r1),a1,hi,Math.max(r0,r1),m),g=(a0,lo,a1,hi,r)=>b(a0,lo,a1,hi,c-r,c+r);
+  const I=(al,line,side,from,to)=>{const c=line+side*SIDE,b=(a0,lo,a1,hi,r0,r1,m=steel)=>al?bx(style.now.beams,Math.min(r0,r1),lo,a0,Math.max(r0,r1),hi,a1,m):bx(style.now.beams,a0,lo,Math.min(r0,r1),a1,hi,Math.max(r0,r1),m),g=(a0,lo,a1,hi,r)=>b(a0,lo,a1,hi,c-r,c+r);
    g(from,y0,to,y0+.02,.1);g(from,y1-.02,to,y1,.1);g(from,y0,to,y1,.012);
    for(const p of near(line,al)){const t=al?p[1]:p[0],f=line+side*.2;b(t-.19,y0-.03,t+.19,y0,f,f+side*.2);b(t-.19,y0-.2,t+.19,y0,f,f+side*.025);b(t-.17,y0+.02,t+.17,y1-.02,f,f+side*.09);
     for(const e of[-.1,.1])for(const h of[.11,.29])bolts.push((al?new THREE.CylinderGeometry(.022,.022,.05,6).rotateZ(Math.PI/2).translate(c+side*.035,y0+h,t+e):new THREE.CylinderGeometry(.022,.022,.05,6).rotateX(Math.PI/2).translate(t+e,y0+h,c+side*.035)))}
    const L=to-from,k=Math.round(L/2.6);for(let i=1;i<k;i++){const t=from+L*i/k;g(t-.006,y0,t+.006,y1,.09)}};
-  I(true,X0,-1,Z0-.2,Z1+.2);I(true,X1,1,Z0-.2,Z1+.2);I(false,Z0,-1,X0-.2,X1+.2);I(false,Z1,1,X0-.2,X1+.2);I(false,ZK,1,X0+.2,X1-.2);batch(roof,bolts,new THREE.MeshStandardMaterial({color:0x9aa0a3,roughness:.4,metalness:.7}))}
+  I(true,X0,-1,Z0-.2,Z1+.2);I(true,X1,1,Z0-.2,Z1+.2);I(false,Z0,-1,X0-.2,X1+.2);I(false,Z1,1,X0-.2,X1+.2);I(false,ZK,1,X0+.2,X1-.2);batch(style.now.beams,bolts,zinc)
+  // bolted style: rods through the column hold a plate on its side, a tab stands on the plate, and the beam is bolted to the tab. Nothing hangs below the beam.
+  // the two directions sit at different heights, so the rods do not meet inside the column
+  const nuts=[],J=(al,line,side,from,to)=>{const c=line+side*(SIDE+PLATE),b=(a0,lo,a1,hi,r0,r1)=>al?bx(style.bolt.beams,Math.min(r0,r1),lo,a0,Math.max(r0,r1),hi,a1,steel):bx(style.bolt.beams,a0,lo,Math.min(r0,r1),a1,hi,Math.max(r0,r1),steel),g=(a0,lo,a1,hi,r)=>b(a0,lo,a1,hi,c-r,c+r);
+   const nut=(along,t,y,r,L)=>{const q=new THREE.CylinderGeometry(.021,.021,L,6);if(along===al)q.rotateX(Math.PI/2);else q.rotateZ(Math.PI/2);nuts.push(al?q.translate(r,y,t):q.translate(t,y,r))};   // along: the bolt points along the beam
+   g(from,y0,to,y0+.02,.1);g(from,y1-.02,to,y1,.1);g(from,y0,to,y1,.012);
+   for(const p of near(line,al)){const t=al?p[1]:p[0],f=line+side*.2,h=line-side*.2;b(t-.19,y0,t+.19,y1+.02,f,f+side*PLATE);b(t-.19,y0,t+.19,y1+.02,h,h-side*.015);
+    b(t-.008,y0+.05,t+.008,y1-.05,f+side*PLATE,c);b(t+.008,y0+.02,t+.02,y1-.02,f+side*(PLATE+.02),c);b(t-.006,y0+.02,t+.006,y1-.02,c,c+side*.09);
+    for(const v of al?[.08,.18,.28]:[.125,.225,.325]){for(const e of[-.13,.13]){nut(false,t+e,y0+v,f+side*(PLATE+.015),.03);nut(false,t+e,y0+v,h-side*.03,.03)}for(const o of[.045,.075])nut(true,t+.006,y0+v,f+side*o,.06)}}
+   const L=to-from,k=Math.round(L/2.6);for(let i=1;i<k;i++){const t=from+L*i/k;g(t-.006,y0,t+.006,y1,.09)}};
+  J(true,X0,-1,Z0-.2,Z1+.2);J(true,X1,1,Z0-.2,Z1+.2);J(false,Z0,-1,X0-.2,X1+.2);J(false,Z1,1,X0-.2,X1+.2);J(false,ZK,1,X0-.19,X1+.19);batch(style.bolt.beams,nuts,zinc);
+  // concrete style: one ring poured with the columns, and one beam across at the inner columns
+  const{w,y0:c0,y1:c1}=CONC,cb=(a,b,c,d)=>bx(style.conc.beams,a,c0,b,c,c1,d,col);for(const x of[X0,X1])for(const[p,q]of[[Z0,ZK],[ZK,Z1]])cb(x-w,p+.2,x+w,q-.2);for(const z of[Z0,ZK,Z1])cb(X0+.2,z-w,X1-.2,z+w);
+  for(const[x,z]of cols)bx(style.conc.beams,x-.2,ctop,z-.2,x+.2,c1,z+.2,col)}
  // ---- roof: four slopes
  const XE=X0-OUT,XF=X1+OUT,ZE=Z0-OUT,ZF=Z1+OUT,H=(XF-XE)/2,XC=(XE+XF)/2,ZR=ZE+H,ZS=ZF-H,yb=d=>YW+(d-OUT)*TAN;      // d = distance in from the edge
  const raf=[],hip=[],ties=[],plate=[],cy=RAFT/2/Math.cos(Math.atan(TAN)),R=(a,b,da,db,w=.1,l=raf)=>l.push(stick([a[0],yb(da)+cy,a[1]],[b[0],yb(db)+cy,b[1]],w,RAFT));
@@ -134,5 +158,6 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   case'fp-bench':put(o,[[B(-w,.36,-d,w,.44,d),wood],[B(-w,0,-d+.06,w,.36,d-.06),M.conc]]);break}}
  // lamp under the point where the north beams meet
  add(roof,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(roof,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
- shut.visible=false;
- return{roof,feet:FEET,doors(closed){shut.visible=closed;open.visible=!closed},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}
+ let beam='now',closed=false;
+ const show=()=>{for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
+ return{roof,feet:FEET,doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}
