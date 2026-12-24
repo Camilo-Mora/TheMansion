@@ -8,8 +8,11 @@ export const X0=-3.2,X1=3.7,Z0=-32.5+S,Z1=-13.15+S,ZK=-22.1+S;      // wall line
 const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,SIDE=.3,SHOE=.06,RAFT=.2;   // SIDE: beam centre to column centre
 const YW=TOP+BEAM+SHOE+SIDE*TAN;                                     // underside of the wood beams above the wall line
 // BEAM STYLES. 'now': steel beam on a seat. 'bolt': the same beam bolted to a plate on the side of the column, no seat.
-// 'conc': concrete beams in line with the columns. In the two new styles the four doors slide right under the beam, each on its own track.
-const TRACK=.07,PLATE=.02,CONC={w:.15,y0:2.65,y1:3.25};                // concrete: half width, underside and top (30 x 60 cm, under the same roof)
+// 'conc': concrete beams in line with the columns. In the two new styles the doors slide right under the beam, each on its own track: four with steel, five standard panels with concrete.
+const TRACK=.07,PLATE=.02,CONC={w:.15,y0:2.65,y1:3.25};                // concrete: half width, underside and top (30 x 60 cm), before LIFT
+// STANDARD PANEL (concrete style): 3 x 4 square panes of 64 cm glass in 1 inch square tube, 2.02 x 2.69 m. Everything glazed on the main floor uses it, or the same square pane.
+// LIFT: the beams and roof sit this much higher in the concrete style, so the standard panel fits under the beam
+const PANE=.64,TUBE=.0254,TR=.04,LIFT=.13,span=n=>n*PANE+(n+1)*TUBE,PW=span(3),PH=span(4),PY=.05;
 export const FEET=[X0-OUT,Z0-OUT,X1+OUT,Z1+OUT];
 export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const steel=new THREE.MeshStandardMaterial({color:0x2f3336,roughness:.45,metalness:.55}),sheet=new THREE.MeshStandardMaterial({color:0x4b4f50,roughness:.55,metalness:.35}),
@@ -18,6 +21,11 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const roof=new THREE.Group();upper.add(roof);
  const style={};for(const k of['now','bolt','conc']){const q=style[k]={beams:new THREE.Group(),shut:new THREE.Group(),open:new THREE.Group(),track:new THREE.Group()};roof.add(q.beams);upper.add(q.shut,q.open,q.track)}
  const xz=(u,v)=>[u,-v];
+ // exterior walls exist twice: 'old' windows for the two steel styles, 'std' panels for the concrete style. The flat ceiling stays at its height when the roof goes up
+ const wallG={old:new THREE.Group(),std:new THREE.Group()},ceil=new THREE.Group();upper.add(wallG.old,wallG.std);roof.add(ceil);
+ // a panel of nx by ny square panes; al: it runs along z, line: middle of the tube, t0,y0: its lowest corner
+ const grid=(g,al,line,t0,y0,nx,ny)=>{const b=(a0,h0,a1,h1,r,m,o)=>al?bx(g,line-r,h0,a0,line+r,h1,a1,m,o):bx(g,a0,h0,line-r,a1,h1,line+r,m,o),w=span(nx),h=span(ny),s=PANE+TUBE,r=TUBE/2;
+  for(let i=0;i<=nx;i++)b(t0+i*s,y0,t0+i*s+TUBE,y0+h,r,steel);for(let i=0;i<=ny;i++)b(t0,y0+i*s,t0+w,y0+i*s+TUBE,r,steel);b(t0+TUBE,y0+TUBE,t0+w-TUBE,y0+h-TUBE,.003,M.glass,{cast:false})};
  // a straight piece from a to b, w wide and h high; its top edge stays level across
  const stick=(a,b,w,h)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length();d.normalize();const s=new THREE.Vector3(0,1,0).cross(d);if(s.lengthSq()<1e-6)s.set(1,0,0);s.normalize();const t=d.clone().cross(s);
   return new THREE.BoxGeometry(w,h,L).applyMatrix4(new THREE.Matrix4().makeBasis(s,t,d)).translate((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2)};
@@ -35,17 +43,22 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  bx(upper,X0-.2,-.45,Z0-.2,X1+.2,0,Z0+2,M.conc);                      // the terrace is rounded here: a low base closes the corner
  // ---- walls with their openings
  const outer=w=>[w.a,w.b].every(p=>p.u===X0)||[w.a,w.b].every(p=>p.u===X1)||[w.a,w.b].every(p=>-p.v===Z0)||[w.a,w.b].every(p=>-p.v===Z1);
- for(const w of P.walls){const[a,b]=[xz(w.a.u,w.a.v),xz(w.b.u,w.b.v)],al=a[0]===b[0],k=al?1:0,L=Math.abs(b[k]-a[k]),s=Math.sign(b[k]-a[k]),ex=outer(w),t=ex?.1:.075,stub=L<1;
-  const ops=P.openings.filter(o=>P.walls.find(q=>q.id===o.wallId)===w).map(o=>({...o,c:o.offsetT*L})).sort((p,q)=>p.c-q.c);
-  const piece=(p,q,y0,y1)=>{if(q-p<.012||y1-y0<.012)return;const m=a[k]+s*p,n=a[k]+s*q,thin=ex&&q-p<.32,mt=thin?steel:ex?M.stone:white,r=thin?.05:t;const B=al?[a[0]-r,m,a[0]+r,n]:[m,a[1]-r,n,a[1]+r];
-   bx(upper,Math.min(B[0],B[2]),y0,Math.min(B[1],B[3]),Math.max(B[0],B[2]),y1,Math.max(B[1],B[3]),mt);
-   if(ex&&!thin){const inn=al?(a[0]===X0?1:-1):(a[1]===Z0?1:-1);if(al)bx(upper,a[0]+inn*r,y0,Math.min(m,n),a[0]+inn*(r+.02),y1,Math.max(m,n),white);else bx(upper,Math.min(m,n),y0,a[1]+inn*r,Math.max(m,n),y1,a[1]+inn*(r+.02),white)}};
+ // standard sizes for the concrete style: the living room glass becomes whole bays between columns, large windows become one standard panel lying on its side (4 wide, 3 high) over a low wall, small ones a row of square panes in line with the top row of the panels
+ const row=PY+3*(PANE+TUBE),std=(w,ops,L)=>{const n=[w.a,w.b].every(p=>-p.v===Z0),e=w.id==='pw-my0x0inx8',full=o=>({...o,widthCm:PH*100,sillCm:(PY+PANE+TUBE)*100,heightCm:PW*100,nx:4,ny:3}),small=o=>{const nx=o.widthCm>90?2:1;return{...o,widthCm:span(nx)*100,sillCm:row*100,heightCm:span(1)*100,nx,ny:1}};
+  if(n)return[{bay:true,c:L/2,widthCm:L*100}];
+  const l=ops.filter(o=>!(e&&o.sillCm<10)).map(o=>o.kind!=='window'?o:o.widthCm>=200?full(o):small(o));return e?[{bay:true,c:5.1,widthCm:1020},...l]:l};
+ for(const w of P.walls)for(const v of outer(w)?['old','std']:['all']){const G=wallG[v]||upper,[a,b]=[xz(w.a.u,w.a.v),xz(w.b.u,w.b.v)],al=a[0]===b[0],k=al?1:0,L=Math.abs(b[k]-a[k]),s=Math.sign(b[k]-a[k]),ex=outer(w),t=ex?.1:.075,stub=L<1;
+  const all=P.openings.filter(o=>P.walls.find(q=>q.id===o.wallId)===w).map(o=>({...o,c:o.offsetT*L})).sort((p,q)=>p.c-q.c),ops=v==='std'?std(w,all,L):all;
+  const piece=(p,q,y0,y1)=>{if(q-p<.012||y1-y0<.012)return;const m=a[k]+s*p,n=a[k]+s*q,thin=v!=='std'&&ex&&q-p<.32,mt=thin?steel:ex?M.stone:white,r=thin?.05:t;const B=al?[a[0]-r,m,a[0]+r,n]:[m,a[1]-r,n,a[1]+r];
+   bx(G,Math.min(B[0],B[2]),y0,Math.min(B[1],B[3]),Math.max(B[0],B[2]),y1,Math.max(B[1],B[3]),mt);
+   if(ex&&!thin){const inn=al?(a[0]===X0?1:-1):(a[1]===Z0?1:-1);if(al)bx(G,a[0]+inn*r,y0,Math.min(m,n),a[0]+inn*(r+.02),y1,Math.max(m,n),white);else bx(G,Math.min(m,n),y0,a[1]+inn*r,Math.max(m,n),y1,a[1]+inn*(r+.02),white)}};
   let e=ops.length?0:stub?0:-.075;const end=ops.length||stub?L:L+.075;
-  for(const o of ops){const p=o.c-o.widthCm/200,q=o.c+o.widthCm/200,y0=o.sillCm/100,y1=Math.min(TOP,y0+o.heightCm/100);piece(e,p,0,TOP);piece(p,q,0,y0>.06?y0:0);piece(p,q,y1,TOP);e=q;
+  for(const o of ops){const p=o.c-o.widthCm/200,q=o.c+o.widthCm/200;if(o.bay){e=q;continue}const y0=o.sillCm/100,y1=Math.min(TOP,y0+o.heightCm/100);piece(e,p,0,TOP);piece(p,q,0,y0>.06?y0:0);piece(p,q,y1,TOP);e=q;
    const pt=t=>al?[a[0],a[1]+s*t]:[a[0]+s*t,a[1]],A=pt(p),C=pt(q);
    if(al&&a[0]===X0&&o.doorStyle==='sliding')continue;                 // the open side is made below
-   if(o.kind==='window'||ex)glaze(upper,A[0],A[1],C[0],C[1],y0>.06?y0:.05,y1,o.widthCm>200?1.65:1.3);
-   else if(o.doorStyle==='sliding'||o.doorStyle==='standard'){const g=o.doorStyle==='sliding'?.3:0;const D=al?[a[0]-.025,A[1]+s*g,a[0]+.025,C[1]]:[A[0]+s*g,a[1]-.025,C[0],a[1]+.025];bx(upper,Math.min(D[0],D[2]),.03,Math.min(D[1],D[3]),Math.max(D[0],D[2]),y1-.02,Math.max(D[1],D[3]),wood)}}
+   if(o.nx)grid(G,al,al?a[0]:a[1],al?Math.min(A[1],C[1]):Math.min(A[0],C[0]),y0,o.nx,o.ny);
+   else if(o.kind==='window'||ex)glaze(G,A[0],A[1],C[0],C[1],y0>.06?y0:.05,y1,o.widthCm>200?1.65:1.3);
+   else if(o.doorStyle==='sliding'||o.doorStyle==='standard'){const g=o.doorStyle==='sliding'?.3:0;const D=al?[a[0]-.025,A[1]+s*g,a[0]+.025,C[1]]:[A[0]+s*g,a[1]-.025,C[0],a[1]+.025];bx(G,Math.min(D[0],D[2]),.03,Math.min(D[1],D[3]),Math.max(D[0],D[2]),y1-.02,Math.max(D[1],D[3]),wood)}}
   piece(e,end,0,stub?TOP-.6:TOP)}
  // ---- west side: four glass panels, closed, or hidden along the corridor wall
  {const a=Z0+.2,W=(ZK-.2-a)/4,pane=(g,z,x)=>glaze(g,x,z,x,z+W,.05,TOP-.06,3);for(let i=0;i<4;i++){pane(style.now.shut,a+i*W,X0-.02-.07*(i%2));pane(style.now.open,ZK+.25,X0-.2-.07*i)}
@@ -53,10 +66,17 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   // new styles: slim leaves, one per track, so all four can slide to the same end. x0: middle of the first track, dir: side the others go, zp: where they park
   const leaf=(g,z,x,h)=>{const e=z+W+.05,r=.025,m=(z+e)/2,b=(z0,y0,z1,y1)=>bx(g,x-r,y0,z0,x+r,y1,z1,steel);for(const t of[z,m-.025,e-.05])b(t,.05,t+.05,h);b(z,.05,e,.1);b(z,h-.05,e,h);bx(g,x-.006,.1,z+.05,x+.006,h-.05,e-.05,M.glass,{cast:false})};
   const four=(k,x0,dir,zp,h)=>{for(let i=0;i<4;i++){leaf(style[k].shut,a-.025+i*W,x0+dir*TRACK*i,h);leaf(style[k].open,zp,x0+dir*TRACK*i,h)}};
-  // steel: the tracks run past the column and along the corridor wall. concrete: the columns stop the doors, so they stack inside the opening
-  four('bolt',X0-.2-PLATE-.035,-1,ZK+.25,TOP-.06);four('conc',X0+1.5*TRACK,-1,ZK-.2-W-.05,CONC.y0-.06);
-  const zt=ZK+.3+W,xt=X0-.2-PLATE-4*TRACK-.01;bx(style.bolt.track,xt,0,a,X0+.02,.05,zt,steel);bx(style.bolt.track,xt,TOP-.06,a,X0+.02,TOP,zt,steel);
-  bx(style.conc.track,X0-.145,0,a,X0+.145,.05,ZK-.2,steel);bx(style.conc.track,X0-.145,CONC.y0-.06,a,X0+.145,CONC.y0,ZK-.2,steel)}
+  // steel: the tracks run past the column and along the corridor wall. concrete: see the standard panels below
+  four('bolt',X0-.2-PLATE-.035,-1,ZK+.25,TOP-.06);
+  // concrete: five standard panels on the west side, each in its own 4 x 4 cm open channel, all stacked at the living room (north) column when open. The east side has the same five panels, shut
+  const zz=i=>a+TUBE+i*(PW-TR),yt=CONC.y0+LIFT,side=(x0,s,shut,open)=>{for(let i=0;i<5;i++){const x=x0+s*(2-i)*TR;grid(shut,true,x,zz(i),PY,3,4);if(open)grid(open,true,x,zz(0),PY,3,4);
+    bx(style.conc.track,x-.018,0,a,x+.018,PY,ZK-.2,steel);bx(style.conc.track,x-.018,yt-TR,a,x+.018,yt,ZK-.2,steel)}
+   for(const z of[a,ZK-.2-TUBE])bx(style.conc.track,x0-.1,PY,z,x0+.1,yt-TR,z+TUBE,steel)};
+  side(X0,-1,style.conc.shut,style.conc.open);side(X1,1,wallG.std);
+  // north side: three standard panels between four 10 x 10 cm posts
+  {const p=.1,x0=(X0+X1-3*PW-4*p)/2;for(let i=0;i<4;i++){const x=x0+i*(PW+p);bx(wallG.std,x,0,Z0-p/2,x+p,yt,Z0+p/2,steel);if(i<3)grid(wallG.std,false,Z0,x+p,PY,3,4)}
+   bx(wallG.std,X0+.2,0,Z0-.05,X1-.2,PY,Z0+.05,steel);bx(wallG.std,X0+.2,PY+PH,Z0-.05,X1-.2,yt,Z0+.05,steel)}
+  const zt=ZK+.3+W,xt=X0-.2-PLATE-4*TRACK-.01;bx(style.bolt.track,xt,0,a,X0+.02,.05,zt,steel);bx(style.bolt.track,xt,TOP-.06,a,X0+.02,TOP,zt,steel);}
  // ---- columns and the steel ring
  const cols=P.objects.filter(o=>o.kind==='fp-column').map(o=>xz(o.u,o.v));
  // current style: each beam is bolted to one side of the columns and rests on a small steel seat, so two beams never meet at a corner
@@ -80,7 +100,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   J(true,X0,-1,Z0-.2,Z1+.2);J(true,X1,1,Z0-.2,Z1+.2);J(false,Z0,-1,X0-.2,X1+.2);J(false,Z1,1,X0-.2,X1+.2);J(false,ZK,1,X0-.19,X1+.19);batch(style.bolt.beams,nuts,zinc);
   // concrete style: one ring poured with the columns, and one beam across at the inner columns
   const{w,y0:c0,y1:c1}=CONC,cb=(a,b,c,d)=>bx(style.conc.beams,a,c0,b,c,c1,d,col);for(const x of[X0,X1])for(const[p,q]of[[Z0,ZK],[ZK,Z1]])cb(x-w,p+.2,x+w,q-.2);for(const z of[Z0,ZK,Z1])cb(X0+.2,z-w,X1-.2,z+w);
-  for(const[x,z]of cols)bx(style.conc.beams,x-.2,ctop,z-.2,x+.2,c1,z+.2,col)}
+  for(const[x,z]of cols)bx(style.conc.beams,x-.2,ctop-LIFT,z-.2,x+.2,c1,z+.2,col)}
  // ---- roof: four slopes
  const XE=X0-OUT,XF=X1+OUT,ZE=Z0-OUT,ZF=Z1+OUT,H=(XF-XE)/2,XC=(XE+XF)/2,ZR=ZE+H,ZS=ZF-H,yb=d=>YW+(d-OUT)*TAN;      // d = distance in from the edge
  const raf=[],hip=[],ties=[],plate=[],cy=RAFT/2/Math.cos(Math.atan(TAN)),R=(a,b,da,db,w=.1,l=raf)=>l.push(stick([a[0],yb(da)+cy,a[1]],[b[0],yb(db)+cy,b[1]],w,RAFT));
@@ -102,12 +122,12 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  {const s=[],y=d=>yb(d)+D1+.025;for(const[z0,z1]of[[ZE,ZR],[ZF,ZS]])for(const x of[XE,XF])s.push(stick([x,y(0),z0],[XC,y(H),z1],.22,.03));s.push(stick([XC,y(H),ZR-.05],[XC,y(H),ZS+.05],.26,.05));
   for(let z=ZE+.6;z<ZF-.2;z+=.6){const d=Math.min(z-ZE,ZF-z,H);for(const[x,e]of[[XE,1],[XF,-1]])s.push(stick([x,y(0),z],[x+e*d,y(d),z],.025,.035))}
   for(let x=XE+.6;x<XF-.2;x+=.6){const d=Math.min(x-XE,XF-x);for(const[z,e]of[[ZE,1],[ZF,-1]])s.push(stick([x,y(0),z],[x,y(d),z+e*d],.025,.035))}batch(roof,s,sheet)}
- for(const[x,z,gx,gz]of[[X0-.27,Z0-.05,XE-.1,ZE-.1],[X1+.27,Z0-.05,XF+.1,ZE-.1],[X0-.27,Z1+.05,XE-.1,ZF+.1],[X1+.27,Z1+.05,XF+.1,ZF+.1]]){add(roof,stick([gx,yE+.03,gz],[x,TOP-.35,z],.07,.07),steel);add(roof,new THREE.CylinderGeometry(.045,.045,TOP-.3,10).translate(x,(TOP-.3)/2,z),steel)}
+ for(const[x,z,gx,gz]of[[X0-.27,Z0-.05,XE-.1,ZE-.1],[X1+.27,Z0-.05,XF+.1,ZE-.1],[X0-.27,Z1+.05,XE-.1,ZF+.1],[X1+.27,Z1+.05,XF+.1,ZF+.1]]){add(roof,stick([gx,yE+.03,gz],[x,TOP-.35,z],.07,.07),steel);add(roof,new THREE.CylinderGeometry(.045,.045,TOP-.3+LIFT,10).translate(x,(TOP-.3-LIFT)/2,z),steel)}
  // above the wall line: glass around the living room, boards around the rest
  {const yt=YW+D0-.02;glaze(roof,X0,Z0+.2,X0,ZK-.2,TOP,yt,2.6);glaze(roof,X1,Z0+.2,X1,ZK-.2,TOP,yt,2.6);glaze(roof,X0+.2,Z0,X1-.2,Z0,TOP,yt,2.6);
  for(const[a,b,c,d]of[[X0-.03,ZK,X0+.03,Z1],[X1-.03,ZK,X1+.03,Z1],[X0,Z1-.03,X1,Z1+.03]])bx(roof,a,TOP,b,c,yt,d,wood)}
  // flat ceiling over bedroom, bathrooms, lift and corridor
- bx(roof,X0+.1,TOP,-21.2+S,X1-.1,TOP+.04,Z1-.1,white);
+ bx(ceil,X0+.1,TOP,-21.2+S,X1-.1,TOP+.04,Z1-.1,white);
  // ---- stairs: 15 steps down, turn under the pantry, 8 back
  {const ST=[],y0=-4,r=4/23,zt=[-21.15+S,-20.05+S],zb=[-19.95+S,-18.85+S];for(let i=0;i<14;i++)ST.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[0]+.145+i*.289,-r*(i+1)-.03,(zt[0]+zt[1])/2));for(let i=0;i<8;i++)ST.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[2]-.145-i*.289,-r*(16+i)-.03,(zb[0]+zb[1])/2));
   batch(upper,ST,wood);bx(upper,hole[2],-r*15-.12,hole[1],3.5,-r*15,hole[3],M.conc);
@@ -153,11 +173,11 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   case'Shower':{const[x,z]=xz(o.u,o.v);bx(upper,x-d,.045,z-w,x+d,.055,z+w,slab);bx(upper,x-d,.05,z-.1,x-d+.02,2.1,z+w,M.glass,{cast:false});break}
   case'Bed':put(o,[[B(-.95,.1,-1.05,.95,.5,1.05),cloth],[B(-1,0,-1.12,1,1.05,-1.05),wood],[B(-.8,.5,-.95,-.1,.62,-.55),white],[B(.1,.5,-.95,.8,.62,-.55),white]]);break;
   case'Wardrobe':put(o,[[B(-w,0,-d,w,2.4,d),wood]]);break;
-  case'fp-stove':{put(o,[[B(-.4,.0,-.27,.4,1.15,.27),black],[B(-.3,.4,.262,.3,.95,.275),M.fire]]);const[x,z]=xz(o.u,o.v);add(upper,new THREE.CylinderGeometry(.09,.09,2.2,16).translate(x,2.25,z),black);add(roof,new THREE.CylinderGeometry(.13,.13,2.4,16).translate(x,4.45,z),steel);add(roof,new THREE.CylinderGeometry(.22,.22,.06,16).translate(x,5.72,z),steel);bx(upper,x-.6,.045,z-.65,x+.4,.06,z+.65,M.stone);break}
+  case'fp-stove':{put(o,[[B(-.4,.0,-.27,.4,1.15,.27),black],[B(-.3,.4,.262,.3,.95,.275),M.fire]]);const[x,z]=xz(o.u,o.v);add(upper,new THREE.CylinderGeometry(.09,.09,2.2,16).translate(x,2.25,z),black);add(roof,new THREE.CylinderGeometry(.13,.13,2.6,16).translate(x,4.35,z),steel);add(roof,new THREE.CylinderGeometry(.22,.22,.06,16).translate(x,5.72,z),steel);bx(upper,x-.6,.045,z-.65,x+.4,.06,z+.65,M.stone);break}
   case'FirePit':{const[x,z]=xz(o.u,o.v);add(upper,new THREE.CylinderGeometry(.62,.5,.42,28).translate(x,.21,z),M.steel);add(upper,new THREE.ConeGeometry(.3,.6,9).translate(x,.6,z),M.fire,{cast:false});break}
   case'fp-bench':put(o,[[B(-w,.36,-d,w,.44,d),wood],[B(-w,0,-d+.06,w,.36,d-.06),M.conc]]);break}}
  // lamp under the point where the north beams meet
  add(roof,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(roof,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
  let beam='now',closed=false;
- const show=()=>{for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
+ const show=()=>{const up=beam==='conc';roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT:0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
  return{roof,feet:FEET,doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}
