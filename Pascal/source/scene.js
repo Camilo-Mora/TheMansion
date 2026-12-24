@@ -1,3 +1,4 @@
+import {buildBBQ} from './bbq.js';
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -81,17 +82,8 @@ export function build(){
  const lounger=(grp,x,z,a,y)=>{const g=worldUV(mergeGeometries([new THREE.BoxGeometry(.75,.16,1.35).translate(0,.3,.3),new THREE.BoxGeometry(.75,.14,.8).rotateX(.6).translate(0,.5,-.65)].map(q=>q.toNonIndexed()))).rotateY(a).translate(x,y,z);add(grp,g,M.cloth);const f=worldUV(new THREE.BoxGeometry(.8,.1,1.95).translate(0,.17,0)).rotateY(a).translate(x,y,z);add(grp,f,M.wood)};
  const HS=buildHouse({upper,add,bx,glaze,M,hAt});
  const well=new Set();for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(T.xs[i+1]>HS.hole[0]&&T.xs[i]<HS.hole[2]&&T.zs[j+1]>HS.hole[1]&&T.zs[j]<HS.hole[3])well.add(j*(nx-1)+i);
- // ---------- BBQ
- {const a=u(447,843),b=u(600,998),s=u(467,945),e=u(576,992);
- bx(upper,s[0],0,s[1],e[0],2.7,e[1],M.stone);
- for(const X of[a[0]+.3,b[0]-.3])for(const Z of[a[1]+.3,b[1]-.3])bx(upper,X-.09,0,Z-.09,X+.09,2.75,Z+.09,M.rust);
- for(const Z of[a[1]+.3,(a[1]+b[1])/2+.6,b[1]-.3])bx(upper,a[0]-.3,2.72,Z-.08,b[0]+.3,2.92,Z+.08,M.rust);
- for(let i=0;i<13;i++){const X=a[0]+(b[0]-a[0])*i/12;bx(upper,X-.05,2.92,a[1]-.4,X+.05,3.08,b[1]+.4,M.rust)}
- bx(upper,a[0]-.35,3.08,s[1]-1.2,b[0]+.35,3.24,b[1]+.4,M.roof);
- box2(upper,467,888,576,905,0,1.05,M.stone);box2(upper,465,886,578,907,1.05,1.12,M.conc);box2(upper,467,905,482,940,0,1.05,M.stone);
- bx(upper,s[0]+1.6,2.7,s[1]+.2,s[0]+2.6,4.3,s[1]+1.1,M.stone);
- for(let i=0;i<5;i++)add(upper,new THREE.CylinderGeometry(.17,.17,.72,14).translate(s[0]+.8+i*.85,.36,u(0,876)[1]),M.wood);
- [[495,772,516,792],[540,832,561,852]].forEach(s=>box2(upper,...s,.1,.5,M.cloth));const cg=worldUV(new THREE.BoxGeometry(2.3,.45,.85)).rotateY(-.85),cp=u(549,795);cg.translate(cp[0],.3,cp[1]);add(upper,cg,M.cloth)}
+ // ---------- BBQ area, from its own floor plan
+ const BQ=buildBBQ({upper,add,bx,M});
  // ---------- lower level
  slab(lower,G.corridor,LOW,.12,M.path);
  const tl=new THREE.TextureLoader(),lights=[];
@@ -111,7 +103,7 @@ export function build(){
    for(let i=0,n=0;i<500&&n<34;i++){const X=cx+(rnd()-.5)*12,Z=cz+(rnd()-.5)*12;const zone=f==='n'?X>x1-3.4:Z>z1-3.2;if(!zone||!inP([X,Z],pa))continue;n++;const s=.22+rnd()*.3;add(lower,new THREE.IcosahedronGeometry(s,1).scale(1,1.2,1).translate(X,LOW+s*.8,Z),M.plant)}}
   else{bx(lower,cx-.6,LOW+.1,-6,cx+.1,LOW+.5,-3.2,M.cloth);bx(lower,cx+.5,LOW+.1,-5.2,cx+1.2,LOW+.38,-3.9,M.wood)}
  }
- const li=new THREE.PointLight(0xffb066,0,16,1.5);li.position.set(.2,2.5,-19);upper.add(li);const l2=new THREE.PointLight(0xffb066,0,12,1.5);l2.position.set(1,2.4,-11);const l3=new THREE.PointLight(0xffb066,0,12,1.5);l3.position.set(7.6,2.4,8.5);upper.add(l2,l3);lights.push(li,l2,l3);
+ const li=new THREE.PointLight(0xffb066,0,16,1.5);li.position.set(.2,2.5,-19);upper.add(li);const l2=new THREE.PointLight(0xffb066,0,12,1.5);l2.position.set(1,2.4,-11);const l3=new THREE.PointLight(0xffb066,0,12,1.5);l3.position.set(6.55,2.35,6.7);upper.add(l2,l3);lights.push(li,l2,l3);
  // ---------- trees and shrubs
  const blob=(n,s)=>{const gs=[];for(let i=0;i<n;i++){let g=new THREE.IcosahedronGeometry(s*(.55+rnd()*.4),n>3?2:1);g.deleteAttribute('normal');g.deleteAttribute('uv');g=mergeVertices(g);const p=g.attributes.position;for(let k=0;k<p.count;k++){const v=V(p.getX(k),p.getY(k),p.getZ(k)),f=1+.16*Math.sin(v.x*7+i)*Math.sin(v.y*6+i*2)*Math.sin(v.z*7)+.08*Math.sin(v.x*17)*Math.sin(v.z*19+v.y*13);p.setXYZ(k,v.x*f,v.y*f*.8,v.z*f)}g.translate((rnd()-.5)*s*1.5,(rnd()-.3)*s*.7,(rnd()-.5)*s*1.5);gs.push(g)}const g=mergeGeometries(gs);g.computeVertexNormals();return g};
  const all=[G.terrace,...Object.values(G.patios),...Object.values(G.rooms).map(r=>[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]])].map(p=>grow(p,1));
@@ -142,7 +134,7 @@ export function build(){
    if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
    if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
    now=[f,c,o&&o.drop];settle(f,paved);paint()},
-  roofOff(on){HS.roof.visible=!on},doors:HS.doors,cut(on){cutOn=on;upper.visible=!on;paint()}};
+  roofOff(on){HS.roof.visible=BQ.roof.visible=!on},doors:HS.doors,cut(on){cutOn=on;upper.visible=!on;paint()}};
  let cutOn=false,cur='none',now=[full,colF,null];const grp={};
  const paint=()=>{const[f,c,d]=now,P=tg.attributes.position.array,Q=tg.attributes.color.array;P.set(f);Q.set(c);if(cutOn)for(let k=0;k<nx*nz;k++)if(P[k*3+1]>LOW-.15){P[k*3+1]=LOW-.15;Q.set([.30,.20,.12],k*3)}
   tg.setIndex(mkIdx(cutOn?d:[...(d||[]),...well]));tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()};

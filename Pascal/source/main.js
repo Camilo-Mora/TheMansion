@@ -9,6 +9,7 @@ export const VIEWS={
  road:{p:[38,15,-124],t:[11,-14,-56],n:'The road'},
  inside:{p:[-15,19,-9],t:[.3,0,-19.4],n:'The house'},
  living:{p:[-14,2.6,-29],t:[1,1.2,-21.8],n:'Living room'},
+ bbq:{p:[-1.5,2.1,-5],t:[6.6,1.5,7.2],n:'BBQ area'},
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.setPixelRatio(Math.min(devicePixelRatio,2));

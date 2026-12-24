@@ -4,16 +4,16 @@
  "id": "bbq-area-1",
  "name": "BBQ area",
  "floor": "bbq",
- "savedAt": "2026-12-24T05:10:00.000Z",
+ "savedAt": "2026-12-24T06:40:00.000Z",
  "walls": [
   {
    "id": "bbq-w-back",
    "a": {
-    "u": 3.6,
+    "u": 2.875,
     "v": -8.3
    },
    "b": {
-    "u": 9.5,
+    "u": 10.225,
     "v": -8.3
    },
    "thicknessCm": 15,
@@ -22,11 +22,11 @@
   {
    "id": "bbq-w-west",
    "a": {
-    "u": 3.6,
+    "u": 2.875,
     "v": -8.3
    },
    "b": {
-    "u": 3.6,
+    "u": 2.875,
     "v": -10.4
    },
    "thicknessCm": 15,
@@ -35,11 +35,11 @@
   {
    "id": "bbq-w-east",
    "a": {
-    "u": 9.5,
+    "u": 10.225,
     "v": -8.3
    },
    "b": {
-    "u": 9.5,
+    "u": 10.225,
     "v": -10.4
    },
    "thicknessCm": 15,
@@ -48,11 +48,11 @@
   {
    "id": "bbq-w-s1",
    "a": {
-    "u": 3.6,
+    "u": 2.875,
     "v": -10.4
    },
    "b": {
-    "u": 6.0,
+    "u": 5.7,
     "v": -10.4
    },
    "thicknessCm": 15,
@@ -61,11 +61,11 @@
   {
    "id": "bbq-w-s2",
    "a": {
-    "u": 6.0,
+    "u": 5.7,
     "v": -10.4
    },
    "b": {
-    "u": 7.65,
+    "u": 7.75,
     "v": -10.4
    },
    "thicknessCm": 15,
@@ -74,11 +74,11 @@
   {
    "id": "bbq-w-s3",
    "a": {
-    "u": 7.65,
+    "u": 7.75,
     "v": -10.4
    },
    "b": {
-    "u": 9.5,
+    "u": 10.225,
     "v": -10.4
    },
    "thicknessCm": 15,
@@ -87,11 +87,11 @@
   {
    "id": "bbq-w-p1",
    "a": {
-    "u": 6.0,
+    "u": 5.7,
     "v": -8.3
    },
    "b": {
-    "u": 6.0,
+    "u": 5.7,
     "v": -10.4
    },
    "thicknessCm": 15,
@@ -100,11 +100,11 @@
   {
    "id": "bbq-w-p2",
    "a": {
-    "u": 7.65,
+    "u": 7.75,
     "v": -8.3
    },
    "b": {
-    "u": 7.65,
+    "u": 7.75,
     "v": -10.4
    },
    "thicknessCm": 15,
@@ -116,7 +116,7 @@
    "id": "bbq-d-bath",
    "kind": "door",
    "wallId": "bbq-w-s1",
-   "offsetT": 0.6458,
+   "offsetT": 0.646,
    "widthCm": 100,
    "heightCm": 210,
    "sillCm": 0,
@@ -126,7 +126,7 @@
    "id": "bbq-d-shower",
    "kind": "door",
    "wallId": "bbq-w-s2",
-   "offsetT": 0.6364,
+   "offsetT": 0.6829,
    "widthCm": 80,
    "heightCm": 210,
    "sillCm": 0,
@@ -147,14 +147,14 @@
   {
    "id": "bbq-o-1",
    "kind": "Toilet",
-   "u": 4.17,
+   "u": 3.45,
    "v": -8.75,
    "rotationDeg": 0
   },
   {
    "id": "bbq-o-2",
    "kind": "Vanity",
-   "u": 5.35,
+   "u": 5.0,
    "v": -8.63,
    "rotationDeg": 0,
    "widthCm": 80,
@@ -163,16 +163,16 @@
   {
    "id": "bbq-o-3",
    "kind": "Shower",
-   "u": 6.825,
+   "u": 6.725,
    "v": -8.83,
    "rotationDeg": 0,
-   "widthCm": 150,
+   "widthCm": 190,
    "depthCm": 90
   },
   {
    "id": "bbq-o-4",
    "kind": "fp-bench",
-   "u": 6.3,
+   "u": 5.98,
    "v": -9.8,
    "rotationDeg": 90,
    "widthCm": 90,
@@ -181,8 +181,8 @@
   {
    "id": "bbq-o-5",
    "kind": "fp-counter",
-   "u": 7.93,
-   "v": -9.0,
+   "u": 8.03,
+   "v": -9,
    "rotationDeg": 90,
    "widthCm": 115,
    "depthCm": 40
@@ -190,15 +190,15 @@
   {
    "id": "bbq-o-6",
    "kind": "Freezer",
-   "u": 8.2,
+   "u": 8.3,
    "v": -9.94,
    "rotationDeg": 180
   },
   {
    "id": "bbq-o-7",
    "kind": "Shower",
-   "u": 3.02,
-   "v": -9.6,
+   "u": 2.275,
+   "v": -9.94,
    "rotationDeg": 0,
    "widthCm": 100,
    "depthCm": 100
@@ -206,17 +206,17 @@
   {
    "id": "bbq-o-8",
    "kind": "fp-counter",
-   "u": 3.869,
+   "u": 3.625,
    "v": -7.875,
    "rotationDeg": 180,
-   "widthCm": 68.7,
+   "widthCm": 85.0,
    "depthCm": 70,
    "heightCm": 90
   },
   {
    "id": "bbq-o-9",
    "kind": "SinkCounter",
-   "u": 4.712,
+   "u": 4.55,
    "v": -7.875,
    "rotationDeg": 180,
    "widthCm": 100,
@@ -225,10 +225,10 @@
   {
    "id": "bbq-o-10",
    "kind": "fp-counter",
-   "u": 5.556,
+   "u": 5.475,
    "v": -7.875,
    "rotationDeg": 180,
-   "widthCm": 68.8,
+   "widthCm": 85.0,
    "depthCm": 70,
    "heightCm": 90
   },
@@ -244,27 +244,27 @@
   {
    "id": "bbq-o-12",
    "kind": "fp-counter",
-   "u": 7.569,
+   "u": 7.65,
    "v": -7.875,
    "rotationDeg": 180,
-   "widthCm": 73.7,
+   "widthCm": 90.0,
    "depthCm": 70,
    "heightCm": 90
   },
   {
    "id": "bbq-o-13",
    "kind": "Stove",
-   "u": 8.387,
+   "u": 8.55,
    "v": -7.875,
    "rotationDeg": 180
   },
   {
    "id": "bbq-o-14",
    "kind": "fp-counter",
-   "u": 9.206,
+   "u": 9.45,
    "v": -7.875,
    "rotationDeg": 180,
-   "widthCm": 73.8,
+   "widthCm": 90.0,
    "depthCm": 70,
    "heightCm": 90
   },
@@ -274,7 +274,7 @@
    "u": 6.55,
    "v": -5.825,
    "rotationDeg": 180,
-   "widthCm": 500.0,
+   "widthCm": 500,
    "depthCm": 90,
    "heightCm": 105
   },
@@ -335,137 +335,24 @@
    "rotationDeg": 0
   },
   {
-   "id": "bbq-o-24",
-   "kind": "fp-table",
-   "u": 1.9,
-   "v": -6.9,
-   "rotationDeg": 90,
-   "widthCm": 320,
-   "depthCm": 100
-  },
-  {
-   "id": "bbq-o-25",
-   "kind": "fp-stool",
-   "u": 1.15,
-   "v": -8.14,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-26",
-   "kind": "fp-stool",
-   "u": 1.15,
-   "v": -7.52,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-27",
-   "kind": "fp-stool",
-   "u": 1.15,
-   "v": -6.9,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-28",
-   "kind": "fp-stool",
-   "u": 1.15,
-   "v": -6.28,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-29",
-   "kind": "fp-stool",
-   "u": 1.15,
-   "v": -5.66,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-30",
-   "kind": "fp-stool",
-   "u": 2.65,
-   "v": -8.14,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-31",
-   "kind": "fp-stool",
-   "u": 2.65,
-   "v": -7.52,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-32",
-   "kind": "fp-stool",
-   "u": 2.65,
-   "v": -6.9,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-33",
-   "kind": "fp-stool",
-   "u": 2.65,
-   "v": -6.28,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-34",
-   "kind": "fp-stool",
-   "u": 2.65,
-   "v": -5.66,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-35",
-   "kind": "fp-stool",
-   "u": 1.9,
-   "v": -8.75,
-   "rotationDeg": 0,
-   "heightCm": 46
-  },
-  {
-   "id": "bbq-o-36",
-   "kind": "fp-column",
-   "u": 0.6,
-   "v": -4.5,
-   "rotationDeg": 0,
-   "widthCm": 40,
-   "depthCm": 40
-  },
-  {
    "id": "bbq-o-37",
    "kind": "fp-column",
-   "u": 3.6,
-   "v": -4.5,
+   "u": 3.0,
+   "v": -4.55,
    "rotationDeg": 0,
    "widthCm": 40,
-   "depthCm": 40
+   "depthCm": 90,
+   "heightCm": 270
   },
   {
    "id": "bbq-o-38",
    "kind": "fp-column",
-   "u": 9.5,
-   "v": -4.5,
+   "u": 10.1,
+   "v": -4.55,
    "rotationDeg": 0,
    "widthCm": 40,
-   "depthCm": 40
-  },
-  {
-   "id": "bbq-o-39",
-   "kind": "fp-column",
-   "u": 0.6,
-   "v": -10.3,
-   "rotationDeg": 0,
-   "widthCm": 40,
-   "depthCm": 40
+   "depthCm": 90,
+   "heightCm": 270
   },
   {
    "id": "bbq-o-40",
@@ -493,7 +380,7 @@
   {
    "id": "bbq-o-43",
    "kind": "CoffeeTable",
-   "u": 7.0,
+   "u": 7,
    "v": -2.55,
    "rotationDeg": 305,
    "widthCm": 130,
@@ -531,7 +418,7 @@
    "kind": "fp-planter",
    "u": 11.522,
    "v": -5.066,
-   "rotationDeg": 105.0,
+   "rotationDeg": 105,
    "widthCm": 180,
    "depthCm": 50
   },
@@ -565,7 +452,7 @@
   {
    "id": "bbq-o-51",
    "kind": "RoomLabel",
-   "u": 4.75,
+   "u": 4.3,
    "v": -9.65,
    "rotationDeg": 0,
    "text": "Bathroom"
@@ -573,7 +460,7 @@
   {
    "id": "bbq-o-52",
    "kind": "RoomLabel",
-   "u": 6.83,
+   "u": 6.73,
    "v": -9.35,
    "rotationDeg": 0,
    "text": "Shower"
@@ -581,8 +468,8 @@
   {
    "id": "bbq-o-53",
    "kind": "RoomLabel",
-   "u": 8.95,
-   "v": -9.0,
+   "u": 9.2,
+   "v": -9.65,
    "rotationDeg": 0,
    "text": "Storage"
   },
@@ -603,14 +490,6 @@
    "text": "Bar"
   },
   {
-   "id": "bbq-o-56",
-   "kind": "RoomLabel",
-   "u": 1.9,
-   "v": -6.9,
-   "rotationDeg": 0,
-   "text": "Long table"
-  },
-  {
    "id": "bbq-o-57",
    "kind": "RoomLabel",
    "u": 4.75,
@@ -621,26 +500,49 @@
   {
    "id": "bbq-o-58",
    "kind": "RoomLabel",
-   "u": 3.0,
+   "u": 3,
    "v": 2.5,
    "rotationDeg": 0,
    "text": "Pool"
   },
   {
-   "id": "bbq-o-59",
-   "kind": "RoomLabel",
-   "u": 9.3,
-   "v": -10.95,
-   "rotationDeg": 0,
-   "text": "Edge of the roof"
-  },
-  {
    "id": "bbq-o-60",
    "kind": "RoomLabel",
-   "u": 1.75,
-   "v": -9.25,
+   "u": 1.0,
+   "v": -9.35,
    "rotationDeg": 0,
    "text": "Outdoor shower"
+  },
+  {
+   "id": "bbq-roof",
+   "kind": "RoofSlab",
+   "u": 6.55,
+   "v": -7.7,
+   "rotationDeg": 0,
+   "widthCm": 750,
+   "depthCm": 720,
+   "heightCm": 55,
+   "baseElevationCm": 270
+  },
+  {
+   "id": "bbq-wing-3.0",
+   "kind": "fp-column",
+   "u": 3.0,
+   "v": -7.875,
+   "rotationDeg": 0,
+   "widthCm": 40,
+   "depthCm": 70,
+   "heightCm": 270
+  },
+  {
+   "id": "bbq-wing-10.1",
+   "kind": "fp-column",
+   "u": 10.1,
+   "v": -7.875,
+   "rotationDeg": 0,
+   "widthCm": 40,
+   "depthCm": 70,
+   "heightCm": 270
   }
  ],
  "context": [
@@ -1189,28 +1091,6 @@
     {
      "u": 3.275,
      "v": 6.916
-    }
-   ]
-  },
-  {
-   "name": "Roof above",
-   "color": "#b8b2a8",
-   "points": [
-    {
-     "u": -0.5,
-     "v": -4.1
-    },
-    {
-     "u": 10.6,
-     "v": -4.1
-    },
-    {
-     "u": 10.6,
-     "v": -11.3
-    },
-    {
-     "u": -0.5,
-     "v": -11.3
     }
    ]
   }
