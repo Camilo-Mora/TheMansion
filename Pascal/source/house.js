@@ -94,13 +94,34 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  // ---- furniture
  const put=(o,parts,rot)=>{const[x,z]=xz(o.u,o.v),a=(rot??o.rotationDeg)*Math.PI/180;for(const[g,m]of parts)add(upper,(g.index?g.toNonIndexed():g).rotateY(a).translate(x,.045,z),m)},B=(x0,y0,z0,x1,y1,z1)=>new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0).translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),C=(r,h,y,x=0,z=0)=>new THREE.CylinderGeometry(r,r,h,18).translate(x,y+h/2,z);
  const isl=P.objects.find(o=>o.kind==='Island'),marble=new THREE.MeshStandardMaterial({color:0xe6e2d8,roughness:.35}),cloth=M.cloth,black=new THREE.MeshStandardMaterial({color:0x26282b,roughness:.4,metalness:.4});
+ const oc=document.createElement('canvas');oc.width=oc.height=512;{const g=oc.getContext('2d');let r=11;const R=()=>(r=r*16807%2147483647)/2147483647;g.fillStyle='#b8966c';g.fillRect(0,0,512,512);
+  for(let i=0;i<900;i++){const y=R()*512,l=R()>.5;g.fillStyle=l?`rgba(222,190,146,${.25*R()})`:`rgba(92,62,34,${.28*R()})`;g.fillRect(R()*512-256,y,200+R()*500,.6+R()*2.2)}}   // pale oak, long grain
+ const ot=new THREE.CanvasTexture(oc);ot.wrapS=ot.wrapT=THREE.RepeatWrapping;ot.repeat.set(.6,1.6);ot.colorSpace=THREE.SRGBColorSpace;ot.anisotropy=8;
+ const stone2=new THREE.MeshStandardMaterial({map:ft,color:0xc6c0b5,roughness:.6,envMapIntensity:.6}),oak=new THREE.MeshStandardMaterial({map:ot,roughness:.75}),glow=new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffb35c,emissiveIntensity:1.6});
+ // ---- kitchen wall: a concrete recess, thick concrete counter, wood drawers, concrete hood box, three wood shelves
+ const kitchen=()=>{const a=-1.755,b=2.255,zb=-17.245,zf=-17.93,f=.045,hx=-.62,st=P.objects.find(o=>o.kind==='Stove').u,si=P.objects.find(o=>o.kind==='SinkCounter').u,b3=(x0,y0,z0,x1,y1,z1,m,o)=>bx(upper,x0,y0+f,z0,x1,y1+f,z1,m,o);
+  b3(a,0,zb,b,TOP-f,-17.225,stone2);b3(-1.93,0,-18.02,a,TOP-f,-17.225,stone2);b3(b,0,-18.02,2.43,TOP-f,-17.225,stone2);   // back and side faces
+  b3(a,.8,zf,b,.9,zb,stone2);b3(a,0,zf+.09,b,.1,zb,black);b3(a,.1,zf+.03,b,.8,zb,black);                                  // counter, toe space, cabinet body
+  const c=[st+.45,(st+.45+b)/2-.42,(st+.45+b)/2+.42,b];
+  for(let i=0;i<3;i++)for(const[y0,y1]of[[.11,.44],[.45,.785]])b3(c[i]+.004,y0,zf+.01,c[i+1]-.004,y1,zf+.03,oak);
+  b3(st-.42,.16,zf+.01,st+.42,.74,zf+.03,black);b3(st-.36,.66,zf-.025,st+.36,.68,zf-.005,steel);                          // oven
+  b3(st-.4,.9,zf+.1,st+.4,.91,zf+.58,black);for(const x of[-.24,.24])for(const z of[.22,.46])add(upper,C(.085,.025,.91+f,st+x,zf+z),steel);
+  b3(a,1.65,zb-.5,hx,TOP-f,zb,stone2);b3(st-.35,1.635,zb-.42,st+.35,1.65,zb-.08,black);                                  // hood hidden in a concrete box
+  for(const y of[1.45,1.83,2.21])b3(hx+(y<1.6?.02:0),y,zb-.3,b,y+.06,zb,oak);
+  b3(hx+.1,1.44,zb-.05,b-.05,1.45,zb-.02,glow,{cast:false});                                                             // light line under the lowest shelf
+  b3(si-.27,.9,zf+.14,si+.27,.903,zf+.54,black);b3(si-.012,1.12,zb-.26,si+.012,1.144,zb,steel);b3(si-.012,1.06,zb-.26,si+.012,1.144,zb-.236,steel);   // sink and wall tap
+  const pot=(x,y,r,h,m,r2=r)=>add(upper,new THREE.CylinderGeometry(r,r2,h,20).translate(x,y+f+h/2,zb-.15),m);
+  pot(-.35,1.51,.1,.06,black,.05);pot(-.05,1.51,.12,.07,black,.06);pot(.4,1.51,.09,.09,black);pot(.68,1.51,.09,.05,stone2,.05);pot(1.35,1.51,.13,.06,black,.07);
+  pot(-.2,1.89,.11,.07,stone2,.06);pot(.2,1.89,.09,.22,black,.07);pot(.6,1.89,.12,.06,black,.06);pot(1.55,1.89,.1,.12,oak,.07);pot(.1,2.27,.13,.08,black,.07);pot(1.2,2.27,.08,.2,stone2,.06);
+  add(upper,new THREE.CylinderGeometry(.12,.12,.13,20).translate(st+.24,.935+f+.065,zf+.46),black)};
  for(const o of P.objects){const w=(o.widthCm||0)/200,d=(o.depthCm||0)/200;switch(o.kind){
   case'Sofa':put(o,[[B(-w,.12,-d,w,.42,d),cloth],[B(-w,.42,-d,w,.78,-d+.22),cloth],[B(-w,.42,-d,-w+.2,.6,d),cloth],[B(w-.2,.42,-d,w,.6,d),cloth],[B(-w+.05,0,-d+.05,w-.05,.12,d-.05),wood]]);break;
   case'CoffeeTable':put(o,[[B(-w,.28,-d,w,.36,d),wood],[B(-w+.2,0,-d+.2,w-.2,.28,d-.2),black]]);break;
-  case'Island':put(o,[[B(-w,.69,-d,w,.76,d),wood],[B(-w+.55,0,-.35,-w+.85,.69,.35),black],[B(w-.85,0,-.35,w-.55,.69,.35),black]]);break;
-  case'fp-stool':{const dx=o.u-isl.u,dz=-(o.v-isl.v),side=Math.abs(dx)>1.8,a=side?(dx>0?-90:90):(dz<0?0:180);put(o,[[B(-.21,.42,-.2,.21,.46,.22),wood],[B(-.21,.62,-.22,.21,.8,-.18),wood],...[[-.18,-.19],[.18,-.19],[-.18,.19],[.18,.19]].map(([x,z])=>[B(x-.015,0,z-.015,x+.015,z<0?.7:.42,z+.015),black])],a);break}
-  case'fp-counter':{const L=d;put({...o,rotationDeg:0},[[B(-L,.0,-w,L,.86,w),wood],[B(-L,.86,-w,L,.9,w),marble]]);break}
-  case'Stove':put(o,[[B(-.45,0,-.325,.45,.86,.325),black],[B(-.45,.86,-.325,.45,.905,.325),black],[B(-.45,1.65,-.33,.45,1.75,.15),black],[B(-.16,1.75,-.33,.16,2.75,-.05),black]]);break;
+  // concrete island at dining height: 8 cm edge, knees and a wheelchair fit under it on all four sides
+  case'Island':put(o,[[B(-w,.69,-d,w,.77,d),stone2],[B(-w+.45,0,-d+.45,w-.45,.69,d-.45),stone2]]);break;
+  case'fp-stool':{const dx=o.u-isl.u,dz=-(o.v-isl.v),side=Math.abs(dx)>1.8,a=side?(dx>0?-90:90):(dz<0?0:180);put(o,[[B(-.2,.38,-.17,.2,.43,.17),oak],[B(-.2,0,-.17,-.13,.38,.17),oak],[B(.13,0,-.17,.2,.38,.17),oak],[new THREE.CylinderGeometry(.165,.165,.04,24).translate(0,.45,0),cloth]],a);break}
+  case'fp-counter':kitchen();break;
+  case'Stove':case'SinkCounter':break;                               // part of the kitchen wall
   case'SinkCounter':put(o,[[B(-w,0,-d,w,.86,d),wood],[B(-w,.86,-d,w,.9,d),marble],[B(-.25,.885,-.18,.25,.907,.2),black],[C(.015,.28,.9,0,-.26),black]]);break;
   case'Freezer':put(o,[[B(-.45,0,-.37,.45,1.95,.37),wood],[B(-.02,.6,.37,.02,1.4,.4),black]]);break;
   case'Toilet':put(o,[[B(-.19,.0,-.35,.19,.42,.25),white],[C(.19,.42,0,0,.17),white],[B(-.2,.42,-.35,.2,.8,-.2),white]]);break;
