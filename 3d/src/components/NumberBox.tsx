@@ -73,6 +73,7 @@ export const NumberBox: React.FC<NumberBoxProps> = ({
           }
         }}
         onBlur={finish}
+        onDragStart={(e) => e.preventDefault()}
       />
       {note && <span className="ps-num-note" role="status">{note}</span>}
     </span>

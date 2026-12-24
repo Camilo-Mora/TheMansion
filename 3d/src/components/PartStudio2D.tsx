@@ -1194,18 +1194,17 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       className="ps-canvas-wrap"
       onDragOver={(e) => {
         if (
-          e.dataTransfer.types.includes('application/x-part-object') ||
-          e.dataTransfer.types.includes('text/plain')
+          e.dataTransfer.types.includes('application/x-part-object')
         ) {
           e.preventDefault();
           e.dataTransfer.dropEffect = 'copy';
         }
       }}
       onDrop={(e) => {
-        const kind = (e.dataTransfer.getData('application/x-part-object') ||
-          e.dataTransfer.getData('text/plain')) as PartObjectKind;
-        if (!kind) return;
         e.preventDefault();
+        // Only items from the object list; dragged text (a number from a box) is not an object
+        const kind = e.dataTransfer.getData('application/x-part-object') as PartObjectKind;
+        if (!kind) return;
         const raw = screenToRawPlane(e.clientX, e.clientY);
         const newId = onAddObject({
           kind,
