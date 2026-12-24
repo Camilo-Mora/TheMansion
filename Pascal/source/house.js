@@ -10,7 +10,7 @@ const YW=TOP+BEAM+SHOE+SIDE*TAN;                                     // undersid
 export const FEET=[X0-OUT,Z0-OUT,X1+OUT,Z1+OUT];
 export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const steel=new THREE.MeshStandardMaterial({color:0x2f3336,roughness:.45,metalness:.55}),sheet=new THREE.MeshStandardMaterial({color:0x4b4f50,roughness:.55,metalness:.35}),
-  col=new THREE.MeshStandardMaterial({map:M.deck.map,color:0xd8d4ca,roughness:.85}),white=M.white,wood=M.wood,tile=new THREE.MeshStandardMaterial({color:0xb9c3c4,roughness:.6});
+  col=new THREE.MeshStandardMaterial({map:M.deck.map,color:0xd8d4ca,roughness:.85}),white=M.white,wood=M.wood;
  const pine=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xffffff,roughness:.8,emissive:0xc99a5e,emissiveIntensity:.32}),beamW=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xb98a66,roughness:.7});
  const roof=new THREE.Group(),shut=new THREE.Group(),open=new THREE.Group();upper.add(roof,shut,open);
  const xz=(u,v)=>[u,-v];
@@ -20,7 +20,14 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const batch=(grp,l,m,o)=>l.length&&add(grp,mergeGeometries(l.map(g=>g.index?g.toNonIndexed():g)),m,o);
  // ---- floor, and what carries it beyond the terrace
  const hole=[-1.775,-21.175+S,2.275,-18.825+S];
- bx(upper,X0-.1,0,Z0-.1,X1+.1,.045,hole[1],wood);bx(upper,X0-.1,0,hole[3],X1+.1,.045,Z1+.1,wood);bx(upper,X0-.1,0,hole[1],hole[0],.045,hole[3],wood);bx(upper,hole[2],0,hole[1],X1+.1,.045,hole[3],wood);
+// polished concrete everywhere inside, with soft clouds like a trowelled slab and thin saw cuts to control cracks
+ const cv=document.createElement('canvas');cv.width=cv.height=256;{const g=cv.getContext('2d'),d=g.createImageData(256,256),W=[];let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;
+  for(let i=0;i<46;i++){const f=1+Math.floor(R()*R()*13);W.push([Math.round((R()*2-1)*f),Math.round((R()*2-1)*f),R()*6.28,1/(1+f*.45)])}
+  for(let y=0;y<256;y++)for(let x=0;x<256;x++){let n=0;for(const[a,b,p,k]of W)n+=k*Math.cos((a*x+b*y)*Math.PI/128+p);const v=n*3.4+(R()-.5)*7,i=(y*256+x)*4;d.data[i]=186+v;d.data[i+1]=181+v;d.data[i+2]=172+v;d.data[i+3]=255}g.putImageData(d,0,0)}
+ const ft=new THREE.CanvasTexture(cv);ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(.19,.19);ft.colorSpace=THREE.SRGBColorSpace;ft.anisotropy=8;
+ const slab=new THREE.MeshStandardMaterial({map:ft,color:0xd9d4ca,roughness:.42,envMapIntensity:.7}),cut=new THREE.MeshStandardMaterial({color:0x6d6a64,roughness:1});
+ bx(upper,X0-.1,0,Z0-.1,X1+.1,.045,hole[1],slab);bx(upper,X0-.1,0,hole[3],X1+.1,.045,Z1+.1,slab);bx(upper,X0-.1,0,hole[1],hole[0],.045,hole[3],slab);bx(upper,hole[2],0,hole[1],X1+.1,.045,hole[3],slab);
+ {const c=(a,b,x,d)=>bx(upper,a,.044,b,x,.0465,d,cut,{cast:false}),m=(X0+X1)/2;for(const z of[Z0+(ZK-Z0)/3,Z0+(ZK-Z0)*2/3,ZK,-13.2])c(X0,z-.004,X1,z+.004);c(m-.004,Z0,m+.004,hole[1]);c(m-.004,hole[3],m+.004,Z1)}
  bx(upper,X0-.2,-.45,Z0-.2,X1+.2,0,Z0+2,M.conc);                      // the terrace is rounded here: a low base closes the corner
  // ---- walls with their openings
  const outer=w=>[w.a,w.b].every(p=>p.u===X0)||[w.a,w.b].every(p=>p.u===X1)||[w.a,w.b].every(p=>-p.v===Z0)||[w.a,w.b].every(p=>-p.v===Z1);
@@ -98,7 +105,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   case'Freezer':put(o,[[B(-.45,0,-.37,.45,1.95,.37),wood],[B(-.02,.6,.37,.02,1.4,.4),black]]);break;
   case'Toilet':put(o,[[B(-.19,.0,-.35,.19,.42,.25),white],[C(.19,.42,0,0,.17),white],[B(-.2,.42,-.35,.2,.8,-.2),white]]);break;
   case'Vanity':put(o,[[B(-w,.62,-d,w,.84,d),wood],[B(-w,.84,-d,w,.88,d),marble]]);break;
-  case'Shower':{const[x,z]=xz(o.u,o.v);bx(upper,x-d,.045,z-w,x+d,.055,z+w,tile);bx(upper,x-d,.05,z-.1,x-d+.02,2.1,z+w,M.glass,{cast:false});break}
+  case'Shower':{const[x,z]=xz(o.u,o.v);bx(upper,x-d,.045,z-w,x+d,.055,z+w,slab);bx(upper,x-d,.05,z-.1,x-d+.02,2.1,z+w,M.glass,{cast:false});break}
   case'Bed':put(o,[[B(-.95,.1,-1.05,.95,.5,1.05),cloth],[B(-1,0,-1.12,1,1.05,-1.05),wood],[B(-.8,.5,-.95,-.1,.62,-.55),white],[B(.1,.5,-.95,.8,.62,-.55),white]]);break;
   case'Wardrobe':put(o,[[B(-w,0,-d,w,2.4,d),wood]]);break;
   case'fp-stove':{put(o,[[B(-.4,.0,-.27,.4,1.15,.27),black],[B(-.3,.4,.262,.3,.95,.275),M.fire]]);const[x,z]=xz(o.u,o.v);add(upper,new THREE.CylinderGeometry(.09,.09,2.2,16).translate(x,2.25,z),black);add(roof,new THREE.CylinderGeometry(.13,.13,2.4,16).translate(x,4.45,z),steel);add(roof,new THREE.CylinderGeometry(.22,.22,.06,16).translate(x,5.72,z),steel);bx(upper,x-.6,.045,z-.65,x+.4,.06,z+.65,M.stone);break}
