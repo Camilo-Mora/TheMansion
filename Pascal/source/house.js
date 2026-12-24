@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import P from './plan.json';
-export const X0=-3.2,X1=3.7,Z0=-32.5,Z1=-13.15,ZK=-22.1;            // wall lines, and the line of the inner columns
-const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,GAP=.05,SHOE=.06,RAFT=.2;
-const YW=TOP+GAP+BEAM+SHOE;                                          // underside of the wood beams above the wall line
+const S=4.1;                                                         // the house stands 4.1 m south of its first place, on the flat hilltop
+export const X0=-3.2,X1=3.7,Z0=-32.5+S,Z1=-13.15+S,ZK=-22.1+S;      // wall lines, and the line of the inner columns
+const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,SIDE=.3,SHOE=.06,RAFT=.2;   // SIDE: beam centre to column centre
+const YW=TOP+BEAM+SHOE+SIDE*TAN;                                     // underside of the wood beams above the wall line
 export const FEET=[X0-OUT,Z0-OUT,X1+OUT,Z1+OUT];
 export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const steel=new THREE.MeshStandardMaterial({color:0x2f3336,roughness:.45,metalness:.55}),sheet=new THREE.MeshStandardMaterial({color:0x4b4f50,roughness:.55,metalness:.35}),
@@ -18,10 +19,9 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   return new THREE.BoxGeometry(w,h,L).applyMatrix4(new THREE.Matrix4().makeBasis(s,t,d)).translate((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2)};
  const batch=(grp,l,m,o)=>l.length&&add(grp,mergeGeometries(l.map(g=>g.index?g.toNonIndexed():g)),m,o);
  // ---- floor, and what carries it beyond the terrace
- const hole=[-1.775,-21.175,2.275,-18.825];
+ const hole=[-1.775,-21.175+S,2.275,-18.825+S];
  bx(upper,X0-.1,0,Z0-.1,X1+.1,.045,hole[1],wood);bx(upper,X0-.1,0,hole[3],X1+.1,.045,Z1+.1,wood);bx(upper,X0-.1,0,hole[1],hole[0],.045,hole[3],wood);bx(upper,hole[2],0,hole[1],X1+.1,.045,hole[3],wood);
- bx(upper,X0-.2,-.35,Z0-.2,X1+.2,0,-28.3,M.conc);
- for(const[a,b,c,d]of[[X0-.2,Z0-.2,X1+.2,Z0+.05],[X1-.05,Z0-.2,X1+.2,-28.3],[X0-.2,Z0-.2,X0+.05,-30.9]]){let lo=0;for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)lo=Math.min(lo,hAt(a+(c-a)*i/8,b+(d-b)*j/8));bx(upper,a,lo-.6,b,c,-.35,d,M.stone)}
+ bx(upper,X0-.2,-.45,Z0-.2,X1+.2,0,Z0+2,M.conc);                      // the terrace is rounded here: a low base closes the corner
  // ---- walls with their openings
  const outer=w=>[w.a,w.b].every(p=>p.u===X0)||[w.a,w.b].every(p=>p.u===X1)||[w.a,w.b].every(p=>-p.v===Z0)||[w.a,w.b].every(p=>-p.v===Z1);
  for(const w of P.walls){const[a,b]=[xz(w.a.u,w.a.v),xz(w.b.u,w.b.v)],al=a[0]===b[0],k=al?1:0,L=Math.abs(b[k]-a[k]),s=Math.sign(b[k]-a[k]),ex=outer(w),t=ex?.1:.075,stub=L<1;
@@ -41,9 +41,15 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   bx(upper,X0-.45,0,a,X0+.02,.05,ZK+.25+W,steel);bx(upper,X0-.45,TOP-.06,a,X0+.02,TOP,ZK+.25+W,steel)}
  // ---- columns and the steel ring
  const cols=P.objects.filter(o=>o.kind==='fp-column').map(o=>xz(o.u,o.v));
- for(const[x,z]of cols){bx(upper,x-.2,0,z-.2,x+.2,TOP,z+.2,col);bx(roof,x-.22,TOP,z-.22,x+.22,TOP+.015,z+.22,steel);bx(roof,x-.07,TOP,z-.07,x+.07,TOP+GAP,z+.07,steel)}
- {const y0=TOP+GAP,y1=y0+BEAM,I=(p,q)=>{const al=p[0]===q[0],f=(r,a,b,e)=>al?bx(roof,p[0]-r,a,p[1]-e,p[0]+r,b,q[1]+e,steel):bx(roof,p[0]-e,a,p[1]-r,q[0]+e,b,p[1]+r,steel);f(.1,y0,y0+.02,.1);f(.1,y1-.02,y1,.1);f(.012,y0,y1,.0);const L=al?q[1]-p[1]:q[0]-p[0],n=Math.round(L/2.6);for(let i=1;i<n;i++){const t=L*i/n;al?bx(roof,p[0]-.09,y0,p[1]+t-.006,p[0]+.09,y1,p[1]+t+.006,steel):bx(roof,p[0]+t-.006,y0,p[1]-.09,p[0]+t+.006,y1,p[1]+.09,steel)}};
-  I([X0,Z0],[X0,Z1]);I([X1,Z0],[X1,Z1]);I([X0,Z0],[X1,Z0]);I([X0,Z1],[X1,Z1]);I([X0,ZK],[X1,ZK])}
+ // each beam is bolted to one side of the columns and rests on a small steel seat, so two beams never meet at a corner
+ const ctop=TOP+BEAM+.03,bolts=[];for(const[x,z]of cols){bx(upper,x-.2,0,z-.2,x+.2,ctop,z+.2,col);bx(roof,x-.12,ctop,z-.12,x+.12,YW+.0,z+.12,steel)}
+ {const y0=TOP,y1=TOP+BEAM,near=(p,al)=>cols.filter(c=>al?Math.abs(c[0]-p)<.01:Math.abs(c[1]-p)<.01);
+  const I=(al,line,side,from,to)=>{const c=line+side*SIDE,b=(a0,lo,a1,hi,r0,r1,m=steel)=>al?bx(roof,Math.min(r0,r1),lo,a0,Math.max(r0,r1),hi,a1,m):bx(roof,a0,lo,Math.min(r0,r1),a1,hi,Math.max(r0,r1),m),g=(a0,lo,a1,hi,r)=>b(a0,lo,a1,hi,c-r,c+r);
+   g(from,y0,to,y0+.02,.1);g(from,y1-.02,to,y1,.1);g(from,y0,to,y1,.012);
+   for(const p of near(line,al)){const t=al?p[1]:p[0],f=line+side*.2;b(t-.19,y0-.03,t+.19,y0,f,f+side*.2);b(t-.19,y0-.2,t+.19,y0,f,f+side*.025);b(t-.17,y0+.02,t+.17,y1-.02,f,f+side*.09);
+    for(const e of[-.1,.1])for(const h of[.11,.29])bolts.push((al?new THREE.CylinderGeometry(.022,.022,.05,6).rotateZ(Math.PI/2).translate(c+side*.035,y0+h,t+e):new THREE.CylinderGeometry(.022,.022,.05,6).rotateX(Math.PI/2).translate(t+e,y0+h,c+side*.035)))}
+   const L=to-from,k=Math.round(L/2.6);for(let i=1;i<k;i++){const t=from+L*i/k;g(t-.006,y0,t+.006,y1,.09)}};
+  I(true,X0,-1,Z0-.2,Z1+.2);I(true,X1,1,Z0-.2,Z1+.2);I(false,Z0,-1,X0-.2,X1+.2);I(false,Z1,1,X0-.2,X1+.2);I(false,ZK,1,X0+.2,X1-.2);batch(roof,bolts,new THREE.MeshStandardMaterial({color:0x9aa0a3,roughness:.4,metalness:.7}))}
  // ---- roof: four slopes
  const XE=X0-OUT,XF=X1+OUT,ZE=Z0-OUT,ZF=Z1+OUT,H=(XF-XE)/2,XC=(XE+XF)/2,ZR=ZE+H,ZS=ZF-H,yb=d=>YW+(d-OUT)*TAN;      // d = distance in from the edge
  const raf=[],hip=[],ties=[],plate=[],cy=RAFT/2/Math.cos(Math.atan(TAN)),R=(a,b,da,db,w=.1,l=raf)=>l.push(stick([a[0],yb(da)+cy,a[1]],[b[0],yb(db)+cy,b[1]],w,RAFT));
@@ -56,7 +62,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   for(const x of[XE,XF])plate.push(stick([x,yb(0)+cy-.02,z0],[XC,yb(H)+cy-.02,z1],.02,.28))}
  batch(roof,raf,beamW);batch(roof,hip,beamW);batch(roof,ties,steel);batch(roof,plate,steel);roof.add(new THREE.Group());
  add(roof,stick([XC,yb(H)+cy,ZR],[XC,yb(H)+cy,ZS],.05,.3),steel);
- const face=(dy,m,grow=0)=>{const q=[[XE,ZE],[XF,ZE],[XF,ZF],[XE,ZF]].map(p=>[p[0]+Math.sign(p[0]-XC)*grow,yb(-grow)+dy,p[1]+(p[1]<-20?-grow:grow)]),a=[XC,yb(H)+dy,ZR],b=[XC,yb(H)+dy,ZS],T=[];const t=(...v)=>T.push(...v.flat());
+ const face=(dy,m,grow=0)=>{const q=[[XE,ZE],[XF,ZE],[XF,ZF],[XE,ZF]].map(p=>[p[0]+Math.sign(p[0]-XC)*grow,yb(-grow)+dy,p[1]+(p[1]<(Z0+Z1)/2?-grow:grow)]),a=[XC,yb(H)+dy,ZR],b=[XC,yb(H)+dy,ZS],T=[];const t=(...v)=>T.push(...v.flat());
   t(q[0],a,q[1]);t(q[1],a,b);t(q[1],b,q[2]);t(q[2],b,q[3]);t(q[3],b,a);t(q[3],a,q[0]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(T),3));const mm=m.clone();mm.side=2;return add(roof,g,mm)};
  const D0=RAFT/Math.cos(Math.atan(TAN))+.005,D1=D0+.17;face(D0,pine);face(D1,sheet,.06);
  const edge=(l,m)=>l.forEach(([a,b,c,d,y0,y1])=>bx(roof,a,y0,b,c,y1,d,m)),yE=yb(0)+D0;
@@ -66,17 +72,18 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   for(let z=ZE+.6;z<ZF-.2;z+=.6){const d=Math.min(z-ZE,ZF-z,H);for(const[x,e]of[[XE,1],[XF,-1]])s.push(stick([x,y(0),z],[x+e*d,y(d),z],.025,.035))}
   for(let x=XE+.6;x<XF-.2;x+=.6){const d=Math.min(x-XE,XF-x);for(const[z,e]of[[ZE,1],[ZF,-1]])s.push(stick([x,y(0),z],[x,y(d),z+e*d],.025,.035))}batch(roof,s,sheet)}
  for(const[x,z,gx,gz]of[[X0-.27,Z0-.05,XE-.1,ZE-.1],[X1+.27,Z0-.05,XF+.1,ZE-.1],[X0-.27,Z1+.05,XE-.1,ZF+.1],[X1+.27,Z1+.05,XF+.1,ZF+.1]]){add(roof,stick([gx,yE+.03,gz],[x,TOP-.35,z],.07,.07),steel);add(roof,new THREE.CylinderGeometry(.045,.045,TOP-.3,10).translate(x,(TOP-.3)/2,z),steel)}
- // boards that close the wall between the steel ring and the roof
- for(const[a,b,c,d]of[[X0-.03,Z0,X0+.03,Z1],[X1-.03,Z0,X1+.03,Z1],[X0,Z0-.03,X1,Z0+.03],[X0,Z1-.03,X1,Z1+.03]])bx(roof,a,TOP+GAP+BEAM,b,c,YW+D0-.01,d,wood);
+ // above the wall line: glass around the living room, boards around the rest
+ {const yt=YW+D0-.02;glaze(roof,X0,Z0+.2,X0,ZK-.2,TOP,yt,2.6);glaze(roof,X1,Z0+.2,X1,ZK-.2,TOP,yt,2.6);glaze(roof,X0+.2,Z0,X1-.2,Z0,TOP,yt,2.6);
+ for(const[a,b,c,d]of[[X0-.03,ZK,X0+.03,Z1],[X1-.03,ZK,X1+.03,Z1],[X0,Z1-.03,X1,Z1+.03]])bx(roof,a,TOP,b,c,yt,d,wood)}
  // flat ceiling over bedroom, bathrooms, lift and corridor
- bx(roof,X0+.1,TOP,-21.2,X1-.1,TOP+.04,Z1-.1,white);
+ bx(roof,X0+.1,TOP,-21.2+S,X1-.1,TOP+.04,Z1-.1,white);
  // ---- stairs: 15 steps down, turn under the pantry, 8 back
- {const S=[],y0=-4,r=4/23,zt=[-21.15,-20.05],zb=[-19.95,-18.85];for(let i=0;i<14;i++)S.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[0]+.145+i*.289,-r*(i+1)-.03,(zt[0]+zt[1])/2));for(let i=0;i<8;i++)S.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[2]-.145-i*.289,-r*(16+i)-.03,(zb[0]+zb[1])/2));
-  batch(upper,S,wood);bx(upper,hole[2],-r*15-.12,hole[1],3.5,-r*15,hole[3],M.conc);
+ {const ST=[],y0=-4,r=4/23,zt=[-21.15+S,-20.05+S],zb=[-19.95+S,-18.85+S];for(let i=0;i<14;i++)ST.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[0]+.145+i*.289,-r*(i+1)-.03,(zt[0]+zt[1])/2));for(let i=0;i<8;i++)ST.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[2]-.145-i*.289,-r*(16+i)-.03,(zb[0]+zb[1])/2));
+  batch(upper,ST,wood);bx(upper,hole[2],-r*15-.12,hole[1],3.5,-r*15,hole[3],M.conc);
   bx(upper,hole[0]-.12,y0,hole[1]-.12,3.62,-.02,hole[1],white);bx(upper,hole[0]-.12,y0,hole[3],3.62,-.02,hole[3]+.12,white);bx(upper,3.5,y0,hole[1],3.62,-.02,hole[3],white);bx(upper,hole[0]-.12,y0,hole[1],hole[0],-r*2-.2,hole[3],white);bx(upper,hole[0],y0-.1,hole[1],3.5,y0,hole[3],M.path);
-  bx(upper,hole[0],.9,-20.03,hole[2],.95,-19.97,steel);for(let i=0;i<=8;i++)bx(upper,hole[0]+i*.5,-.0,-20.015,hole[0]+i*.5+.02,.9,-19.985,steel);bx(upper,hole[0]-.0,0,-19.97,hole[0]+.03,1,hole[3],M.glass,{cast:false})}
+  bx(upper,hole[0],.9,-20.03+S,hole[2],.95,-19.97+S,steel);for(let i=0;i<=8;i++)bx(upper,hole[0]+i*.5,-.0,-20.015+S,hole[0]+i*.5+.02,.9,-19.985+S,steel);bx(upper,hole[0]-.0,0,-19.97+S,hole[0]+.03,1,hole[3],M.glass,{cast:false})}
  // ---- lift platform
- bx(upper,-1.6,.045,-18.55,-.35,.09,-17.1,steel);bx(upper,-.32,.045,-18.6,-.2,TOP-.1,-17.05,steel);bx(upper,-1.6,.09,-18.55,-.35,1.1,-18.52,M.glass,{cast:false});
+ bx(upper,-1.6,.045,-18.55+S,-.35,.09,-17.1+S,steel);bx(upper,-.32,.045,-18.6+S,-.2,TOP-.1,-17.05+S,steel);bx(upper,-1.6,.09,-18.55+S,-.35,1.1,-18.52+S,M.glass,{cast:false});
  // ---- furniture
  const put=(o,parts,rot)=>{const[x,z]=xz(o.u,o.v),a=(rot??o.rotationDeg)*Math.PI/180;for(const[g,m]of parts)add(upper,(g.index?g.toNonIndexed():g).rotateY(a).translate(x,.045,z),m)},B=(x0,y0,z0,x1,y1,z1)=>new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0).translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),C=(r,h,y,x=0,z=0)=>new THREE.CylinderGeometry(r,r,h,18).translate(x,y+h/2,z);
  const isl=P.objects.find(o=>o.kind==='Island'),marble=new THREE.MeshStandardMaterial({color:0xe6e2d8,roughness:.35}),cloth=M.cloth,black=new THREE.MeshStandardMaterial({color:0x26282b,roughness:.4,metalness:.4});

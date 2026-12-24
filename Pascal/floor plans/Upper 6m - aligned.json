@@ -4,17 +4,17 @@
  "id": "plan-upper-6m-aligned",
  "name": "Upper 6m - aligned",
  "floor": "upper",
- "savedAt": "2026-12-24T04:00:00.000Z",
+ "savedAt": "2026-12-24T04:25:00.000Z",
  "walls": [
   {
    "id": "w-upper-tunnels-74",
    "a": {
     "u": -3.2,
-    "v": 32.5
+    "v": 28.4
    },
    "b": {
     "u": -3.2,
-    "v": 13.15
+    "v": 9.05
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -23,11 +23,11 @@
    "id": "w-upper-tunnels-75",
    "a": {
     "u": -3.2,
-    "v": 13.15
+    "v": 9.05
    },
    "b": {
     "u": -1.85,
-    "v": 13.15
+    "v": 9.05
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -36,11 +36,11 @@
    "id": "w-upper-tunnels-76",
    "a": {
     "u": -1.85,
-    "v": 13.15
+    "v": 9.05
    },
    "b": {
     "u": 3.7,
-    "v": 13.15
+    "v": 9.05
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -49,11 +49,11 @@
    "id": "w-upper-tunnels-85",
    "a": {
     "u": -1.85,
-    "v": 21.25
+    "v": 17.15
    },
    "b": {
     "u": -1.85,
-    "v": 18.75
+    "v": 14.65
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -62,11 +62,11 @@
    "id": "w-upper-tunnels-86",
    "a": {
     "u": -1.85,
-    "v": 15
+    "v": 10.9
    },
    "b": {
     "u": -3.2,
-    "v": 15
+    "v": 10.9
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -75,11 +75,11 @@
    "id": "w-upper-tunnels-87",
    "a": {
     "u": -1.85,
-    "v": 16.9
+    "v": 12.8
    },
    "b": {
     "u": -1.85,
-    "v": 13.15
+    "v": 9.05
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -88,11 +88,11 @@
    "id": "w-upper-tunnels-90",
    "a": {
     "u": 2.35,
-    "v": 22.1
+    "v": 18.0
    },
    "b": {
     "u": 2.35,
-    "v": 21.25
+    "v": 17.15
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -101,11 +101,11 @@
    "id": "pw-my0uw21di",
    "a": {
     "u": -1.85,
-    "v": 21.25
+    "v": 17.15
    },
    "b": {
     "u": 2.35,
-    "v": 21.25
+    "v": 17.15
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -114,11 +114,11 @@
    "id": "w-upper-tunnels-95",
    "a": {
     "u": -1.85,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": -0.05,
-    "v": 18.75
+    "v": 14.65
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -127,11 +127,11 @@
    "id": "pw-my0y1fc74",
    "a": {
     "u": -0.05,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": 1.0,
-    "v": 18.75
+    "v": 14.65
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -140,11 +140,11 @@
    "id": "pw-my0y1wqf7",
    "a": {
     "u": 1.0,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": 2.05,
-    "v": 18.75
+    "v": 14.65
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -153,11 +153,11 @@
    "id": "pw-my0y1wqf8",
    "a": {
     "u": 2.05,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": 2.35,
-    "v": 18.75
+    "v": 14.65
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -166,11 +166,11 @@
    "id": "pw-my0uwxpkn",
    "a": {
     "u": 2.35,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": 3.7,
-    "v": 18.75
+    "v": 14.65
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -179,11 +179,11 @@
    "id": "w-upper-tunnels-98",
    "a": {
     "u": -0.05,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": -0.05,
-    "v": 16.9
+    "v": 12.8
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -192,11 +192,11 @@
    "id": "w-upper-tunnels-99",
    "a": {
     "u": -1.85,
-    "v": 16.9
+    "v": 12.8
    },
    "b": {
     "u": -0.05,
-    "v": 16.9
+    "v": 12.8
    },
    "thicknessCm": 15,
    "heightCm": 300
@@ -204,11 +204,11 @@
   {
    "a": {
     "u": -1.85,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": -1.85,
-    "v": 16.9
+    "v": 12.8
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -217,11 +217,11 @@
   {
    "a": {
     "u": -1.85,
-    "v": 21.25
+    "v": 17.15
    },
    "b": {
     "u": -1.85,
-    "v": 22.1
+    "v": 18.0
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -230,11 +230,11 @@
   {
    "a": {
     "u": 2.35,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": 2.35,
-    "v": 21.25
+    "v": 17.15
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -243,11 +243,11 @@
   {
    "a": {
     "u": -3.2,
-    "v": 32.5
+    "v": 28.4
    },
    "b": {
     "u": 3.7,
-    "v": 32.5
+    "v": 28.4
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -256,11 +256,11 @@
   {
    "a": {
     "u": 3.7,
-    "v": 32.5
+    "v": 28.4
    },
    "b": {
     "u": 3.7,
-    "v": 16.9
+    "v": 12.8
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -269,11 +269,11 @@
   {
    "a": {
     "u": 3.7,
-    "v": 16.9
+    "v": 12.8
    },
    "b": {
     "u": 3.7,
-    "v": 13.15
+    "v": 9.05
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -282,11 +282,11 @@
   {
    "a": {
     "u": -0.05,
-    "v": 16.9
+    "v": 12.8
    },
    "b": {
     "u": 3.7,
-    "v": 16.9
+    "v": 12.8
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -295,11 +295,11 @@
   {
    "a": {
     "u": 1.0,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": 1.0,
-    "v": 18.3
+    "v": 14.2
    },
    "thicknessCm": 15,
    "heightCm": 90,
@@ -308,11 +308,11 @@
   {
    "a": {
     "u": 2.05,
-    "v": 18.75
+    "v": 14.65
    },
    "b": {
     "u": 2.05,
-    "v": 18.3
+    "v": 14.2
    },
    "thicknessCm": 15,
    "heightCm": 300,
@@ -498,7 +498,7 @@
    "id": "o-upper-tunnels-2",
    "kind": "Sofa",
    "u": 0.25,
-   "v": 31.6,
+   "v": 27.5,
    "rotationDeg": 0,
    "widthCm": 340,
    "depthCm": 90
@@ -507,7 +507,7 @@
    "id": "o-upper-tunnels-3",
    "kind": "Sofa",
    "u": 0.25,
-   "v": 28.1,
+   "v": 24.0,
    "rotationDeg": 180,
    "widthCm": 340,
    "depthCm": 90
@@ -516,7 +516,7 @@
    "id": "o-upper-tunnels-4",
    "kind": "Sofa",
    "u": -1.9,
-   "v": 29.85,
+   "v": 25.75,
    "rotationDeg": 90,
    "widthCm": 240,
    "depthCm": 90
@@ -525,7 +525,7 @@
    "id": "o-upper-tunnels-5",
    "kind": "Sofa",
    "u": 2.4,
-   "v": 29.85,
+   "v": 25.75,
    "rotationDeg": 270,
    "widthCm": 240,
    "depthCm": 90
@@ -534,7 +534,7 @@
    "id": "o-upper-tunnels-6",
    "kind": "CoffeeTable",
    "u": 0.25,
-   "v": 29.85,
+   "v": 25.75,
    "rotationDeg": 0,
    "widthCm": 180,
    "depthCm": 140
@@ -543,7 +543,7 @@
    "id": "o-upper-tunnels-7",
    "kind": "Island",
    "u": 0.25,
-   "v": 24.65,
+   "v": 20.55,
    "rotationDeg": 0,
    "widthCm": 320,
    "depthCm": 200
@@ -552,7 +552,7 @@
    "id": "o-upper-tunnels-24",
    "kind": "SinkCounter",
    "u": 1.825,
-   "v": 21.7,
+   "v": 17.6,
    "rotationDeg": 180,
    "widthCm": 90,
    "depthCm": 75
@@ -561,14 +561,14 @@
    "id": "o-upper-tunnels-25",
    "kind": "Stove",
    "u": -1.325,
-   "v": 21.75,
+   "v": 17.65,
    "rotationDeg": 180
   },
   {
    "id": "o-upper-tunnels-26",
    "kind": "fp-counter",
    "u": 0.25,
-   "v": 21.7,
+   "v": 17.6,
    "rotationDeg": 270,
    "widthCm": 75,
    "depthCm": 225
@@ -577,21 +577,21 @@
    "id": "o-upper-tunnels-28",
    "kind": "Freezer",
    "u": 3.025,
-   "v": 19.2,
+   "v": 15.1,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-30",
    "kind": "Toilet",
    "u": -2.8,
-   "v": 13.575,
+   "v": 9.475,
    "rotationDeg": 180
   },
   {
    "id": "o-upper-tunnels-31",
    "kind": "Vanity",
    "u": -2.2,
-   "v": 13.5,
+   "v": 9.4,
    "rotationDeg": 270,
    "widthCm": 50,
    "depthCm": 50
@@ -600,7 +600,7 @@
    "id": "o-upper-tunnels-32",
    "kind": "Shower",
    "u": 2.875,
-   "v": 17.825,
+   "v": 13.725,
    "rotationDeg": 90,
    "widthCm": 170,
    "depthCm": 150
@@ -609,14 +609,14 @@
    "id": "o-upper-tunnels-33",
    "kind": "Toilet",
    "u": 0.475,
-   "v": 18.325,
+   "v": 14.225,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-34",
    "kind": "Vanity",
    "u": 1.525,
-   "v": 18.45,
+   "v": 14.35,
    "rotationDeg": 180,
    "widthCm": 90,
    "depthCm": 45
@@ -625,14 +625,14 @@
    "id": "o-upper-tunnels-35",
    "kind": "Bed",
    "u": 1.25,
-   "v": 14.275,
+   "v": 10.175,
    "rotationDeg": 180
   },
   {
    "id": "o-upper-tunnels-36",
    "kind": "Wardrobe",
    "u": -1.5,
-   "v": 14.175,
+   "v": 10.075,
    "rotationDeg": 270,
    "widthCm": 190,
    "depthCm": 55
@@ -641,7 +641,7 @@
    "id": "o-upper-tunnels-37",
    "kind": "fp-stairs",
    "u": 0.25,
-   "v": 19.4,
+   "v": 15.3,
    "rotationDeg": 0,
    "widthCm": 400,
    "depthCm": 108,
@@ -651,7 +651,7 @@
    "id": "o-upper-tunnels-38",
    "kind": "fp-stairs",
    "u": 0.25,
-   "v": 20.6,
+   "v": 16.5,
    "rotationDeg": 180,
    "widthCm": 400,
    "depthCm": 108,
@@ -661,7 +661,7 @@
    "id": "o-upper-tunnels-49",
    "kind": "RoomLabel",
    "u": -8.6,
-   "v": 25.9,
+   "v": 23.3,
    "rotationDeg": 0,
    "text": "Fire pit"
   },
@@ -669,14 +669,14 @@
    "id": "o-upper-tunnels-50",
    "kind": "FirePit",
    "u": -8.3,
-   "v": 29.3,
+   "v": 27.0,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-51",
    "kind": "fp-bench",
    "u": -8.5,
-   "v": 31.591,
+   "v": 29.291,
    "rotationDeg": 185,
    "widthCm": 150,
    "depthCm": 50
@@ -685,7 +685,7 @@
    "id": "o-upper-tunnels-52",
    "kind": "fp-bench",
    "u": -7.047,
-   "v": 31.229,
+   "v": 28.929,
    "rotationDeg": 147,
    "widthCm": 150,
    "depthCm": 50
@@ -694,7 +694,7 @@
    "id": "o-upper-tunnels-53",
    "kind": "fp-bench",
    "u": -6.125,
-   "v": 30.049,
+   "v": 27.749,
    "rotationDeg": 109,
    "widthCm": 150,
    "depthCm": 50
@@ -703,7 +703,7 @@
    "id": "o-upper-tunnels-54",
    "kind": "fp-bench",
    "u": -6.125,
-   "v": 28.551,
+   "v": 26.251,
    "rotationDeg": 71,
    "widthCm": 150,
    "depthCm": 50
@@ -712,7 +712,7 @@
    "id": "o-upper-tunnels-55",
    "kind": "fp-bench",
    "u": -7.047,
-   "v": 27.371,
+   "v": 25.071,
    "rotationDeg": 33,
    "widthCm": 150,
    "depthCm": 50
@@ -721,7 +721,7 @@
    "id": "o-upper-tunnels-56",
    "kind": "fp-bench",
    "u": -8.5,
-   "v": 27.009,
+   "v": 24.709,
    "rotationDeg": -5,
    "widthCm": 150,
    "depthCm": 50
@@ -730,161 +730,161 @@
    "id": "o-upper-tunnels-9",
    "kind": "fp-stool",
    "u": -0.95,
-   "v": 26.15,
+   "v": 22.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-10",
    "kind": "fp-stool",
    "u": -0.35,
-   "v": 26.15,
+   "v": 22.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-11",
    "kind": "fp-stool",
    "u": 0.25,
-   "v": 26.15,
+   "v": 22.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-12",
    "kind": "fp-stool",
    "u": 0.85,
-   "v": 26.15,
+   "v": 22.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-13",
    "kind": "fp-stool",
    "u": 1.45,
-   "v": 26.15,
+   "v": 22.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-14",
    "kind": "fp-stool",
    "u": -0.95,
-   "v": 23.15,
+   "v": 19.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-15",
    "kind": "fp-stool",
    "u": -0.35,
-   "v": 23.15,
+   "v": 19.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-16",
    "kind": "fp-stool",
    "u": 0.25,
-   "v": 23.15,
+   "v": 19.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-17",
    "kind": "fp-stool",
    "u": 0.85,
-   "v": 23.15,
+   "v": 19.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-18",
    "kind": "fp-stool",
    "u": 1.45,
-   "v": 23.15,
+   "v": 19.05,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-20",
    "kind": "fp-stool",
    "u": -1.85,
-   "v": 24.05,
+   "v": 19.95,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-21",
    "kind": "fp-stool",
    "u": -1.85,
-   "v": 24.65,
+   "v": 20.55,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-22",
    "kind": "fp-stool",
    "u": -1.85,
-   "v": 25.25,
+   "v": 21.15,
    "rotationDeg": 0
   },
   {
    "id": "o-upper-tunnels-23",
    "kind": "fp-stool",
    "u": 2.35,
-   "v": 24.05,
+   "v": 19.95,
    "rotationDeg": 0
   },
   {
    "id": "pobj-my0pmuww1",
    "kind": "fp-stool",
    "u": 2.35,
-   "v": 24.65,
+   "v": 20.55,
    "rotationDeg": 0
   },
   {
    "id": "pobj-my0tyv38f",
    "kind": "fp-stool",
    "u": 2.35,
-   "v": 25.25,
+   "v": 21.15,
    "rotationDeg": 0
   },
   {
    "id": "o6a-c0",
    "kind": "fp-column",
    "u": -3.2,
-   "v": 32.5,
+   "v": 28.4,
    "rotationDeg": 0
   },
   {
    "id": "o6a-c1",
    "kind": "fp-column",
    "u": 3.7,
-   "v": 32.5,
+   "v": 28.4,
    "rotationDeg": 0
   },
   {
    "id": "o6a-c2",
    "kind": "fp-column",
    "u": -3.2,
-   "v": 22.1,
+   "v": 18.0,
    "rotationDeg": 0
   },
   {
    "id": "o6a-c3",
    "kind": "fp-column",
    "u": 3.7,
-   "v": 22.1,
+   "v": 18.0,
    "rotationDeg": 0
   },
   {
    "id": "o6a-c4",
    "kind": "fp-column",
    "u": -3.2,
-   "v": 13.15,
+   "v": 9.05,
    "rotationDeg": 0
   },
   {
    "id": "o6a-c5",
    "kind": "fp-column",
    "u": 3.7,
-   "v": 13.15,
+   "v": 9.05,
    "rotationDeg": 0
   },
   {
    "id": "o6a-stove",
    "kind": "fp-stove",
    "u": 3.15,
-   "v": 27.0,
+   "v": 22.9,
    "rotationDeg": 270
   }
  ],
@@ -895,95 +895,95 @@
    "points": [
     {
      "u": -6.828,
-     "v": 34.953
+     "v": 31.753
     },
     {
      "u": -7.972,
-     "v": 34.723
+     "v": 31.523
     },
     {
      "u": -9.009,
-     "v": 34.318
+     "v": 31.118
     },
     {
      "u": -9.909,
-     "v": 33.753
+     "v": 30.553
     },
     {
      "u": -10.419,
-     "v": 33.294
+     "v": 30.094
     },
     {
      "u": -11.028,
-     "v": 32.491
+     "v": 29.291
     },
     {
      "u": -11.316,
-     "v": 31.885
+     "v": 28.685
     },
     {
      "u": -11.552,
-     "v": 30.881
+     "v": 27.681
     },
     {
      "u": -11.564,
-     "v": 30.154
+     "v": 26.954
     },
     {
      "u": -11.451,
-     "v": 29.385
+     "v": 26.185
     },
     {
      "u": -11.207,
-     "v": 28.588
+     "v": 25.388
     },
     {
      "u": -10.846,
-     "v": 27.828
+     "v": 24.628
     },
     {
      "u": -10.386,
-     "v": 27.187
+     "v": 23.987
     },
     {
      "u": -9.555,
-     "v": 26.567
+     "v": 23.367
     },
     {
      "u": -7.678,
-     "v": 25.935
+     "v": 22.735
     },
     {
      "u": -6.827,
-     "v": 25.437
+     "v": 22.237
     },
     {
      "u": -6.174,
-     "v": 24.544
+     "v": 21.344
     },
     {
      "u": -5.738,
-     "v": 23.415
+     "v": 20.215
     },
     {
      "u": -5.474,
-     "v": 21.201
+     "v": 18.696
     },
     {
      "u": -5.495,
-     "v": 18.928
+     "v": 17.214
     },
     {
-     "u": -5.863,
-     "v": 15.557
+     "u": -5.711,
+     "v": 15.748
     },
     {
-     "u": -6.552,
-     "v": 11.641
+     "u": -6.494,
+     "v": 12.026
     },
     {
-     "u": -6.655,
-     "v": 10.487
+     "u": -6.635,
+     "v": 10.868
     },
     {
      "u": -6.639,
@@ -1042,32 +1042,28 @@
      "v": -1.483
     },
     {
-     "u": -3.583,
-     "v": -2.561
+     "u": -3.531,
+     "v": -2.917
     },
     {
-     "u": -3.401,
-     "v": -3.625
+     "u": -3.322,
+     "v": -3.976
     },
     {
-     "u": -3.031,
-     "v": -5.015
+     "u": -2.916,
+     "v": -5.356
     },
     {
-     "u": -2.213,
-     "v": -7.007
+     "u": -2.046,
+     "v": -7.325
     },
     {
-     "u": -1.088,
-     "v": -8.844
+     "u": -0.872,
+     "v": -9.132
     },
     {
-     "u": 0.329,
-     "v": -10.478
-    },
-    {
-     "u": 1.141,
-     "v": -11.2
+     "u": 0.592,
+     "v": -10.727
     },
     {
      "u": 2.014,
@@ -1206,100 +1202,96 @@
      "v": 8.854
     },
     {
-     "u": 8.26,
-     "v": 8.934
+     "u": 7.732,
+     "v": 9.095
     },
     {
-     "u": 7.474,
-     "v": 9.201
+     "u": 5.161,
+     "v": 10.439
     },
     {
-     "u": 5.468,
-     "v": 10.251
+     "u": 4.628,
+     "v": 10.869
     },
     {
-     "u": 4.877,
-     "v": 10.644
+     "u": 4.285,
+     "v": 11.397
     },
     {
-     "u": 4.429,
-     "v": 11.12
+     "u": 4.125,
+     "v": 12.024
     },
     {
-     "u": 4.187,
-     "v": 11.7
-    },
-    {
-     "u": 4.061,
-     "v": 13.499
+     "u": 4.064,
+     "v": 13.108
     },
     {
      "u": 4.138,
-     "v": 19.609
+     "v": 17.658
     },
     {
-     "u": 4.074,
-     "v": 25.788
+     "u": 4.076,
+     "v": 22.963
     },
     {
      "u": 4.229,
-     "v": 29.688
+     "v": 26.488
     },
     {
      "u": 4.199,
-     "v": 30.424
+     "v": 27.224
     },
     {
      "u": 4.049,
-     "v": 31.052
+     "v": 27.852
     },
     {
      "u": 3.726,
-     "v": 31.525
+     "v": 28.325
     },
     {
      "u": 3.483,
-     "v": 31.687
+     "v": 28.487
     },
     {
      "u": 2.829,
-     "v": 31.85
+     "v": 28.65
     },
     {
      "u": 1.126,
-     "v": 31.883
+     "v": 28.683
     },
     {
      "u": 0.168,
-     "v": 31.701
+     "v": 28.501
     },
     {
      "u": -0.457,
-     "v": 31.759
+     "v": 28.559
     },
     {
      "u": -1.177,
-     "v": 32.249
+     "v": 29.049
     },
     {
      "u": -2.455,
-     "v": 33.817
+     "v": 30.617
     },
     {
      "u": -3.337,
-     "v": 34.444
+     "v": 31.244
     },
     {
      "u": -4.043,
-     "v": 34.728
+     "v": 31.528
     },
     {
      "u": -4.812,
-     "v": 34.909
+     "v": 31.709
     },
     {
      "u": -5.616,
-     "v": 34.995
+     "v": 31.795
     }
    ]
   },
