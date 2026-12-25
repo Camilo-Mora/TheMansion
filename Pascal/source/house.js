@@ -229,6 +229,12 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
   const wm=c=>new THREE.MeshStandardMaterial({map:M.wood.map,color:c,roughness:.75,emissive:0xa57848,emissiveIntensity:.34}),tm=wm(0xf6d2a8),tm2=wm(0xffe4c2),tm3=wm(0xe0b080),iron=new THREE.MeshStandardMaterial({color:0x222222,roughness:.6,metalness:.4});
   const A=[],Bm=[],C=[],bolts=[],post=(x,z,y1,w=.14,d=.07)=>C.push(new THREE.BoxGeometry(w,y1-c1,d).translate(x,(c1+y1)/2,z));
   const prism=(l,q,z,t)=>{const s=new THREE.Shape(q.map(p=>new THREE.Vector2(X0+p[0],Y+p[1])));l.push(new THREE.ExtrudeGeometry(s,{depth:t,bevelEnabled:false}).translate(0,0,z-t/2))};
+  // a short beam of the two end slopes: two timbers side by side and two more directly under them, bolted. at: plan point p m in from the eave; side: across the beam
+  const short=(at,side,len,edge)=>{const end=Math.min(len,edge+1.5);for(const o of[-.036,.036]){const q=(p,y)=>{const[x,z]=at(p);return[x+side[0]*o,y,z+side[1]*o]};C.push(stick(q(0,mid(0)),q(len,mid(len)),.069,.148));{const a=q(0,mid(0)-h2),b=q(end,mid(end)-h2),low=stick(a,b,.069,.148);
+     if(end<len){const u=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)),L=u.length(),v=new THREE.Vector3(),at_=low.attributes.position;u.normalize();
+      for(let i=0;i<at_.count;i++){v.fromBufferAttribute(at_,i).sub(new THREE.Vector3(...a));const t=v.dot(u);if(t>L-.01&&v.y-u.y*t<0){v.addScaledVector(u,-.35).add(new THREE.Vector3(...a));at_.setXYZ(i,v.x,v.y,v.z)}}low.computeVertexNormals()}
+     A.push(low)}
+     for(let p=.25;p<end-(end<len?.45:.15);p+=.3){const[x,,z]=q(p,0);bolts.push(new THREE.BoxGeometry(.035,.012,.035).translate(x,und(p)-h2-.004,z))}}};
   // one truss: flat timber and sloping timbers in the middle layer, a pair of level timbers at each foot and the pairs of struts and posts outside them
   const truss=z=>{prism(A,TRUSS.tie,z,.07);const m=H-sd;
    prism(Bm,[[-sd,at-SL*sd],[m,at+SL*m],[m,at+SL*m+h2],[-sd,at-SL*sd+h2]],z,.07);prism(Bm,[[m,at+SL*m],[W-sd,at-SL*sd],[W-sd,at-SL*sd+h2],[m,at+SL*m+h2]],z,.07);
@@ -240,9 +246,11 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
      for(const o of[-.0355,.0355]){Bm.push(stick(P(0,mid(0),o),P(H,mid(H),o),.069,.148));A.push(stick(P(0,mid(0)-.155,o),P(4.8,mid(4.8)-.155,o),.069,.148))}
      for(let d=.2;d<4.75;d+=.141)bolts.push(new THREE.BoxGeometry(.05,.012,.05).translate(xe+e*d,und(d)-.161,ze+s*d));
      post(xe+e*1.97,ze+s*1.97,und(1.97)-.15,.2,.2);
-     for(const d of[.85,2.35,3.85]){for(const o of[-.036,.036])C.push(stick([xe,mid(0),ze+s*(d+o)],[xe+e*d,mid(d),ze+s*(d+o)],.069,.15));if(d>en)post(xe+e*sd,ze+s*d,und(sd)+.02)}}
-   for(const x of[.85,2.35,3.85,5.35,6.85,8.35,9.85]){const k=Math.min(x,W-x);for(const o of[-.036,.036])C.push(stick([xa+x+o,mid(0),ze],[xa+x+o,mid(k),ze+s*k],.069,.15));
-     if(x>sd&&x<W-sd)post(xa+x,ze+s*en,und(en)+.02,.14,.14)}}
+     for(const d of[.85,2.35,3.85])short(p=>[xe+e*p,ze+s*d],[0,1],d,sd)}
+   for(const x of[.85,2.35,3.85,5.35,6.85,8.35,9.85]){const k=Math.min(x,W-x);short(p=>[xa+x,ze+s*p],[1,0],k,en)}
+   // wall plates: timbers laid flat along the top of the concrete, under the lower short beams. 7 cm on the long sides, 10.5 cm (7 and 3.5) at the ends
+   bx(g,X0-.075,c1,ze+s*en-.075,X1+.075,c1+.105,ze+s*en+.075,tm3);
+   for(const x of[X0,X1]){const a=ze+s*(en-.075),b=ze+s*(H-.2);bx(g,x-.075,c1,Math.min(a,b),x+.075,c1+.07,Math.max(a,b),tm3)}}
   batch(g,A,tm3);batch(g,Bm,tm);batch(g,C,tm2);batch(g,bolts,iron);
   // boards on top, seen from below (along the house on the long slopes, across it on the two ends), a dark layer in their joints, and a metal sheet against the rain
   const quad=(l,p,t)=>{const v=[...p,...p.map(q=>[q[0],q[1]+t,q[2]])],F=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]],P=[],U=[];

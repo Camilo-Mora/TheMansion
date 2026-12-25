@@ -41,7 +41,7 @@
   "Beams and doors" is the view that shows them.
   "Four slopes on wood trusses" (TIMBER and TRUSS in `source/house.js`; chosen by Camilo) is exposed wood: 7 x 15 cm timbers, 25% slope, 19.7 x 10.7 m,
   seven trusses 1.5 m apart with the end ones doubled, and corner beams two timbers wide and two high, bolted. "Roof from inside" picks it.
-  The short beams at the two ends rest on small blocks on the concrete beams. Not engineered: the joint at the end trusses, wind and earthquake are open.
+  The short beams at the two ends have a second pair directly under them, from the eave to 1.5 m inside the column line, and rest on flat timber wall plates on the concrete (7 cm on the long sides, 10.5 cm at the ends, with a seat cut); the corner beams still sit on a short block. Not engineered: the joint at the end trusses, wind and earthquake are open.
   The concrete grid roof (GRID in `source/house.js`) has equal squares of about 1.15 m, ribs of 12 x 40 cm, the same overhang of one square
   on all four sides, and wood boards on top that show from below. Choosing it also picks the single column, so the doors stay between
   the columns (7.95 m opens), and turns the concrete plain cement grey. "Double column" brings back the four slopes.
@@ -60,6 +60,7 @@
   `versions/index before two-slope roof.html` is the viewer with the flat roof, before the two-slope one.
   `versions/index before steel tube roof.html` is the viewer before the steel tube version of the trusses.
   `versions/index before longer south beams.html` is the viewer when the beams were longer at the north end only.
+  `versions/index before lower short beams.html` is the viewer before the second beam under the short end beams.
   `versions/index before wood truss roof.html` is the viewer before the four slopes on wood trusses.
   `versions/index before concrete grid roof.html` is the viewer before the concrete grid roof.
   `versions/index before wider grid roof.html` is the viewer before the grid roof with the wider overhang on two sides.
