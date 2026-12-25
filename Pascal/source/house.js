@@ -15,8 +15,8 @@ const TRACK=.07,PLATE=.02,CONC={w:.15,y0:2.65,y1:3.25};                // concre
 // LIFT: the beams and roof sit this much higher in the concrete style, so the standard panel fits under the beam
 const PANE=.64,TUBE=.0254,TR=.04,LIFT=.13,span=n=>n*PANE+(n+1)*TUBE,PW=span(3),PH=span(4),PY=.05;
 // FLAT ROOF (concrete style only): wood trusses made from 7 x 15 cm timbers of 7 m. The upper timber rests on the concrete beams and the truss hangs between them,
-// with the lower timber level with the underside of the beams. The west and east beams run on past the north columns, over the doors parked outside, and carry two more trusses there. All in metres, not engineered.
-const FLAT={t:.07,h:.15,top:7,low:6.5,n:8,web:.068,ply:.015,over:2.12,edgeN:2.3,edgeS:1.1,edge:4.6,fall:.03,ceil:.06,bays:[9,8],
+// with the lower timber level with the underside of the beams. The west and east beams run on past the north columns, over the doors parked outside, and carry two more trusses there. The south end does the same, so the house stays symmetric. All in metres, not engineered.
+const FLAT={t:.07,h:.15,top:7,low:6.5,n:8,web:.068,ply:.015,over:2.12,edgeN:2.3,edgeS:2.3,edge:4.6,fall:.03,ceil:.06,bays:[9,8],
  slope:.10};   // slope: the two-slope version, where the upper timber is split at the ridge and each half runs to the eave in one piece. fall: the one-slope version, made with wedge strips
 // the same two-slope truss in welded steel: 10 x 10 cm square tube above and below, 5 x 5 cm for the zigzag. bays: trusses between the cross beams, plus one (9 and 8 match the wood; 5 and 4 would be enough for steel, with purlins)
 const STEEL={...FLAT,steel:true,t:.10,h:.10,web:.05,bays:[9,8]};
@@ -143,7 +143,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  for(const[a,b,c,d]of[[X0-.03,ZK,X0+.03,Z1],[X1-.03,ZK,X1+.03,Z1],[X0,Z1-.03,X1,Z1+.03]])bx(slope,a,TOP,b,c,yt,d,wood)}
  // ---- the two roofs on hanging trusses: SL is the slope of the upper timbers, 0 for the flat one. Heights are before LIFT, like the beams
  const T4=[[],[]];                                     // the north-west rain pipe stands beside the single [0] or the double [1] column
- for(const x of[X0,X1])bx(ext,x-CONC.w,CONC.y0,Z0-FLAT.over,x+CONC.w,CONC.y1,Z0-.2,col);
+ for(const x of[X0,X1]){bx(ext,x-CONC.w,CONC.y0,Z0-FLAT.over,x+CONC.w,CONC.y1,Z0-.2,col);bx(ext,x-CONC.w,CONC.y0,Z1+.2,x+CONC.w,CONC.y1,Z1+FLAT.over,col)}
  for(const[flat,SL,F]of[[hung.flat,0,FLAT],[hung.gable,FLAT.slope,FLAT],[hung.steel,STEEL.slope,STEEL]]){const pw=twin(flat),v=F.web/2+.001;T4[0].push(pw[0]);T4[1].push(pw[1]);const {y0:c0,y1:c1}=CONC,und=x=>SL*((X1-X0)/2-Math.abs(x-XC)),yd=c1+F.h,ZN=Z0-F.edgeN,ZX=Z1+F.edgeS,XW=XC-F.edge,XR=XC+F.edge,yTop=x=>yd+.07+(XR-x)*F.fall,wd=[],eave=[],ply=[],strap=[],brace=[];
   const box=(l,a,b,c,d,e,f)=>l.push(new THREE.BoxGeometry(d-a,e-b,f-c).translate((a+d)/2,(b+e)/2,(c+f)/2)),r=F.t/2,hi=c1+F.h/2,lo=c0+F.h/2,L=6.6,p=L/F.n;
   const top=z=>{if(SL)for(const s of[-1,1])wd.push(stick([XC,hi+und(XC),z],[XC+s*(F.edge-.03),hi+und(XC+F.edge-.03),z],F.t,F.h));else box(wd,XC-F.top/2,c1,z-r,XC+F.top/2,yd,z+r);for(const s of[-1,1]){const a=XC+s*2.1,b=XC+s*(F.edge-.03);if(!SL)box(eave,Math.min(a,b),c1,z+.052,Math.max(a,b),yd-.002,z+.122);if(F.steel)box(strap,XC+s*3.4-.1,c1,z-.12,XC+s*3.4+.1,c1+.014,z+.12);else for(const e of[-1,1])box(strap,XC+s*3.4-.025,c1-.02,z+e*(r+.004)-.004,XC+s*3.4+.025,c1+.12,z+e*(r+.004)+.004)}};
@@ -152,8 +152,9 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
    for(const s of[-1,1]){box(wd,XC+s*(F.low/2-v)-v+.002,c0+F.h,z-v+.002,XC+s*(F.low/2-v)+v-.002,c1+und(XC+F.low/2-v),z+v-.002);plate(s*(F.low/2-.14),yd-.32,yd-.02,.14);plate(s*(F.low/2-.1),c0+.02,c0+.25,.1)}};
   // whole bays between the cross beams, so no truss meets a beam. On the cross beams the roof rests on a single timber
   const rows=[[Z0-2,Z0-.95]];for(const[a,b,n]of[[Z0,ZK,F.bays[0]],[ZK,Z1,F.bays[1]]])rows.push(Array.from({length:n-1},(_,i)=>a+(b-a)*(i+1)/n));
+  rows.push([Z1+.95,Z1+2]);
   for(const q of rows){q.forEach(truss);for(let i=1;i<q.length;i++)for(const x of[XC-1.1,XC+1.1])for(const[a,b]of[[c0+.08,yd-.08+und(x)],[yd-.08+und(x),c0+.08]])brace.push(stick([x,a,q[i-1]+r],[x,b,q[i]-r],F.steel?.025:.045,F.steel?.025:.045))}
-  top(Z0);top(ZK);for(let x=XC-4.2;x<XC+4.3;x+=1.2)box(eave,x-r,c1+und(x)-(SL?.01:0),rows[2].at(-1)+(F.steel?r:.13),x+r,yd-.002+und(x)-(SL?.01:0),ZX-.03);
+  top(Z0);top(ZK);top(Z1);
   const tw=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xf0d2ac,roughness:.75,emissive:0x9a6a3a,emissiveIntensity:.16});const fm=F.steel?steel:tw;batch(flat,wd,fm);batch(flat,eave,fm);batch(flat,brace,fm);batch(flat,strap,zinc);batch(flat,ply,new THREE.MeshStandardMaterial({color:0xc39a66,roughness:.8}));
   // deck: pine boards, wedge strips that let the rain run east, metal sheet with standing seams, a gutter on the east edge
   const wedge=(x0,x1,z0,z1,a,b,m)=>{const g=new THREE.BoxGeometry(x1-x0,1,z1-z0).translate((x0+x1)/2,0,(z0+z1)/2),q=g.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,(q.getY(i)>0?b:a)(q.getX(i)));g.computeVertexNormals();return add(flat,g,m)};
