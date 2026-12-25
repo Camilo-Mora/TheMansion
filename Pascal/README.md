@@ -12,6 +12,15 @@
   north panel (14 standard panels are left). It exists only with concrete beams; the check box turns it off and
   brings back the glass, the iron stove and the fourth sofa. A niche for firewood sits under the fire.
   Sizes are at the top of `source/fireplace.js`.
+  "Double column" (concrete beams only) splits the north-west column into two legs of 30 x 40 cm with a 32 cm gap. The five
+  west doors slide through it and park on the terrace, so the full 10 m opens. Off: single column, 7.95 m opens.
+  With the fireplace off and the double column on, the first north panel overlaps the inner leg: that glass still needs its own width.
+  The Roof row switches between the four slopes and three roofs on trusses (concrete beams only): flat in wood, two gentle slopes in wood,
+  and the same two slopes in welded 10 x 10 cm square steel tube (5 x 5 cm zigzag, STEEL in `source/house.js`). Each wood truss is made from
+  7 x 15 cm timbers of 7 m: the upper one rests on the concrete beams, the lower one hangs level with their underside. 17 trusses, about
+  1.1 m apart, 3% fall to the east. The two-slope one keeps the lower timber flat and splits the upper one at
+  the ridge, 10% each way, with a gutter on both sides. With the truss roofs the west and east beams run 1.9 m past the north columns, over the doors parked
+  outside, so the steel frame goes. Sizes are at the top of `source/house.js` (FLAT). "Roof trusses" is the view from inside.
   "Beams and doors" is the view that shows them. Beam sizes are estimates, not engineered.
 - `versions/`: older copies. To undo the road work completely, copy
   `versions/index before roads.html` over `index.html`.
@@ -21,6 +30,10 @@
   `versions/index before low walls under windows.html` is the viewer when the bedroom and corridor windows reached the floor.
   `versions/index before fireplace.html` is the viewer before the wall fireplace.
   `versions/index with pale brick fireplace.html` is the first fireplace, in pale brick.
+  `versions/index before double column.html` is the viewer before the double column.
+  `versions/index before flat roof.html` is the viewer before the flat roof and the longer beams.
+  `versions/index before two-slope roof.html` is the viewer with the flat roof, before the two-slope one.
+  `versions/index before steel tube roof.html` is the viewer before the steel tube version of the trusses.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
   `versions/index before grass roof garage.html` is the viewer before the curved garage.
 - `road options/`: the maps used to compare the roads.

@@ -14,18 +14,27 @@ const TRACK=.07,PLATE=.02,CONC={w:.15,y0:2.65,y1:3.25};                // concre
 // STANDARD PANEL (concrete style): 3 x 4 square panes of 64 cm glass in 1 inch square tube, 2.02 x 2.69 m. Everything glazed on the main floor uses it, or the same square pane.
 // LIFT: the beams and roof sit this much higher in the concrete style, so the standard panel fits under the beam
 const PANE=.64,TUBE=.0254,TR=.04,LIFT=.13,span=n=>n*PANE+(n+1)*TUBE,PW=span(3),PH=span(4),PY=.05;
+// FLAT ROOF (concrete style only): wood trusses made from 7 x 15 cm timbers of 7 m. The upper timber rests on the concrete beams and the truss hangs between them,
+// with the lower timber level with the underside of the beams. The west and east beams run on past the north columns, over the doors parked outside, and carry two more trusses there. All in metres, not engineered.
+const FLAT={t:.07,h:.15,top:7,low:6.5,n:8,web:.068,ply:.015,over:2.12,edgeN:2.3,edgeS:1.1,edge:4.6,fall:.03,ceil:.06,bays:[9,8],
+ slope:.10};   // slope: the two-slope version, where the upper timber is split at the ridge and each half runs to the eave in one piece. fall: the one-slope version, made with wedge strips
+// the same two-slope truss in welded steel: 10 x 10 cm square tube above and below, 5 x 5 cm for the zigzag. bays: trusses between the cross beams, plus one (9 and 8 match the wood; 5 and 4 would be enough for steel, with purlins)
+const STEEL={...FLAT,steel:true,t:.10,h:.10,web:.05,bays:[9,8]};
 export const FEET=[X0-OUT,Z0-OUT,X1+OUT,Z1+OUT];
 export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const steel=new THREE.MeshStandardMaterial({color:0x2f3336,roughness:.45,metalness:.55}),sheet=new THREE.MeshStandardMaterial({color:0x4b4f50,roughness:.55,metalness:.35}),
   col=new THREE.MeshStandardMaterial({map:M.deck.map,color:0xd8d4ca,roughness:.85}),white=M.white,wood=M.wood;
  const pine=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xffffff,roughness:.8,emissive:0xc99a5e,emissiveIntensity:.32}),beamW=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xb98a66,roughness:.7});
- const roof=new THREE.Group();upper.add(roof);
+ const roof=new THREE.Group(),slope=new THREE.Group(),hung={flat:new THREE.Group(),gable:new THREE.Group(),steel:new THREE.Group()};upper.add(roof);roof.add(slope,...Object.values(hung));           // four roofs over the same beams, only one shows
  const style={};for(const k of['now','bolt','conc']){const q=style[k]={beams:new THREE.Group(),shut:new THREE.Group(),open:new THREE.Group(),track:new THREE.Group()};roof.add(q.beams);upper.add(q.shut,q.open,q.track)}
  const xz=(u,v)=>[u,-v];
  // exterior walls exist twice: 'old' windows for the two steel styles, 'std' panels for the concrete style. The flat ceiling stays at its height when the roof goes up
  const wallG={old:new THREE.Group(),std:new THREE.Group()},ceil=new THREE.Group();upper.add(wallG.old,wallG.std);roof.add(ceil);
  // fireplace: fire holds the new wall and its chimney, noFire what it replaces (one north panel, the iron stove, the sofa in front of it). The chimney top lifts off with the roof
  const fire=[new THREE.Group(),new THREE.Group()],noFire=[new THREE.Group(),new THREE.Group()],pane1=new THREE.Group();upper.add(fire[0],noFire[0]);roof.add(fire[1],noFire[1]);wallG.std.add(pane1);fire[1].position.y=-LIFT;
+ // DOUBLE COLUMN (concrete style, check box): the north-west column is two legs of 30 x 40 cm with a 32 cm gap. The five west doors slide through the gap and park on the terrace, in a steel frame.
+ // Every part that differs is made twice: [0] single column, [1] double column. NZ: outer end of the parked doors, NE: outer end of the frame
+ const twin=p=>{const r=[new THREE.Group(),new THREE.Group()];p.add(...r);return r},T2={beams:twin(style.conc.beams),shut:twin(style.conc.shut),open:twin(style.conc.open),track:twin(style.conc.track),wall:twin(wallG.std)},LEG=.31,frame=new THREE.Group(),ext=new THREE.Group(),pipes=new THREE.Group(),T3=twin(pipes),NZ=Z0+.13-PW,NE=NZ-.12;T2.track[1].add(frame);style.conc.beams.add(ext,pipes);   // frame: steel frame around the parked doors, not needed under the longer beams (ext)
  // a panel of nx by ny square panes; al: it runs along z, line: middle of the tube, t0,y0: its lowest corner
  const grid=(g,al,line,t0,y0,nx,ny)=>{const b=(a0,h0,a1,h1,r,m,o)=>al?bx(g,line-r,h0,a0,line+r,h1,a1,m,o):bx(g,a0,h0,line-r,a1,h1,line+r,m,o),w=span(nx),h=span(ny),s=PANE+TUBE,r=TUBE/2;
   for(let i=0;i<=nx;i++)b(t0+i*s,y0,t0+i*s+TUBE,y0+h,r,steel);for(let i=0;i<=ny;i++)b(t0,y0+i*s,t0+w,y0+i*s+TUBE,r,steel);b(t0+TUBE,y0+TUBE,t0+w-TUBE,y0+h-TUBE,.003,M.glass,{cast:false})};
@@ -52,7 +61,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   const l=ops.filter(o=>!(e&&o.sillCm<10)).map(o=>o.kind!=='window'?o:o.widthCm>=200?full(o):small(o));return e?[{bay:true,c:5.1,widthCm:1020},...l]:l};
  for(const w of P.walls)for(const v of outer(w)?['old','std']:['all']){const G=wallG[v]||upper,[a,b]=[xz(w.a.u,w.a.v),xz(w.b.u,w.b.v)],al=a[0]===b[0],k=al?1:0,L=Math.abs(b[k]-a[k]),s=Math.sign(b[k]-a[k]),ex=outer(w),t=ex?.1:.075,stub=L<1;
   const all=P.openings.filter(o=>P.walls.find(q=>q.id===o.wallId)===w).map(o=>({...o,c:o.offsetT*L})).sort((p,q)=>p.c-q.c),ops=v==='std'?std(w,all,L):all;
-  const piece=(p,q,y0,y1)=>{if(q-p<.012||y1-y0<.012)return;const m=a[k]+s*p,n=a[k]+s*q,thin=v!=='std'&&ex&&q-p<.32,mt=thin?steel:ex?M.stone:white,r=thin?.05:t;const B=al?[a[0]-r,m,a[0]+r,n]:[m,a[1]-r,n,a[1]+r];
+  const piece=(p,q,y0,y1)=>{if(q-p<.012||y1-y0<.012)return;const gap=v==='std'&&al&&a[0]===X0&&q<.25,G=gap?T2.wall[0]:wallG[v]||upper;const m=a[k]+s*p,n=a[k]+s*q,thin=v!=='std'&&ex&&q-p<.32,mt=thin?steel:ex?M.stone:white,r=thin?.05:t;const B=al?[a[0]-r,m,a[0]+r,n]:[m,a[1]-r,n,a[1]+r];
    bx(G,Math.min(B[0],B[2]),y0,Math.min(B[1],B[3]),Math.max(B[0],B[2]),y1,Math.max(B[1],B[3]),mt);
    if(ex&&!thin){const inn=al?(a[0]===X0?1:-1):(a[1]===Z0?1:-1);if(al)bx(G,a[0]+inn*r,y0,Math.min(m,n),a[0]+inn*(r+.02),y1,Math.max(m,n),white);else bx(G,Math.min(m,n),y0,a[1]+inn*r,Math.max(m,n),y1,a[1]+inn*(r+.02),white)}};
   let e=ops.length?0:stub?0:-.075;const end=ops.length||stub?L:L+.075;
@@ -71,11 +80,13 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   const four=(k,x0,dir,zp,h)=>{for(let i=0;i<4;i++){leaf(style[k].shut,a-.025+i*W,x0+dir*TRACK*i,h);leaf(style[k].open,zp,x0+dir*TRACK*i,h)}};
   // steel: the tracks run past the column and along the corridor wall. concrete: see the standard panels below
   four('bolt',X0-.2-PLATE-.035,-1,ZK+.25,TOP-.06);
-  // concrete: five standard panels on the west side, each in its own 4 x 4 cm open channel, all stacked at the living room (north) column when open. The east side has the same five panels, shut
-  const zz=i=>a+TUBE+i*(PW-TR),yt=CONC.y0+LIFT,side=(x0,s,shut,open)=>{for(let i=0;i<5;i++){const x=x0+s*(2-i)*TR;grid(shut,true,x,zz(i),PY,3,4);if(open)grid(open,true,x,zz(0),PY,3,4);
-    bx(style.conc.track,x-.018,0,a,x+.018,PY,ZK-.2,steel);bx(style.conc.track,x-.018,yt-TR,a,x+.018,yt,ZK-.2,steel)}
-   for(const z of[a,ZK-.2-TUBE])bx(style.conc.track,x0-.1,PY,z,x0+.1,yt-TR,z+TUBE,steel)};
-  side(X0,-1,style.conc.shut,style.conc.open);side(X1,1,wallG.std);
+  // concrete: five standard panels on the west side, each in its own 4 x 4 cm open channel, all stacked at the living room (north) column when open, or outside with the double column. The east side has the same five panels, shut
+  const zz=i=>a+TUBE+i*(PW-TR),yt=CONC.y0+LIFT,side=(x0,s,shut,open,track,dbl)=>{const e=dbl?NE:a;for(let i=0;i<5;i++){const x=x0+s*(2-i)*TR;grid(shut,true,x,zz(i),PY,3,4);if(open)grid(open,true,x,dbl?NZ:zz(0),PY,3,4);
+    bx(track,x-.018,0,e,x+.018,PY,ZK-.2,steel);bx(track,x-.018,yt-TR,e,x+.018,yt,ZK-.2,steel)}
+   for(const z of dbl?[ZK-.2-TUBE]:[a,ZK-.2-TUBE])bx(track,x0-.1,PY,z,x0+.1,yt-TR,z+TUBE,steel);
+   if(dbl){bx(shut,x0-.15,PY,a,x0+.15,yt-TR,a+.02,steel);bx(open,x0-.15,PY,NZ-.02,x0+.15,yt-TR,NZ,steel);                 // strip on the first door, closes the gap between the legs
+    for(const s of[-1,1])bx(frame,x0+s*.15-.03,0,NE-.06,x0+s*.15+.03,yt+.06,NE,steel);for(const z of[NE-.06,NE+.75])bx(frame,x0-.18,yt,z,x0+.18,yt+.06,z+.06,steel)}};
+  for(const k of[0,1])side(X0,-1,T2.shut[k],T2.open[k],T2.track[k],k===1);side(X1,1,wallG.std,null,style.conc.track);
   // north side: three standard panels between four 10 x 10 cm posts
   {const p=.1,x0=(X0+X1-3*PW-4*p)/2;for(let i=0;i<4;i++){const x=x0+i*(PW+p);bx(wallG.std,x,0,Z0-p/2,x+p,yt,Z0+p/2,steel);if(i<3)grid(i?wallG.std:pane1,false,Z0,x+p,PY,3,4)}
    buildFireplace({inn:fire[0],up:fire[1],add,bx,a:X0+.2,b:x0+p+PW,z:Z0,top:yt});
@@ -84,7 +95,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  // ---- columns and the steel ring
  const cols=P.objects.filter(o=>o.kind==='fp-column').map(o=>xz(o.u,o.v));
  // current style: each beam is bolted to one side of the columns and rests on a small steel seat, so two beams never meet at a corner
- const ctop=TOP+BEAM+.03,bolts=[],zinc=new THREE.MeshStandardMaterial({color:0x9aa0a3,roughness:.4,metalness:.7});for(const[x,z]of cols){bx(upper,x-.2,0,z-.2,x+.2,ctop,z+.2,col);bx(roof,x-.12,ctop,z-.12,x+.12,YW+.0,z+.12,steel)}
+ const ctop=TOP+BEAM+.03,bolts=[],zinc=new THREE.MeshStandardMaterial({color:0x9aa0a3,roughness:.4,metalness:.7});const nw=(x,z)=>x===X0&&Math.abs(z-Z0)<.01;for(const[x,z]of cols){if(nw(x,z)){for(const g of[wallG.old,T2.wall[0]])bx(g,x-.2,0,z-.2,x+.2,ctop,z+.2,col);for(const s of[-1,1])bx(T2.wall[1],x+s*LEG-.15,0,z-.203,x+s*LEG+.15,CONC.y0+LIFT,z+.203,col)}else bx(upper,x-.2,0,z-.2,x+.2,ctop,z+.2,col);bx(slope,x-.12,ctop,z-.12,x+.12,YW+.0,z+.12,steel)}
  {const y0=TOP,y1=TOP+BEAM,near=(p,al)=>cols.filter(c=>al?Math.abs(c[0]-p)<.01:Math.abs(c[1]-p)<.01);
   const I=(al,line,side,from,to)=>{const c=line+side*SIDE,b=(a0,lo,a1,hi,r0,r1,m=steel)=>al?bx(style.now.beams,Math.min(r0,r1),lo,a0,Math.max(r0,r1),hi,a1,m):bx(style.now.beams,a0,lo,Math.min(r0,r1),a1,hi,Math.max(r0,r1),m),g=(a0,lo,a1,hi,r)=>b(a0,lo,a1,hi,c-r,c+r);
    g(from,y0,to,y0+.02,.1);g(from,y1-.02,to,y1,.1);g(from,y0,to,y1,.012);
@@ -104,7 +115,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   J(true,X0,-1,Z0-.2,Z1+.2);J(true,X1,1,Z0-.2,Z1+.2);J(false,Z0,-1,X0-.2,X1+.2);J(false,Z1,1,X0-.2,X1+.2);J(false,ZK,1,X0-.19,X1+.19);batch(style.bolt.beams,nuts,zinc);
   // concrete style: one ring poured with the columns, and one beam across at the inner columns
   const{w,y0:c0,y1:c1}=CONC,cb=(a,b,c,d)=>bx(style.conc.beams,a,c0,b,c,c1,d,col);for(const x of[X0,X1])for(const[p,q]of[[Z0,ZK],[ZK,Z1]])cb(x-w,p+.2,x+w,q-.2);for(const z of[Z0,ZK,Z1])cb(X0+.2,z-w,X1-.2,z+w);
-  for(const[x,z]of cols)bx(style.conc.beams,x-.2,ctop-LIFT,z-.2,x+.2,c1,z+.2,col)}
+  for(const[x,z]of cols){const n=nw(x,z);bx(n?T2.beams[0]:style.conc.beams,x-.2,ctop-LIFT,z-.2,x+.2,c1,z+.2,col);if(n)bx(T2.beams[1],x-LEG-.15,c0,z-.203,x+LEG+.15,c1,z+.203,col)}}
  // ---- roof: four slopes
  const XE=X0-OUT,XF=X1+OUT,ZE=Z0-OUT,ZF=Z1+OUT,H=(XF-XE)/2,XC=(XE+XF)/2,ZR=ZE+H,ZS=ZF-H,yb=d=>YW+(d-OUT)*TAN;      // d = distance in from the edge
  const raf=[],hip=[],ties=[],plate=[],cy=RAFT/2/Math.cos(Math.atan(TAN)),R=(a,b,da,db,w=.1,l=raf)=>l.push(stick([a[0],yb(da)+cy,a[1]],[b[0],yb(db)+cy,b[1]],w,RAFT));
@@ -115,21 +126,55 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  for(const[z0,z1]of[[ZE,ZR],[ZF,ZS]]){R([XC,z0],[XC,z1],.03,H);const s=Math.sign(z1-z0);for(const d of[H/2]){for(const x of[XE+d,XF-d])R([x,z0],[x,z0+s*d],.03,d);for(const[x,e]of[[XE,1],[XF,-1]])R([x,z0+s*d],[x+e*d,z0+s*d],.03,d)}
   for(const[x,e]of[[XE,1],[XF,-1]])for(const o of[-.045,.045])hip.push(stick([x+o,yb(0)+cy-.02,z0],[XC+o,yb(H)+cy-.02,z1],.05,.26));
   for(const x of[XE,XF])plate.push(stick([x,yb(0)+cy-.02,z0],[XC,yb(H)+cy-.02,z1],.02,.28))}
- batch(roof,raf,beamW);batch(roof,hip,beamW);batch(roof,ties,steel);batch(roof,plate,steel);roof.add(new THREE.Group());
- add(roof,stick([XC,yb(H)+cy,ZR],[XC,yb(H)+cy,ZS],.05,.3),steel);
+ batch(slope,raf,beamW);batch(slope,hip,beamW);batch(slope,ties,steel);batch(slope,plate,steel);slope.add(new THREE.Group());
+ add(slope,stick([XC,yb(H)+cy,ZR],[XC,yb(H)+cy,ZS],.05,.3),steel);
  const face=(dy,m,grow=0)=>{const q=[[XE,ZE],[XF,ZE],[XF,ZF],[XE,ZF]].map(p=>[p[0]+Math.sign(p[0]-XC)*grow,yb(-grow)+dy,p[1]+(p[1]<(Z0+Z1)/2?-grow:grow)]),a=[XC,yb(H)+dy,ZR],b=[XC,yb(H)+dy,ZS],T=[];const t=(...v)=>T.push(...v.flat());
-  t(q[0],a,q[1]);t(q[1],a,b);t(q[1],b,q[2]);t(q[2],b,q[3]);t(q[3],b,a);t(q[3],a,q[0]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(T),3));const mm=m.clone();mm.side=2;return add(roof,g,mm)};
+  t(q[0],a,q[1]);t(q[1],a,b);t(q[1],b,q[2]);t(q[2],b,q[3]);t(q[3],b,a);t(q[3],a,q[0]);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(T),3));const mm=m.clone();mm.side=2;return add(slope,g,mm)};
  const D0=RAFT/Math.cos(Math.atan(TAN))+.005,D1=D0+.17;face(D0,pine);face(D1,sheet,.06);
- const edge=(l,m)=>l.forEach(([a,b,c,d,y0,y1])=>bx(roof,a,y0,b,c,y1,d,m)),yE=yb(0)+D0;
+ const edge=(l,m)=>l.forEach(([a,b,c,d,y0,y1])=>bx(slope,a,y0,b,c,y1,d,m)),yE=yb(0)+D0;
  edge([[XE-.04,ZE-.04,XF+.04,ZE,yE-.1,yE+.16],[XE-.04,ZF,XF+.04,ZF+.04,yE-.1,yE+.16],[XE-.04,ZE,XE,ZF,yE-.1,yE+.16],[XF,ZE,XF+.04,ZF,yE-.1,yE+.16]],wood);
  edge([[XE-.18,ZE-.18,XF+.18,ZE-.05,yE+.02,yE+.14],[XE-.18,ZF+.05,XF+.18,ZF+.18,yE+.02,yE+.14],[XE-.18,ZE-.05,XE-.05,ZF+.05,yE+.02,yE+.14],[XF+.05,ZE-.05,XF+.18,ZF+.05,yE+.02,yE+.14]],steel);        // gutters
  {const s=[],y=d=>yb(d)+D1+.025;for(const[z0,z1]of[[ZE,ZR],[ZF,ZS]])for(const x of[XE,XF])s.push(stick([x,y(0),z0],[XC,y(H),z1],.22,.03));s.push(stick([XC,y(H),ZR-.05],[XC,y(H),ZS+.05],.26,.05));
   for(let z=ZE+.6;z<ZF-.2;z+=.6){const d=Math.min(z-ZE,ZF-z,H);for(const[x,e]of[[XE,1],[XF,-1]])s.push(stick([x,y(0),z],[x+e*d,y(d),z],.025,.035))}
-  for(let x=XE+.6;x<XF-.2;x+=.6){const d=Math.min(x-XE,XF-x);for(const[z,e]of[[ZE,1],[ZF,-1]])s.push(stick([x,y(0),z],[x,y(d),z+e*d],.025,.035))}batch(roof,s,sheet)}
- for(const[x,z,gx,gz]of[[X0-.27,Z0-.05,XE-.1,ZE-.1],[X1+.27,Z0-.05,XF+.1,ZE-.1],[X0-.27,Z1+.05,XE-.1,ZF+.1],[X1+.27,Z1+.05,XF+.1,ZF+.1]]){add(roof,stick([gx,yE+.03,gz],[x,TOP-.35,z],.07,.07),steel);add(roof,new THREE.CylinderGeometry(.045,.045,TOP-.3+LIFT,10).translate(x,(TOP-.3-LIFT)/2,z),steel)}
+  for(let x=XE+.6;x<XF-.2;x+=.6){const d=Math.min(x-XE,XF-x);for(const[z,e]of[[ZE,1],[ZF,-1]])s.push(stick([x,y(0),z],[x,y(d),z+e*d],.025,.035))}batch(slope,s,sheet)}
+ for(const[x,z,gx,gz,G=slope]of[...[style.now.beams,style.bolt.beams,T3[0]].map(g=>[X0-.27,Z0-.05,XE-.1,ZE-.1,g]),[X0-.53,Z0-.05,XE-.1,ZE-.1,T3[1]],[X1+.27,Z0-.05,XF+.1,ZE-.1],[X0-.27,Z1+.05,XE-.1,ZF+.1],[X1+.27,Z1+.05,XF+.1,ZF+.1]]){add(G,stick([gx,yE+.03,gz],[x,TOP-.35,z],.07,.07),steel);add(G,new THREE.CylinderGeometry(.045,.045,TOP-.3+LIFT,10).translate(x,(TOP-.3-LIFT)/2,z),steel)}
  // above the wall line: glass around the living room, boards around the rest
- {const yt=YW+D0-.02;glaze(roof,X0,Z0+.2,X0,ZK-.2,TOP,yt,2.6);glaze(roof,X1,Z0+.2,X1,ZK-.2,TOP,yt,2.6);glaze(roof,X0+.2,Z0,X1-.2,Z0,TOP,yt,2.6);
- for(const[a,b,c,d]of[[X0-.03,ZK,X0+.03,Z1],[X1-.03,ZK,X1+.03,Z1],[X0,Z1-.03,X1,Z1+.03]])bx(roof,a,TOP,b,c,yt,d,wood)}
+ {const yt=YW+D0-.02;glaze(slope,X0,Z0+.2,X0,ZK-.2,TOP,yt,2.6);glaze(slope,X1,Z0+.2,X1,ZK-.2,TOP,yt,2.6);glaze(slope,X0+.2,Z0,X1-.2,Z0,TOP,yt,2.6);
+ for(const[a,b,c,d]of[[X0-.03,ZK,X0+.03,Z1],[X1-.03,ZK,X1+.03,Z1],[X0,Z1-.03,X1,Z1+.03]])bx(slope,a,TOP,b,c,yt,d,wood)}
+ // ---- the two roofs on hanging trusses: SL is the slope of the upper timbers, 0 for the flat one. Heights are before LIFT, like the beams
+ const T4=[[],[]];                                     // the north-west rain pipe stands beside the single [0] or the double [1] column
+ for(const x of[X0,X1])bx(ext,x-CONC.w,CONC.y0,Z0-FLAT.over,x+CONC.w,CONC.y1,Z0-.2,col);
+ for(const[flat,SL,F]of[[hung.flat,0,FLAT],[hung.gable,FLAT.slope,FLAT],[hung.steel,STEEL.slope,STEEL]]){const pw=twin(flat),v=F.web/2+.001;T4[0].push(pw[0]);T4[1].push(pw[1]);const {y0:c0,y1:c1}=CONC,und=x=>SL*((X1-X0)/2-Math.abs(x-XC)),yd=c1+F.h,ZN=Z0-F.edgeN,ZX=Z1+F.edgeS,XW=XC-F.edge,XR=XC+F.edge,yTop=x=>yd+.07+(XR-x)*F.fall,wd=[],eave=[],ply=[],strap=[],brace=[];
+  const box=(l,a,b,c,d,e,f)=>l.push(new THREE.BoxGeometry(d-a,e-b,f-c).translate((a+d)/2,(b+e)/2,(c+f)/2)),r=F.t/2,hi=c1+F.h/2,lo=c0+F.h/2,L=6.6,p=L/F.n;
+  const top=z=>{if(SL)for(const s of[-1,1])wd.push(stick([XC,hi+und(XC),z],[XC+s*(F.edge-.03),hi+und(XC+F.edge-.03),z],F.t,F.h));else box(wd,XC-F.top/2,c1,z-r,XC+F.top/2,yd,z+r);for(const s of[-1,1]){const a=XC+s*2.1,b=XC+s*(F.edge-.03);if(!SL)box(eave,Math.min(a,b),c1,z+.052,Math.max(a,b),yd-.002,z+.122);if(F.steel)box(strap,XC+s*3.4-.1,c1,z-.12,XC+s*3.4+.1,c1+.014,z+.12);else for(const e of[-1,1])box(strap,XC+s*3.4-.025,c1-.02,z+e*(r+.004)-.004,XC+s*3.4+.025,c1+.12,z+e*(r+.004)+.004)}};
+  const truss=z=>{top(z);box(wd,XC-F.low/2,c0,z-r,XC+F.low/2,c0+F.h,z+r);const P=(x,y)=>[XC+x,y,z],plate=(x,y0,y1,q)=>{if(!F.steel)for(const e of[-1,1])box(ply,XC+x-q,y0,z+e*(r+F.ply/2)-F.ply/2,XC+x+q,y1,z+e*(r+F.ply/2)+F.ply/2)};
+   for(let i=0;i<F.n;i++){const x=-L/2+i*p,m=x+p/2,h=x=>hi+und(XC+x);wd.push(stick(P(x+(i?0:.06),h(x)),P(m,lo),F.web,F.web),stick(P(m,lo),P(x+p-(i<F.n-1?0:.06),h(x+p)),F.web,F.web));plate(m,c0+.03,c0+.24,.13);if(i)plate(x,yd-.24+und(XC+x),yd-.03+und(XC+x),i===F.n/2&&SL?.2:.13)}
+   for(const s of[-1,1]){box(wd,XC+s*(F.low/2-v)-v+.002,c0+F.h,z-v+.002,XC+s*(F.low/2-v)+v-.002,c1+und(XC+F.low/2-v),z+v-.002);plate(s*(F.low/2-.14),yd-.32,yd-.02,.14);plate(s*(F.low/2-.1),c0+.02,c0+.25,.1)}};
+  // whole bays between the cross beams, so no truss meets a beam. On the cross beams the roof rests on a single timber
+  const rows=[[Z0-2,Z0-.95]];for(const[a,b,n]of[[Z0,ZK,F.bays[0]],[ZK,Z1,F.bays[1]]])rows.push(Array.from({length:n-1},(_,i)=>a+(b-a)*(i+1)/n));
+  for(const q of rows){q.forEach(truss);for(let i=1;i<q.length;i++)for(const x of[XC-1.1,XC+1.1])for(const[a,b]of[[c0+.08,yd-.08+und(x)],[yd-.08+und(x),c0+.08]])brace.push(stick([x,a,q[i-1]+r],[x,b,q[i]-r],F.steel?.025:.045,F.steel?.025:.045))}
+  top(Z0);top(ZK);for(let x=XC-4.2;x<XC+4.3;x+=1.2)box(eave,x-r,c1+und(x)-(SL?.01:0),rows[2].at(-1)+(F.steel?r:.13),x+r,yd-.002+und(x)-(SL?.01:0),ZX-.03);
+  const tw=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xf0d2ac,roughness:.75,emissive:0x9a6a3a,emissiveIntensity:.16});const fm=F.steel?steel:tw;batch(flat,wd,fm);batch(flat,eave,fm);batch(flat,brace,fm);batch(flat,strap,zinc);batch(flat,ply,new THREE.MeshStandardMaterial({color:0xc39a66,roughness:.8}));
+  // deck: pine boards, wedge strips that let the rain run east, metal sheet with standing seams, a gutter on the east edge
+  const wedge=(x0,x1,z0,z1,a,b,m)=>{const g=new THREE.BoxGeometry(x1-x0,1,z1-z0).translate((x0+x1)/2,0,(z0+z1)/2),q=g.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,(q.getY(i)>0?b:a)(q.getX(i)));g.computeVertexNormals();return add(flat,g,m)};
+  if(SL){for(const[p,q]of[[XW,XC],[XC,XR]]){wedge(p,q,ZN,ZX,x=>yd+und(x),x=>yd+und(x)+.03,pine);const p1=p===XW?p-.05:p,q1=q===XR?q+.05:q;wedge(p1,q1,ZN-.05,ZX+.05,x=>yd+und(x)+.03,x=>yd+und(x)+.09,sheet);
+    for(const z of[ZN,ZX])wedge(p,q,z-.02,z+.02,x=>yd+und(x)-.13,x=>yd+und(x)+.03,wood);
+    for(const z of[ZK,Z1])wedge(Math.max(p,X0),Math.min(q,X1),z-.03,z+.03,()=>c1,x=>yd+und(x),z===ZK?white:wood);
+    wedge(Math.max(p,X0),Math.min(q,X1),Z0-.05,Z0-.042,()=>c1,x=>yd+und(x),M.glass).castShadow=false}
+   const s=[],y=x=>yd+und(x)+.105;for(let z=ZN+.4;z<ZX;z+=.45)for(const x of[XW-.05,XR+.05])s.push(stick([x,y(x),z],[XC,y(XC),z],.025,.035));for(const p of[XC-.16,XC])wedge(p,p+.16,ZN-.05,ZX+.05,x=>yd+und(x)+.09,x=>yd+und(x)+.135,sheet);batch(flat,s,sheet);
+   for(const[e,xe]of[[-1,XW],[1,XR]]){const ye=yd+und(xe);bx(flat,Math.min(xe,xe+e*.04),ye-.15,ZN,Math.max(xe,xe+e*.04),ye+.03,ZX,wood);bx(flat,Math.min(xe+e*.05,xe+e*.18),ye-.05,ZN-.05,Math.max(xe+e*.05,xe+e*.18),ye+.07,ZX+.05,steel);
+    const pipe=(g,x,z)=>{add(g,stick([xe+e*.1,ye-.04,z],[x,TOP-.1,z],.07,.07),steel);add(g,new THREE.CylinderGeometry(.045,.045,TOP-.05+LIFT,10).translate(x,(TOP-.05-LIFT)/2,z),steel)};
+    if(e>0)for(const z of[Z0-.05,Z1+.05])pipe(flat,X1+.27,z);else{pipe(flat,X0-.27,Z1+.05);pipe(pw[0],X0-.27,Z0-.05);pipe(pw[1],X0-.53,Z0-.05)}}
+  }else{
+  bx(flat,XW,yd,ZN,XR,yd+.03,ZX,pine);
+  wedge(XW,XR,ZN,ZX,()=>yd+.03,yTop,wood);wedge(XW-.05,XR+.05,ZN-.05,ZX+.05,yTop,x=>yTop(x)+.05,sheet);
+  {const s=[];for(let z=ZN+.4;z<ZX;z+=.45)s.push(stick([XW-.05,yTop(XW-.05)+.065,z],[XR+.05,yTop(XR+.05)+.065,z],.025,.035));batch(flat,s,sheet)}
+  bx(flat,XR+.05,yd-.02,ZN-.05,XR+.18,yd+.1,ZX+.05,steel);
+  for(const z of[Z0-.05,Z1+.05]){const x=X1+.27;add(flat,stick([XR+.1,yd-.02,z],[x,TOP-.1,z],.07,.07),steel);add(flat,new THREE.CylinderGeometry(.045,.045,TOP-.05+LIFT,10).translate(x,(TOP-.05-LIFT)/2,z),steel)}
+  }
+  // the 15 cm between the beams and the deck: glass around the living room, boards around the rest
+  for(const x of[X0,X1]){bx(flat,x-.004,c1,Z0,x+.004,yd,ZK,M.glass,{cast:false});bx(flat,x-.03,c1,ZK,x+.03,yd,Z1,wood)}if(!SL){bx(flat,X0,c1,Z0-.05,X1,yd,Z0-.042,M.glass,{cast:false});bx(flat,X0,c1,Z1-.03,X1,yd,Z1+.03,wood)}
+  const zl=(rows[1][2]+rows[1][3])/2;add(flat,new THREE.CylinderGeometry(.01,.01,yd+und(XC)-2.5,6).translate(XC,(yd+und(XC)+2.5)/2,zl),steel);add(flat,new THREE.SphereGeometry(.17,20,14).translate(XC,2.35,zl),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}))}
  // flat ceiling over bedroom, bathrooms, lift and corridor
  bx(ceil,X0+.1,TOP,-21.2+S,X1-.1,TOP+.04,Z1-.1,white);
  // ---- stairs: 15 steps down, turn under the pantry, 8 back
@@ -181,7 +226,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   case'FirePit':{const[x,z]=xz(o.u,o.v);add(upper,new THREE.CylinderGeometry(.62,.5,.42,28).translate(x,.21,z),M.steel);add(upper,new THREE.ConeGeometry(.3,.6,9).translate(x,.6,z),M.fire,{cast:false});break}
   case'fp-bench':put(o,[[B(-w,.36,-d,w,.44,d),wood],[B(-w,0,-d+.06,w,.36,d-.06),M.conc]]);break}}
  // lamp under the point where the north beams meet
- add(roof,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(roof,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
- let beam='now',closed=false,lit=false;
- const show=()=>{const up=beam==='conc',f=up&&lit;for(const g of fire)g.visible=f;for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT:0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
- return{roof,feet:FEET,fire(on){lit=on;show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}
+ add(slope,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(slope,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
+ let beam='now',closed=false,lit=false,dbl=true,level='slope';
+ const show=()=>{const up=beam==='conc',f=up&&lit,fl=up&&level!=='slope';slope.visible=pipes.visible=frame.visible=!fl;ext.visible=fl;for(const k in hung)hung[k].visible=fl&&k===level;for(const i of[0,1])T3[i].visible=i===(dbl?1:0),T4[i].forEach(g=>g.visible=i===(dbl?1:0));for(const k in T2){T2[k][0].visible=!dbl;T2[k][1].visible=dbl}for(const g of fire)g.visible=f;for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT-(fl?FLAT.ceil:0):0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
+ return{roof,feet:FEET,fire(on){lit=on;show()},column(on){dbl=on;show()},roofs(k){level=hung[k]?k:'slope';show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}

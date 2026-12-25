@@ -134,7 +134,7 @@ export function build(){
    if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
    if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
    now=[f,c,o&&o.drop];settle(f,paved);paint()},
-  roofOff(on){HS.roof.visible=BQ.roof.visible=!on},doors:HS.doors,beams:HS.beams,fire:HS.fire,cut(on){cutOn=on;upper.visible=!on;paint()}};
+  roofOff(on){HS.roof.visible=BQ.roof.visible=!on},doors:HS.doors,beams:HS.beams,fire:HS.fire,column:HS.column,roofs:HS.roofs,cut(on){cutOn=on;upper.visible=!on;paint()}};
  let cutOn=false,cur='none',now=[full,colF,null];const grp={};
  const paint=()=>{const[f,c,d]=now,P=tg.attributes.position.array,Q=tg.attributes.color.array;P.set(f);Q.set(c);if(cutOn)for(let k=0;k<nx*nz;k++)if(P[k*3+1]>LOW-.15){P[k*3+1]=LOW-.15;Q.set([.30,.20,.12],k*3)}
   tg.setIndex(mkIdx(cutOn?d:[...(d||[]),...well]));tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()};
