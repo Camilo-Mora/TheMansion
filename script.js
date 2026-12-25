@@ -19,10 +19,122 @@ document.addEventListener('DOMContentLoaded', () => {
     initLightbox();
     renderFilters();
     renderGallery('all');
+    loadPhotos();
 });
 
 function isVideo(filename) {
-    return filename.toLowerCase().endsWith('.mp4');
+    return /\.(mp4|mov|webm)$/i.test(filename);
+}
+
+/* ── PICTURES FROM THE "Photos" FOLDER ──────────────────────
+   A picture is linked to its area by its name: Area_Number, for example
+   Photos/CoreArea_07.jpg or Photos/Kitchen_05.png. Nothing has to be edited here.
+   A name that starts with a new word (Bedroom_01.png) makes its own button.
+   An area with pictures in Photos shows only those. An area without any keeps the
+   older pictures listed above in ASSET_DATA.
+
+   Online, the page asks GitHub which files are in the folder. When GitHub does not
+   answer, or the page is opened from the computer, it tries the names one by one. */
+const PHOTOS_DIR = 'Photos/';
+const PHOTOS_LIST = 'https://api.github.com/repos/Camilo-Mora/TheMansion/contents/Photos';
+const PHOTO_TYPES = ['jpg', 'png', 'jpeg', 'webp', 'gif', 'mp4', 'mov', 'webm'];
+const EXTRA_AREAS = ['Bedroom', 'Bathroom', 'Room', 'Ramp', 'Bunkbed', 'LobbyA', 'Sliddingdoor'];
+let photoData = [];            // same shape as ASSET_DATA
+let currentCategory = 'all';
+let probePhotos = false;       // true when there is no list
+const probedAreas = new Set();
+
+function areaKey(name) { return name.toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+function knownAreas() {
+    return [...new Set([...ASSET_DATA.map(item => item.category), ...EXTRA_AREAS])];
+}
+
+// "CoreArea_06.png" -> { file: 'Photos/CoreArea_06.png', category: 'Core Area', label: 'CoreArea_06', number: 6 }
+function photoItem(filename) {
+    const base = filename.replace(/\.[^.]+$/, '');
+    const clean = base.replace(/\s*\(\d+\)$/, '').trim();
+    const parts = clean.match(/^(.*?)[\s_-]*(\d+)[a-z]?$/i);
+    const known = name => knownAreas().find(area => areaKey(area) === areaKey(name));
+
+    let area = known(clean);   // "Room1.jpg" belongs to Room1
+    let number = 0;
+    if (!area) {
+        const word = parts ? parts[1] : clean;
+        if (parts) number = parseInt(parts[2], 10);
+        area = known(word) ||
+            word.replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim() || 'Other';
+    }
+    return { file: PHOTOS_DIR + encodeURIComponent(filename), category: area, label: base, number };
+}
+
+function addPhotos(filenames) {
+    const have = new Set(photoData.map(item => item.file));
+    const added = filenames.map(photoItem).filter(item => !have.has(item.file));
+    if (!added.length) return;
+
+    // "bedroom_02" and "Bedroom_01" share one button
+    [...photoData, ...added].forEach((item, i, list) => {
+        item.category = list.find(other => areaKey(other.category) === areaKey(item.category)).category;
+    });
+    photoData = [...photoData, ...added].sort((a, b) =>
+        a.category.localeCompare(b.category) || a.number - b.number || a.label.localeCompare(b.label));
+
+    renderFilters();
+    if (currentCategory === 'all' || added.some(item => item.category === currentCategory)) {
+        renderGallery(currentCategory);
+    }
+}
+
+async function loadPhotos() {
+    try {
+        if (!location.hostname.endsWith('.github.io')) throw new Error('not online');
+        const response = await fetch(PHOTOS_LIST);
+        if (!response.ok) throw new Error('no list');
+        const files = (await response.json()).map(file => file.name);
+        addPhotos(files.filter(name => PHOTO_TYPES.includes(name.split('.').pop().toLowerCase())));
+    } catch (e) {
+        probePhotos = true;
+        if (location.protocol === 'file:') {
+            // From the computer the tries cost nothing, so look for every area at once
+            knownAreas().forEach(probeArea);
+        } else {
+            // On the web, look only for the first picture of the extra areas, to get their
+            // buttons. The rest of an area is looked for when its button is clicked.
+            EXTRA_AREAS.forEach(area => probeNumbers(area, 1, 1));
+            probeArea(currentCategory);
+        }
+    }
+}
+
+function fileExists(src) {
+    return new Promise(resolve => {
+        const video = isVideo(src);
+        const el = video ? document.createElement('video') : new Image();
+        if (video) el.preload = 'metadata';
+        el[video ? 'onloadedmetadata' : 'onload'] = () => resolve(true);
+        el.onerror = () => resolve(false);
+        el.src = src;
+    });
+}
+
+// Adds the pictures named Area_<first> to Area_<last> that exist, and says how many there are
+async function probeNumbers(area, first, last) {
+    const names = [];
+    for (let i = first; i <= last; i++) {
+        PHOTO_TYPES.forEach(ext => names.push(`${area.replace(/ /g, '')}_${String(i).padStart(2, '0')}.${ext}`));
+    }
+    const found = await Promise.all(names.map(name => fileExists(PHOTOS_DIR + name)));
+    const files = names.filter((name, i) => found[i]);
+    addPhotos(files);
+    return files.length;
+}
+
+// Tries Area_00 to Area_09, then the next ten for as long as something is found
+async function probeArea(area) {
+    if (area === 'all' || probedAreas.has(area)) return;
+    probedAreas.add(area);
+    for (let start = 0; await probeNumbers(area, start, start + 9); start += 10);
 }
 
 
@@ -169,12 +281,12 @@ function createDocCard(item, typeUpper, index) {
 
 function renderFilters() {
     const container = document.getElementById('category-filters');
-    const categories = ['all', ...new Set(ASSET_DATA.map(item => item.category))];
+    const categories = ['all', ...new Set([...ASSET_DATA, ...photoData].map(item => item.category))];
 
     container.innerHTML = '';
     categories.forEach(cat => {
         const btn = document.createElement('button');
-        btn.className = cat === 'all' ? 'filter-btn active' : 'filter-btn';
+        btn.className = cat === currentCategory ? 'filter-btn active' : 'filter-btn';
         btn.textContent = cat === 'all' ? 'All Details' : cat;
         btn.dataset.category = cat;
         btn.onclick = () => {
@@ -189,15 +301,20 @@ function renderFilters() {
 function renderGallery(filterCategory = 'all') {
     const grid = document.getElementById('main-grid');
     grid.innerHTML = '';
+    currentCategory = filterCategory;
+    if (probePhotos) probeArea(filterCategory);
 
+    // Pictures from the Photos folder replace the older ones of the same area
+    const photoAreas = new Set(photoData.map(item => item.category));
+    const everything = [...photoData, ...ASSET_DATA.filter(item => !photoAreas.has(item.category))];
     const filtered = filterCategory === 'all'
-        ? ASSET_DATA
-        : ASSET_DATA.filter(item => item.category === filterCategory);
+        ? everything
+        : everything.filter(item => item.category === filterCategory);
 
     filtered.forEach((item) => {
         // Extract 3-digit prefix from filename (e.g., "001_Living_00.png" -> "001")
         const prefix = item.file.match(/^\d{3}[a-z]?/i);
-        const displayNum = prefix ? prefix[0] : '';
+        const displayNum = item.label || (prefix ? prefix[0] : '');
 
         const fileNameLower = item.file.toLowerCase();
         let card;
@@ -210,6 +327,10 @@ function renderGallery(filterCategory = 'all') {
             card = createCard(item.file, item.category, displayNum, item.pdf);
         }
         
+        // GitHub can list a new picture a few minutes before the website has it
+        const media = card.querySelector('img, video');
+        if (item.label && media) media.addEventListener('error', () => card.remove());
+
         grid.appendChild(card);
     });
 }
@@ -266,7 +387,7 @@ const mapNodes = [
     { id: 'corearea', title: 'Core area', x: 874, y: 388, group: 'core', width: 120, height: 20, fontSize: 18, color: '#e69b27', target: 'Core Area' },
     { id: 'pool', title: 'Pool', x: 647, y: 388, width: 120, height: 20, fontSize: 18, color: '#4a90e2', target: 'Pool' },
     { id: 'bbq', title: 'BBQ', x: 554, y: 388, width: 100, height: 20, fontSize: 18, color: '#e69b27', target: 'BBQ' },
-    { id: 'bathroom', title: 'Bathroom', x: 477, y: 346, width: 110, height: 11, fontSize: 13, color: '#d1b894', target: 'Core Area' },
+    { id: 'bathroom', title: 'Bathroom', x: 477, y: 346, width: 110, height: 11, fontSize: 13, color: '#d1b894', target: 'Bathroom' },
     { id: 'shower', title: 'Shower', x: 477, y: 372, width: 110, height: 11, fontSize: 13, color: '#d1b894', target: 'Core Area' },
     { id: 'storage', title: 'Storage', x: 476, y: 398, width: 110, height: 11, fontSize: 13, color: '#d1b894', target: 'Core Area' },
     { id: 'room3', title: 'Room3', x: 308, y: 464, width: 100, height: 20, fontSize: 15, color: '#e69b27', target: 'Room3' },
@@ -367,7 +488,8 @@ function renderMap() {
         rect.addEventListener('mousedown', (e) => {
             if (mapLocked) {
                 const targetCat = node.target || 'all';
-                const filterBtn = document.querySelector(`.filter-btn[data-category="${targetCat}"]`);
+                const filterBtn = document.querySelector(`.filter-btn[data-category="${targetCat}"]`)
+                    || document.querySelector('.filter-btn[data-category="Core Area"]');
 
                 if (filterBtn) {
                     filterBtn.click();

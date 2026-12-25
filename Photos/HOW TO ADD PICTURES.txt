@@ -1,0 +1,16 @@
+HOW TO ADD PICTURES TO THE MAIN PAGE
+
+1. Name the picture Area_Number, for example CoreArea_07.jpg.
+2. Save it in this Photos folder.
+3. Commit and push to GitHub. The website updates a few minutes later.
+
+Names of the areas:
+Living, Room1, Room2, Room3, Lookout, CoreArea, Pool, BBQ, Kitchen,
+Garden, Parking, Bathroom, Bedroom, Room, Ramp, Bunkbed, LobbyA, Sliddingdoor,
+SiteImagery, IntegratedConcept
+
+A new word, such as Office_01.jpg, makes its own button on the website.
+An area with pictures in this folder shows only those. An area with none here
+keeps its older pictures.
+File types that work: jpg, jpeg, png, webp, gif, mp4, mov, webm.
+iPhone HEIC photos do not work: save them as jpg first.
