@@ -138,6 +138,11 @@ async function probeArea(area) {
 }
 
 
+// Gives a card the shape of its picture, so the whole picture shows
+function setShape(card, width, height) {
+    if (width && height) card.style.setProperty('--ratio', (width / height).toFixed(4));
+}
+
 function createCard(filename, title, index, pdfFile) {
     const card = document.createElement('div');
     card.className = 'card loading';
@@ -158,6 +163,7 @@ function createCard(filename, title, index, pdfFile) {
         media.playsInline = true;
         media.preload = 'none';
 
+        media.onloadedmetadata = () => setShape(card, media.videoWidth, media.videoHeight);
         media.onloadeddata = () => card.classList.add('loaded');
         media.onerror = () => {
             card.classList.remove('loading');
@@ -188,7 +194,10 @@ function createCard(filename, title, index, pdfFile) {
 
     } else {
         media = document.createElement('img');
-        media.onload = () => card.classList.add('loaded');
+        media.onload = () => {
+            setShape(card, media.naturalWidth, media.naturalHeight);
+            card.classList.add('loaded');
+        };
         media.onerror = () => {
             card.classList.remove('loading');
             card.classList.add('error');
@@ -345,7 +354,11 @@ function initLightbox() {
     });
 
     lb.addEventListener('click', (e) => {
-        if (e.target === lb) close.click();
+        if (e.target === lb || e.target.tagName === 'IMG') close.click();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lb.style.display === 'flex') close.click();
     });
 }
 
