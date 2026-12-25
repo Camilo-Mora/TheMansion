@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import P from './plan.json';
 import {buildFireplace} from './fireplace.js';
+import {buildHearthWall} from './hearthwall.js';
 const S=4.1;                                                         // the house stands 4.1 m south of its first place, on the flat hilltop
 export const X0=-3.2,X1=3.7,Z0=-32.5+S,Z1=-13.15+S,ZK=-22.1+S;      // wall lines, and the line of the inner columns
 const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,SIDE=.3,SHOE=.06,RAFT=.2;   // SIDE: beam centre to column centre
@@ -33,6 +34,8 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const wallG={old:new THREE.Group(),std:new THREE.Group()},ceil=new THREE.Group();upper.add(wallG.old,wallG.std);roof.add(ceil);
  // fireplace: fire holds the new wall and its chimney, noFire what it replaces (one north panel, the iron stove, the sofa in front of it). The chimney top lifts off with the roof
  const fire=[new THREE.Group(),new THREE.Group()],noFire=[new THREE.Group(),new THREE.Group()],pane1=new THREE.Group();upper.add(fire[0],noFire[0]);roof.add(fire[1],noFire[1]);wallG.std.add(pane1);fire[1].position.y=-LIFT;
+ // hearth: the grey concrete fireplace wall, 'solid' with closed shelves; add 'view' to the list for glass behind the shelves. It also replaces the second north panel and the post between the two
+ const hearth={},pane2=new THREE.Group();wallG.std.add(pane2);for(const k of['solid']){const g=hearth[k]=[new THREE.Group(),new THREE.Group()];upper.add(g[0]);roof.add(g[1]);g[1].position.y=-LIFT}
  // DOUBLE COLUMN (concrete style, check box): the north-west column is two legs of 30 x 40 cm with a 32 cm gap. The five west doors slide through the gap and park on the terrace, in a steel frame.
  // Every part that differs is made twice: [0] single column, [1] double column. NZ: outer end of the parked doors, NE: outer end of the frame
  // DOORS OUTSIDE (concrete style): the five west doors run just outside the columns, slide past the kitchen column and stack in front of the stone wall. Third group, [2], of the parts that differ.
@@ -106,8 +109,9 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
    bx(sh,f-SD.gap+.013,PY,ZK-.2,f,yt-TR,ZK-.17,steel);                  // brush strip at the kitchen column
    bx(tr,xo,PY,SD.end-.02,f-SD.gap+.02,PY+.12,SD.end,steel)}             // end stop
   // north side: three standard panels between four 10 x 10 cm posts
-  {const p=.1,x0=(X0+X1-3*PW-4*p)/2;for(let i=0;i<4;i++){const x=x0+i*(PW+p);bx(wallG.std,x,0,Z0-p/2,x+p,yt,Z0+p/2,steel);if(i<3)grid(i?wallG.std:pane1,false,Z0,x+p,PY,3,4)}
+  {const p=.1,x0=(X0+X1-3*PW-4*p)/2;for(let i=0;i<4;i++){const x=x0+i*(PW+p);bx(i<2?pane2:wallG.std,x,0,Z0-p/2,x+p,yt,Z0+p/2,steel);if(i<3)grid([pane1,pane2,wallG.std][i],false,Z0,x+p,PY,3,4)}
    buildFireplace({inn:fire[0],up:fire[1],add,bx,a:X0+.2,b:x0+p+PW,z:Z0,top:yt});
+   for(const k in hearth)buildHearthWall({inn:hearth[k][0],up:hearth[k][1],add,bx,grid,cem,a:X0+.2,b:x0+2*(p+PW),z:Z0,top:yt,view:k==='view'});
    bx(wallG.std,X0+.2,0,Z0-.05,X1-.2,PY,Z0+.05,steel);bx(wallG.std,X0+.2,PY+PH,Z0-.05,X1-.2,yt,Z0+.05,steel)}
   const zt=ZK+.3+W,xt=X0-.2-PLATE-4*TRACK-.01;bx(style.bolt.track,xt,0,a,X0+.02,.05,zt,steel);bx(style.bolt.track,xt,TOP-.06,a,X0+.02,TOP,zt,steel);}
  // ---- columns and the steel ring
@@ -261,5 +265,5 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  // lamp under the point where the north beams meet
  add(slope,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(slope,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
  let beam='now',closed=false,lit=false,door='dbl',level='slope';
- const show=()=>{const dbl=door==='dbl',up=beam==='conc',f=up&&lit,fl=up&&level!=='slope';slope.visible=pipes.visible=frame.visible=!fl;{const gr=fl&&level in GRID.over;ext.visible=fl&&!gr;col.map=gr?cem:colMap;col.color.set(gr?0xffffff:0xd8d4ca)}for(const k in hung)hung[k].visible=fl&&k===level;for(const i of[0,1])T3[i].visible=i===(dbl?1:0),T4[i].forEach(g=>g.visible=i===(dbl?1:0));for(const k in T2){const t=T2[k],n=dbl?1:door==='side'&&t.length>2?2:0;t.forEach((g,i)=>g.visible=i===n)}for(const g of fire)g.visible=f;for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT-(fl?FLAT.ceil:0):0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
- return{roof,feet:FEET,fire(on){lit=on;show()},doorway(k){door=k;show()},roofs(k){level=hung[k]?k:'slope';show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}
+ const show=()=>{const dbl=door==='dbl',up=beam==='conc',f=up&&lit,fl=up&&level!=='slope';slope.visible=pipes.visible=frame.visible=!fl;{const gr=fl&&level in GRID.over;ext.visible=fl&&!gr;col.map=gr?cem:colMap;col.color.set(gr?0xffffff:0xd8d4ca)}for(const k in hung)hung[k].visible=fl&&k===level;for(const i of[0,1])T3[i].visible=i===(dbl?1:0),T4[i].forEach(g=>g.visible=i===(dbl?1:0));for(const k in T2){const t=T2[k],n=dbl?1:door==='side'&&t.length>2?2:0;t.forEach((g,i)=>g.visible=i===n)}for(const g of fire)g.visible=f&&lit==='brick';for(const k in hearth)for(const g of hearth[k])g.visible=f&&lit===k;pane2.visible=!(f&&hearth[lit]);for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT-(fl?FLAT.ceil:0):0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
+ return{roof,feet:FEET,fire(k){lit=k===true?'brick':k==='off'?false:k;show()},doorway(k){door=k;show()},roofs(k){level=hung[k]?k:'slope';show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}

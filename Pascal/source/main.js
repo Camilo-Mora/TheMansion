@@ -32,14 +32,19 @@ let st='soft';try{st=localStorage.getItem('road')||st}catch{}{const e=[...rd].fi
 const bm=document.querySelectorAll('[name=beam]');bm.forEach(r=>r.onchange=()=>{if(r.checked){A.beams(r.value);need();try{localStorage.setItem('beam',r.value)}catch{}if(!lb.checked)go('beams')}});
 {let k='now';try{k=localStorage.getItem('beam')||k}catch{}const e=[...bm].find(r=>r.value===k)||bm[0];if(e){e.checked=true;A.beams(e.value)}}
 // the fireplace belongs to the concrete style, so asking for it also picks that style
-const fr=document.getElementById('fire'),toConc=()=>{const e=[...bm].find(r=>r.value==='conc');if(e&&!e.checked){e.checked=true;A.beams('conc');try{localStorage.setItem('beam','conc')}catch{}}};
-if(fr){try{fr.checked=localStorage.getItem('fire')!=='0'}catch{}A.fire(fr.checked);const set=()=>{A.fire(fr.checked);if(fr.checked)toConc();need();try{localStorage.setItem('fire',fr.checked?'1':'0')}catch{}};fr.onchange=()=>{set();if(!lb.checked)go('fire')};
- document.querySelector('[data-v=fire]')?.addEventListener('click',()=>{if(!fr.checked){fr.checked=true;set()}else{toConc();need()}})}
+const toConc=()=>{const e=[...bm].find(r=>r.value==='conc');if(e&&!e.checked){e.checked=true;A.beams('conc');try{localStorage.setItem('beam','conc')}catch{}}};
 // where the west doors run: 'in' between single columns, 'dbl' through the double column, 'side' outside the columns. The last two belong to the concrete style
 const dw=document.querySelectorAll('[name=door]'),oneCol=k=>k==='grid'||k==='wide',door=()=>[...dw].find(r=>r.checked)?.value;
 const setDw=k=>{const e=[...dw].find(r=>r.value===k)||dw[0];if(!e)return;e.checked=true;A.doorway(e.value);need();try{localStorage.setItem('door',e.value)}catch{}},single=()=>{if(door()==='dbl')setDw('in')};
 {let k='dbl';try{k=localStorage.getItem('door')||(localStorage.getItem('dbl')==='0'?'in':'dbl')}catch{}setDw(k)}
 dw.forEach(r=>r.onchange=()=>{if(!r.checked)return;setDw(r.value);toConc();if(!lb.checked)go('living')});
+// fireplaces: 'off', 'brick', or the grey concrete wall with closed shelves ('solid'). The concrete wall needs a single column at that corner
+const fr=document.querySelectorAll('[name=fire]'),wide2=k=>k==='solid',fire=()=>[...fr].find(r=>r.checked)?.value;
+const setFr=k=>{const e=[...fr].find(r=>r.value===k)||fr[0];if(!e)return;e.checked=true;A.fire(e.value);need();try{localStorage.setItem('fire',e.value)}catch{}};
+if(fr.length){let k='solid';try{k=localStorage.getItem('fire')||k}catch{}k={0:'off',1:'solid',view:'solid'}[k]||k;setFr(wide2(k)&&door()==='dbl'?'brick':k);
+ const pick=k=>{setFr(k);if(k!=='off')toConc();if(wide2(k))single()};fr.forEach(r=>r.onchange=()=>{if(!r.checked)return;pick(r.value);if(!lb.checked)go('fire')});
+ dw.forEach(r=>r.addEventListener('change',()=>{if(door()==='dbl'&&wide2(fire()))setFr('brick')}));
+ document.querySelector('[data-v=fire]')?.addEventListener('click',()=>pick(fire()==='off'?'solid':fire()))}
 // the roofs on hanging trusses need the concrete beams too. Choosing a steel style brings back the four slopes
 const rf=document.querySelectorAll('[name=roofs]'),setRf=k=>{const e=[...rf].find(r=>r.value===k)||rf[0];if(!e)return;e.checked=true;if(oneCol(e.value))single();A.roofs(e.value);need();try{localStorage.setItem('roofs',e.value)}catch{}};
 if(rf.length){let k='slope';try{k=localStorage.getItem('roofs')||k}catch{}setRf([...bm].find(r=>r.checked)?.value==='conc'?k:'slope');

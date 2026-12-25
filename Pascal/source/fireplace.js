@@ -2,7 +2,7 @@
 // panel of the north glass: a burnt brick wall with a raised, black framed fire, and a chimney that climbs outside the concrete beam.
 // in: group for the parts below the roof, up: group for the parts that lift off with the roof. a,b: the wall runs from a to b along x. z: middle of the glass line. top: underside of the beam
 import * as THREE from 'three';
-export const FIRE={w:.95,h:.8,sill:.55,front:.2,back:.7,box:1.35,shaft:.66,top:5.6,shoulder:2.55,wood:{y0:.1,y1:.42,back:.28}};   // metres. top: chimney top above the terrace. wood: the firewood niche under the fire
+export const FIRE={w:.95,h:.8,sill:.55,front:.2,back:.7,box:1.35,shaft:.66,side:.455,top:5.6,shoulder:2.55,wood:{y0:.1,y1:.42,back:.28}};   // metres. side: the chimney stands this much east of the fire, so it passes between two ribs of the grid roof. top: chimney top above the terrace. wood: the firewood niche under the fire
 const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
 export function buildFireplace({inn,up,add,bx,a,b,z,top}){
  let r=31;const R=()=>(r=r*16807%2147483647)/2147483647,F=FIRE,std=(color,roughness,o={})=>new THREE.MeshStandardMaterial({color,roughness,...o});
@@ -21,7 +21,7 @@ export function buildFireplace({inn,up,add,bx,a,b,z,top}){
  // wall around the opening
  bx(inn,a,0,zo,x0,top,zi,brick);bx(inn,x1,0,zo,b,top,zi,brick);bx(inn,x0,0,zo,x1,n0,zi,brick);bx(inn,x0,n1,zo,x1,y0,zi,brick);bx(inn,x0,y1,zo,x1,top,zi,brick);
  // fire box outside: a brick shell around a dark steel box
- const s0=c-F.box/2,s1=c+F.box/2;bx(inn,s0,-.45,ze,s1,y0-.06,nb,brick);bx(inn,s0,-.45,nb,x0,y0-.06,zo,brick);bx(inn,x1,-.45,nb,s1,y0-.06,zo,brick);bx(inn,x0,-.45,nb,x1,n0,zo,brick);bx(inn,x0,n1,nb,x1,y0-.06,zo,brick);bx(inn,s0,y1+.06,ze,s1,F.shoulder,zo,brick);for(const[p,q]of[[s0,x0-.06],[x1+.06,s1]])bx(inn,p,y0-.06,ze,q,y1+.06,zo,brick);bx(inn,x0-.06,y0-.06,ze,x1+.06,y1+.06,ze+.12,brick);
+ const s0=c-F.box/2,s1=c+Math.max(F.box/2,F.side+F.shaft/2);bx(inn,s0,-.45,ze,s1,y0-.06,nb,brick);bx(inn,s0,-.45,nb,x0,y0-.06,zo,brick);bx(inn,x1,-.45,nb,s1,y0-.06,zo,brick);bx(inn,x0,-.45,nb,x1,n0,zo,brick);bx(inn,x0,n1,nb,x1,y0-.06,zo,brick);bx(inn,s0,y1+.06,ze,s1,F.shoulder,zo,brick);for(const[p,q]of[[s0,x0-.06],[x1+.06,s1]])bx(inn,p,y0-.06,ze,q,y1+.06,zo,brick);bx(inn,x0-.06,y0-.06,ze,x1+.06,y1+.06,ze+.12,brick);
  bx(inn,s0-.03,F.shoulder,ze-.03,s1+.03,F.shoulder+.05,zo,cap);
  const zb=ze+.14;bx(inn,x0,y0,zb,x1,y1,zb+.02,soot);bx(inn,x0,y0,zb,x0+.02,y1,zi-.02,soot);bx(inn,x1-.02,y0,zb,x1,y1,zi-.02,soot);bx(inn,x0,y0,zb,x1,y0+.02,zi-.02,soot);bx(inn,x0,y1-.02,zb,x1,y1,zi-.02,soot);
  // black frame, proud of the brick
@@ -42,5 +42,5 @@ export function buildFireplace({inn,up,add,bx,a,b,z,top}){
  bx(inn,x0,y0,zi-.05,x1,y1,zi-.045,new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.06,roughness:.05,depthWrite:false}),{cast:false});   // glass door
  const glow=new THREE.PointLight(0xff8a3c,4,5.5,1.6);glow.position.set(c,y0+.4,zi+.35);inn.add(glow);const g2=new THREE.PointLight(0xff7a2c,1.2,1.2,1.4);g2.position.set(c,y0+.4,zm+.12);inn.add(g2);
  // chimney: passes outside the beam, through the eave, and ends above the roof with a wind cap
- const c0=c-F.shaft/2,c1=c+F.shaft/2,zs=zo-.03;bx(inn,c0,F.shoulder+.05,ze,c1,top,zs,brick);bx(up,c0,top,ze,c1,F.top-.3,zs,brick);
+ const c0=c+F.side-F.shaft/2,c1=c+F.side+F.shaft/2,zs=zo-.03;bx(inn,c0,F.shoulder+.05,ze,c1,top,zs,brick);bx(up,c0,top,ze,c1,F.top-.3,zs,brick);
  bx(up,c0-.04,F.top-.3,ze-.04,c1+.04,F.top-.24,zs+.04,cap);bx(up,c0+.14,F.top-.24,ze+.1,c1-.14,F.top-.1,zs-.1,black);bx(up,c0-.04,F.top-.1,ze-.04,c1+.04,F.top-.05,zs+.04,cap)}

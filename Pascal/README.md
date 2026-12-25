@@ -12,9 +12,12 @@
   the column, and concrete beams. In the two new styles the doors slide under the beam.
   With concrete, all the main floor glass uses one standard panel: 3 x 4 square panes of 64 cm in 1 inch
   square tube, 2.02 x 2.69 m. The bedroom and corridor windows are the same panel on its side, over a low wall. Its beams and roof sit 13 cm higher. Sizes are at the top of `source/house.js`.
-  "Fireplace" shows a burnt clay brick (ladrillo quemado) fireplace in the north-west corner of the living room, in place of one fixed
-  north panel (14 standard panels are left). It exists only with concrete beams; the check box turns it off and
-  brings back the glass, the iron stove and the fourth sofa. A niche for firewood sits under the fire.
+  The Fireplace row (concrete beams only): none, "Burnt brick", or a gray concrete wall with closed shelves (chosen by Camilo). The gray wall replaces two of the three fixed north panels: a fire of 150 x 68 cm, a seat 44 cm high along the whole
+  wall with firewood under it, and a chimney up to 4.7 m. It needs a single north-west column, so choosing it switches the double column
+  off, and the double column brings back the brick. Sizes are in HW at the top of `source/hearthwall.js`.
+  "Burnt brick" shows a burnt clay brick (ladrillo quemado) fireplace in the north-west corner of the living room, in place of one fixed
+  north panel (14 standard panels are left). Its chimney stands 45 cm east of the fire, between two
+  ribs of the grid roof. "None" brings back the glass, the iron stove and the fourth sofa. A niche for firewood sits under the fire.
   Sizes are at the top of `source/fireplace.js`.
   The Doors row (concrete beams only) sets where the five west doors run.
   "Between the columns": they stack at the living room column, 7.95 m opens.
@@ -51,6 +54,8 @@
   `versions/index before concrete grid roof.html` is the viewer before the concrete grid roof.
   `versions/index before wider grid roof.html` is the viewer before the grid roof with the wider overhang on two sides.
   `versions/index before doors outside columns.html` is the viewer before the Doors row.
+  `versions/index before concrete fireplace.html` is the viewer before the gray concrete fireplace, with the brick chimney in its first place.
+  `versions/index with glass shelves option.html` also has the gray wall with glass behind the shelves.
   `versions/index before menu line.html` is the viewer with all the rows of choices along the bottom.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
   `versions/index before grass roof garage.html` is the viewer before the curved garage.
