@@ -10,14 +10,15 @@ export const VIEWS={
  inside:{p:[-15,19,-9],t:[.3,0,-19.4],n:'The house'},
  living:{p:[-14,2.6,-29],t:[1,1.2,-21.8],n:'Living room'},
  beams:{p:[-10.5,2.1,-24.5],t:[-3.2,2.2,-18.2],n:'Beams and doors'},
+ fire:{p:[2.7,1.65,-20.9],t:[-1.75,1.05,-29.2],n:'Fireplace',f:52},
  bbq:{p:[-1.5,2.1,-5],t:[6.6,1.5,7.2],n:'BBQ area'},
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.setPixelRatio(Math.min(devicePixelRatio,2));
 const A=build(),cam=new THREE.PerspectiveCamera(38,1,.5,14000),C=new OrbitControls(cam,cv);C.maxPolarAngle=1.62;C.minDistance=8;C.maxDistance=260;C.enableDamping=false;
-let dirty=true;const need=()=>dirty=true;C.addEventListener('change',need);
-const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?56:38;cam.updateProjectionMatrix();need()};
-const go=k=>{const v=VIEWS[k];cam.position.set(...v.p);C.target.set(...v.t);C.update();need();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))};
+let dirty=true,fov=38;const need=()=>dirty=true;C.addEventListener('change',need);
+const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?56:fov;cam.updateProjectionMatrix();need()};
+const go=k=>{const v=VIEWS[k];fov=v.f||38;size();cam.position.set(...v.p);C.target.set(...v.t);C.update();need();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))};
 A.time('day',R);size();new ResizeObserver(size).observe(cv);go('east');
 (function f(){requestAnimationFrame(f);if(dirty){dirty=false;R.render(A.scene,cam)}})();
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
@@ -29,5 +30,9 @@ const rd=document.querySelectorAll('[name=road]');const setRoad=k=>{A.road(k);ne
 let st='soft';try{st=localStorage.getItem('road')||st}catch{}{const e=[...rd].find(r=>r.value===st)||rd[0];if(e){e.checked=true;A.road(e.value)}}
 const bm=document.querySelectorAll('[name=beam]');bm.forEach(r=>r.onchange=()=>{if(r.checked){A.beams(r.value);need();try{localStorage.setItem('beam',r.value)}catch{}if(!lb.checked)go('beams')}});
 {let k='now';try{k=localStorage.getItem('beam')||k}catch{}const e=[...bm].find(r=>r.value===k)||bm[0];if(e){e.checked=true;A.beams(e.value)}}
+// the fireplace belongs to the concrete style, so asking for it also picks that style
+const fr=document.getElementById('fire'),toConc=()=>{const e=[...bm].find(r=>r.value==='conc');if(e&&!e.checked){e.checked=true;A.beams('conc');try{localStorage.setItem('beam','conc')}catch{}}};
+if(fr){try{fr.checked=localStorage.getItem('fire')!=='0'}catch{}A.fire(fr.checked);const set=()=>{A.fire(fr.checked);if(fr.checked)toConc();need();try{localStorage.setItem('fire',fr.checked?'1':'0')}catch{}};fr.onchange=()=>{set();if(!lb.checked)go('fire')};
+ document.querySelector('[data-v=fire]')?.addEventListener('click',()=>{if(!fr.checked){fr.checked=true;set()}else{toConc();need()}})}
 const ld=document.getElementById('load');if(ld)ld.hidden=true;
 window.__={A,R,cam,C,go,THREE,need,VIEWS};

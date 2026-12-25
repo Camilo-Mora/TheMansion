@@ -8,6 +8,10 @@
   the column, and concrete beams. In the two new styles the doors slide under the beam.
   With concrete, all the main floor glass uses one standard panel: 3 x 4 square panes of 64 cm in 1 inch
   square tube, 2.02 x 2.69 m. The bedroom and corridor windows are the same panel on its side, over a low wall. Its beams and roof sit 13 cm higher. Sizes are at the top of `source/house.js`.
+  "Fireplace" shows a burnt clay brick (ladrillo quemado) fireplace in the north-west corner of the living room, in place of one fixed
+  north panel (14 standard panels are left). It exists only with concrete beams; the check box turns it off and
+  brings back the glass, the iron stove and the fourth sofa. A niche for firewood sits under the fire.
+  Sizes are at the top of `source/fireplace.js`.
   "Beams and doors" is the view that shows them. Beam sizes are estimates, not engineered.
 - `versions/`: older copies. To undo the road work completely, copy
   `versions/index before roads.html` over `index.html`.
@@ -15,6 +19,8 @@
   `versions/index before grid doors.html` is the viewer before the five grid doors.
   `versions/index before standard panels.html` is the viewer before the standard panel and the higher roof.
   `versions/index before low walls under windows.html` is the viewer when the bedroom and corridor windows reached the floor.
+  `versions/index before fireplace.html` is the viewer before the wall fireplace.
+  `versions/index with pale brick fireplace.html` is the first fireplace, in pale brick.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
   `versions/index before grass roof garage.html` is the viewer before the curved garage.
 - `road options/`: the maps used to compare the roads.
