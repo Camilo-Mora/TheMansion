@@ -1,4 +1,4 @@
-// Main house, built from one of two floor plans (see PLANS): "Upper 6m - aligned" (plan.json) or "No room - 64 cm glass" (plan-noroom.json), with concrete columns,
+// Main house, built from one of two floor plans (see PLANS): "Upper 6m - aligned" (plan.json) or "Current upper floor - no bedroom" (plan-noroom.json), with concrete columns,
 // a ring of beams (three styles, see BEAM STYLES) and a four-slope wood roof. Plan u = x (east), v = -z (north).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -10,8 +10,8 @@ const S=4.1;                                                         // the hous
 export const X0=-3.2,X1=3.7,Z0=-32.5+S,Z1=-13.15+S,ZK=-22.1+S;      // wall lines, and the line of the inner columns
 // PLANS. The living room and kitchen are the same in both; the part south of the kitchen differs.
 // 'full': with the bedroom. 'noroom': no bedroom and no shower bathroom, lift beside the kitchen, stairs at the south end, smaller island.
-// Z1: south wall line. stair, lift: how far they stand south of their place in 'full'. back: roof bays between the kitchen columns and the south wall. east: id of the long east wall. cut: last saw cut in the floor
-export const PLANS={full:{P:PF,Z1,stair:0,lift:0,back:8,east:'pw-my0x0inx8',cut:-13.2},noroom:{P:PN,Z1:-12.8,stair:1.85,lift:-2.5,back:5,east:'pw-my2o66f63',cut:-15.3}};
+// Z1: south wall line. stair, lift: how far they stand south of their place in 'full'. back: roof bays between the kitchen columns and the south wall. east: id of the long east wall. cut: last saw cut in the floor. curtain: ends of the rod over the toilet window, on the east wall
+export const PLANS={full:{P:PF,Z1,stair:0,lift:0,back:8,east:'pw-my0x0inx8',cut:-13.2},noroom:{P:PN,Z1:-12.8,stair:1.85,lift:-2.5,back:5,east:'pw-my2o66f63',cut:-15.3,curtain:[-14.56,-13.55]}};
 const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,SIDE=.3,SHOE=.06,RAFT=.2;   // SIDE: beam centre to column centre
 const YW=TOP+BEAM+SHOE+SIDE*TAN;                                     // underside of the wood beams above the wall line
 // BEAM STYLES. 'now': steel beam on a seat. 'bolt': the same beam bolted to a plate on the side of the column, no seat.
@@ -75,10 +75,10 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
  bx(upper,X0-.2,-.45,Z0-.2,X1+.2,0,Z0+2,M.conc);                      // the terrace is rounded here: a low base closes the corner
  // ---- walls with their openings
  const outer=w=>[w.a,w.b].every(p=>p.u===X0)||[w.a,w.b].every(p=>p.u===X1)||[w.a,w.b].every(p=>-p.v===Z0)||[w.a,w.b].every(p=>-p.v===Z1);
- // standard sizes for the concrete style: the living room glass becomes whole bays between columns, large windows become one standard panel lying on its side (4 wide, 3 high) over a low wall, small ones a row of square panes in line with the top row of the panels
- const row=PY+3*(PANE+TUBE),std=(w,ops,L)=>{const n=[w.a,w.b].every(p=>-p.v===Z0),e=w.id===PLANS[plan].east,full=o=>({...o,widthCm:PH*100,sillCm:(PY+PANE+TUBE)*100,heightCm:PW*100,nx:4,ny:3}),small=o=>{const nx=o.widthCm>90?2:1;return{...o,widthCm:span(nx)*100,sillCm:row*100,heightCm:span(1)*100,nx,ny:1}};
+ // standard sizes for the concrete style: the living room glass becomes whole bays between columns, large windows become one standard panel lying on its side (4 wide, 3 high) over a low wall, small ones a row of square panes in line with the top row of the panels. A window with 'panes' [across, up] in the plan gets exactly those, with its top in line with the panels
+ const row=PY+3*(PANE+TUBE),std=(w,ops,L)=>{const n=[w.a,w.b].every(p=>-p.v===Z0),e=w.id===PLANS[plan].east,full=o=>({...o,widthCm:PH*100,sillCm:(PY+PANE+TUBE)*100,heightCm:PW*100,nx:4,ny:3}),strip=o=>({...o,widthCm:span(o.panes[0])*100,sillCm:(PY+(4-o.panes[1])*(PANE+TUBE))*100,heightCm:span(o.panes[1])*100,nx:o.panes[0],ny:o.panes[1]}),small=o=>{const nx=o.widthCm>90?2:1;return{...o,widthCm:span(nx)*100,sillCm:row*100,heightCm:span(1)*100,nx,ny:1}};
   if(n)return[{bay:true,c:L/2,widthCm:L*100}];
-  const l=ops.filter(o=>!(e&&o.sillCm<10)).map(o=>o.kind!=='window'?o:o.widthCm>=200?full(o):small(o));return e?[{bay:true,c:5.1,widthCm:1020},...l]:l};
+  const l=ops.filter(o=>!(e&&o.sillCm<10&&!o.panes)).map(o=>o.kind!=='window'?o:o.panes?strip(o):o.widthCm>=200?full(o):small(o));return e?[{bay:true,c:5.1,widthCm:1020},...l]:l};
  for(const w of P.walls)for(const v of outer(w)?['old','std']:['all']){const G=wallG[v]||upper,[a,b]=[xz(w.a.u,w.a.v),xz(w.b.u,w.b.v)],al=a[0]===b[0],k=al?1:0,L=Math.abs(b[k]-a[k]),s=Math.sign(b[k]-a[k]),ex=outer(w),t=ex?.1:.075,stub=L<1;
   const all=P.openings.filter(o=>P.walls.find(q=>q.id===o.wallId)===w).map(o=>({...o,c:o.offsetT*L})).sort((p,q)=>p.c-q.c),ops=v==='std'?std(w,all,L):all;
   const piece=(p,q,y0,y1)=>{if(q-p<.012||y1-y0<.012)return;if(v==='std'&&al&&a[0]===X0){if(q<.25||q<10.3&&y0>2.7)return;if(Math.abs(p-10.2)<.02)p+=.1}const G=wallG[v]||upper;const m=a[k]+s*p,n=a[k]+s*q,thin=v!=='std'&&ex&&q-p<.32,mt=thin?steel:ex?M.stone:white,r=thin?.05:t;const B=al?[a[0]-r,m,a[0]+r,n]:[m,a[1]-r,n,a[1]+r];
@@ -227,6 +227,9 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
   bx(upper,hole[0],.9,-20.03+SS,hole[2],.95,-19.97+SS,steel);for(let i=0;i<=8;i++)bx(upper,hole[0]+i*.5,-.0,-20.015+SS,hole[0]+i*.5+.02,.9,-19.985+SS,steel);bx(upper,hole[0]-.0,0,-19.97+SS,hole[0]+.03,1,hole[3],M.glass,{cast:false})}
  // ---- lift platform
  bx(upper,-1.6,.045,-18.55+SL_,-.35,.09,-17.1+SL_,steel);bx(upper,-.32,.045,-18.6+SL_,-.2,TOP-.1,-17.05+SL_,steel);bx(upper,-1.6,.09,-18.55+SL_,-.35,1.1,-18.52+SL_,M.glass,{cast:false});
+ // ---- curtain at the toilet window, drawn to the north side so the view to the forest stays open
+ if(PLANS[plan].curtain){const[a,b]=PLANS[plan].curtain,x=X1-.18,l=[];for(let i=0;i<7;i++)l.push(new THREE.CylinderGeometry(.026,.032,2.56,10).translate(x+(i%2?.018:-.018),1.35,a+.045+i*.042));batch(upper,l,M.cloth);
+  add(upper,new THREE.CylinderGeometry(.012,.012,b-a,10).rotateX(Math.PI/2).translate(x,2.65,(a+b)/2),steel);for(const z of[a+.02,b-.02])bx(upper,x,2.638,z-.008,X1-.1,2.662,z+.008,steel)}
  // ---- furniture
  const put=(o,parts,rot,grp=upper)=>{const[x,z]=xz(o.u,o.v),a=(rot??o.rotationDeg)*Math.PI/180;for(const[g,m]of parts)add(grp,(g.index?g.toNonIndexed():g).rotateY(a).translate(x,.045,z),m)},B=(x0,y0,z0,x1,y1,z1)=>new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0).translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),C=(r,h,y,x=0,z=0)=>new THREE.CylinderGeometry(r,r,h,18).translate(x,y+h/2,z);
  const isl=P.objects.find(o=>o.kind==='Island'),marble=new THREE.MeshStandardMaterial({color:0xe6e2d8,roughness:.35}),cloth=M.cloth,black=new THREE.MeshStandardMaterial({color:0x26282b,roughness:.4,metalness:.4});

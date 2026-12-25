@@ -8,8 +8,8 @@
   The Road row switches between: none, current road, new road with truck platform, new road
   with garage, a higher garage, the highest garage (pushed in close to the house), the same with a curved
   planted roof, and west parking. "None" is the untouched mountain.
-  The Plan row switches the main house between two floor plans: "With the bedroom, current" (`source/plan.json`, from "Upper 6m - aligned")
-  and "New: no bedroom, smaller island" (`source/plan-noroom.json`, from "No room - 64 cm glass"). The new one is 15.60 m long, with the lift beside
+  The Plan row switches the main house between two floor plans: "Current: no bedroom, smaller island" (`source/plan-noroom.json`, from "Current upper floor - no bedroom"),
+  which opens first, and "Earlier: with the bedroom" (`source/plan.json`, from "Upper 6m - aligned"). The current one is 15.60 m long, with the lift beside
   the kitchen and the stairs at the south end. Every other row works with both. What differs is in PLANS at the top of `source/house.js`.
   The lower level is the same for both, so it does not follow the new place of the stairs and the lift.
   The Beams row switches between: the current steel beam on a seat, a steel beam bolted to the side of
@@ -60,6 +60,10 @@
   `versions/index before doors outside columns.html` is the viewer before the Doors row.
   `versions/index before concrete fireplace.html` is the viewer before the gray concrete fireplace, with the brick chimney in its first place.
   `versions/index with glass shelves option.html` also has the gray wall with glass behind the shelves.
+  `versions/index before new main plan.html` is the viewer when it still opened with the bedroom plan.
+  `versions/index before toilet curtain.html` is the viewer before the curtain at the toilet window.
+  `versions/index with three-pane windows.html` is the viewer before the window strips four panes high: a big front window and two narrow back windows, three panes high.
+  `versions/index before new windows.html` is the viewer before the narrow back windows and the moved front window of the plan without the bedroom.
   `versions/index before plan choice.html` is the viewer before the Plan row.
   `versions/index before menu line.html` is the viewer with all the rows of choices along the bottom.
   `versions/index before highest garage.html` is the viewer before that last garage was added.

@@ -16,7 +16,9 @@ export const VIEWS={
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.setPixelRatio(Math.min(devicePixelRatio,2));
-const A=build(),cam=new THREE.PerspectiveCamera(38,1,.5,14000),C=new OrbitControls(cam,cv);C.maxPolarAngle=1.62;C.minDistance=8;C.maxDistance=260;C.enableDamping=false;
+// the floor plan picked last. The name of this memory changed when the plan without the bedroom became the main one, so every browser starts with it once
+let plan0='noroom';try{plan0=localStorage.getItem('plan-main')==='full'?'full':'noroom'}catch{}
+const A=build(plan0),cam=new THREE.PerspectiveCamera(38,1,.5,14000),C=new OrbitControls(cam,cv);C.maxPolarAngle=1.62;C.minDistance=8;C.maxDistance=260;C.enableDamping=false;
 let dirty=true,fov=38;const need=()=>dirty=true;C.addEventListener('change',need);
 const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?56:fov;cam.updateProjectionMatrix();need()};
 const go=k=>{const v=VIEWS[k];fov=v.f||38;size();cam.position.set(...v.p);C.target.set(...v.t);C.update();need();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))};
@@ -29,8 +31,8 @@ const ro=document.getElementById('roof'),dr=document.getElementById('doors');if(
 if(lb)lb.onchange=()=>{A.cut(lb.checked);need();if(lb.checked)go('top')};
 const rd=document.querySelectorAll('[name=road]');const setRoad=k=>{A.road(k);need();try{localStorage.setItem('road',k)}catch{}};rd.forEach(r=>r.onchange=()=>{if(r.checked){setRoad(r.value);if(!lb.checked)go(r.value==='west'?'west':'road')}});
 let st='soft';try{st=localStorage.getItem('road')||st}catch{}{const e=[...rd].find(r=>r.value===st)||rd[0];if(e){e.checked=true;A.road(e.value)}}
-// floor plan of the main house: 'full' with the bedroom, 'noroom' without it
-const pl=document.querySelectorAll('[name=plan]'),setPl=k=>{const e=[...pl].find(r=>r.value===k)||pl[0];if(!e)return;e.checked=true;A.plan(e.value);need();try{localStorage.setItem('plan',e.value)}catch{}};
+// floor plan of the main house: 'noroom' without the bedroom (the main one), 'full' with it
+const pl=document.querySelectorAll('[name=plan]'),setPl=k=>{const e=[...pl].find(r=>r.value===k)||pl[0];if(!e)return;e.checked=true;A.plan(e.value);need();try{localStorage.setItem('plan-main',e.value)}catch{}};
 pl.forEach(r=>r.onchange=()=>{if(!r.checked)return;setPl(r.value);if(!lb.checked)go('inside')});
 const bm=document.querySelectorAll('[name=beam]');bm.forEach(r=>r.onchange=()=>{if(r.checked){A.beams(r.value);need();try{localStorage.setItem('beam',r.value)}catch{}if(!lb.checked)go('beams')}});
 {let k='now';try{k=localStorage.getItem('beam')||k}catch{}const e=[...bm].find(r=>r.value===k)||bm[0];if(e){e.checked=true;A.beams(e.value)}}
@@ -56,6 +58,6 @@ if(rf.length){let k='slope';try{k=localStorage.getItem('roofs')||k}catch{}setRf(
  // the grid roofs go with single columns: the overhang at that end is too short for doors parked outside
  dw.forEach(r=>r.addEventListener('change',()=>{if(door()==='dbl'&&oneCol([...rf].find(r=>r.checked)?.value))setRf('slope')}));
  document.querySelector('[data-v=truss]')?.addEventListener('click',()=>{if([...rf].find(r=>r.checked)?.value==='slope')setRf('gable');toConc();need()})}
-{let k='full';try{k=localStorage.getItem('plan')||k}catch{}if(k!=='full')setPl(k);else if(pl[0])pl[0].checked=true}
+{const e=[...pl].find(r=>r.value===plan0);if(e)e.checked=true}
 const ld=document.getElementById('load');if(ld)ld.hidden=true;
 window.__={A,R,cam,C,go,THREE,need,VIEWS};

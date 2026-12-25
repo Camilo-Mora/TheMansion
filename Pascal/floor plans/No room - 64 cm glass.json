@@ -4,7 +4,7 @@
  "id": "plan-no-room-64-glass",
  "name": "No room - 64 cm glass",
  "floor": "upper",
- "savedAt": "2026-12-25T08:06:00.000Z",
+ "savedAt": "2026-12-25T08:24:00.000Z",
  "walls": [
   {
    "id": "w-upper-tunnels-74",
@@ -338,31 +338,22 @@
    "sillCm": 5
   },
   {
-   "id": "po-6a-11",
-   "kind": "window",
-   "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.939097,
-   "widthCm": 60,
-   "heightCm": 70,
-   "sillCm": 180
-  },
-  {
    "id": "po-6a-12",
    "kind": "window",
    "wallId": "pw-my2o66f63",
-   "offsetT": 0.865454,
-   "widthCm": 120,
-   "heightCm": 60,
-   "sillCm": 190
+   "offsetT": 0.865455,
+   "widthCm": 69,
+   "heightCm": 202,
+   "sillCm": 72
   },
   {
    "id": "po-6a-13",
    "kind": "window",
    "wallId": "pw-my2o66f64",
-   "offsetT": 0.500041,
-   "widthCm": 120,
-   "heightCm": 60,
-   "sillCm": 190
+   "offsetT": 0.5,
+   "widthCm": 69,
+   "heightCm": 202,
+   "sillCm": 72
   },
   {
    "id": "po-6a-w1-p1",
@@ -418,10 +409,10 @@
    "id": "po-6a-w3",
    "kind": "window",
    "wallId": "w-upper-tunnels-74",
-   "offsetT": 0.820513,
-   "widthCm": 240,
-   "heightCm": 200,
-   "sillCm": 60
+   "offsetT": 0.886282,
+   "widthCm": 269,
+   "heightCm": 202,
+   "sillCm": 72
   }
  ],
  "objects": [

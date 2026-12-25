@@ -38,7 +38,8 @@ function worldUV(g){ // box-project so textures keep real-world size
  for(let i=0;i<p.count;i++){const ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));if(ay>ax&&ay>az){u[2*i]=p.getX(i);u[2*i+1]=p.getZ(i)}else if(ax>az){u[2*i]=p.getZ(i);u[2*i+1]=p.getY(i)}else{u[2*i]=p.getX(i);u[2*i+1]=p.getY(i)}}
  g.setAttribute('uv',new THREE.BufferAttribute(u,2));return g}
 const b64=(s,T)=>new T(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
-export function build(){
+// start: floor plan to open with, 'noroom' or 'full' (see PLANS in house.js)
+export function build(start='noroom'){
  const scene=new THREE.Scene(),upper=new THREE.Group(),lower=new THREE.Group(),veg=new THREE.Group();scene.add(upper,lower,veg);
  const add=(grp,g,m,o={})=>{const q=new THREE.Mesh(o.raw?g:worldUV(g),m);q.castShadow=o.cast!==false;q.receiveShadow=true;grp.add(q);return q};
  const bx=(grp,x0,y0,z0,x1,y1,z1,m,o)=>add(grp,new THREE.BoxGeometry(Math.abs(x1-x0),Math.abs(y1-y0),Math.abs(z1-z0)).translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),m,o);
@@ -61,7 +62,7 @@ export function build(){
  // ---------- upper terrace, pool
  const inP=(p,q)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
  // one terrace per floor plan, because the stair opening moves
- const deck={};for(const[k,a]of[['full',-17.1],['noroom',-15.25]]){deck[k]=slab(upper,G.terrace,0,.3,M.deck,[G.pool,[[-1.8,a],[3.5,a],[3.5,a+2.4],[-1.8,a+2.4]]]);deck[k].visible=k==='full'}
+ const deck={};for(const[k,a]of[['full',-17.1],['noroom',-15.25]]){deck[k]=slab(upper,G.terrace,0,.3,M.deck,[G.pool,[[-1.8,a],[3.5,a],[3.5,a+2.4],[-1.8,a+2.4]]]);deck[k].visible=k===start}
  const grow=(q,d)=>{let A=0;q.forEach((p,i)=>{const n=q[(i+1)%q.length];A+=p[0]*n[1]-n[0]*p[1]});const s=A>0?1:-1;return q.map((p,i)=>{const a=q[(i+q.length-1)%q.length],b=q[(i+1)%q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]+s*d*(b[1]-a[1])/l,p[1]-s*d*(b[0]-a[0])/l]})};
  slab(upper,grow(G.pool,.75),.04,.05,M.beach,[G.pool]);
  slab(upper,G.pool,-.12,.02,M.water,[],{cast:false});
@@ -82,10 +83,10 @@ export function build(){
  // lookout
  const lounger=(grp,x,z,a,y)=>{const g=worldUV(mergeGeometries([new THREE.BoxGeometry(.75,.16,1.35).translate(0,.3,.3),new THREE.BoxGeometry(.75,.14,.8).rotateX(.6).translate(0,.5,-.65)].map(q=>q.toNonIndexed()))).rotateY(a).translate(x,y,z);add(grp,g,M.cloth);const f=worldUV(new THREE.BoxGeometry(.8,.1,1.95).translate(0,.17,0)).rotateY(a).translate(x,y,z);add(grp,f,M.wood)};
  // the house, once per floor plan; the second one is built the first time it is chosen. Every choice goes to all the houses built so far
- const homes={},said={};let home='full';
+ const homes={},said={};let home=start;
  const mkHome=k=>{const g=new THREE.Group();upper.add(g);const h=homes[k]={g,...buildHouse({upper:g,add,bx,glaze,M,hAt},k)};for(const f in said)f==='roofOff'?h.roof.visible=!said[f]:h[f](said[f]);return h};
  const tell=f=>v=>{said[f]=v;for(const k in homes)homes[k][f](v)};
- const HS=mkHome('full');
+ const HS=mkHome(start);
  const wellOf=H=>{const well=new Set();for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(T.xs[i+1]>H[0]&&T.xs[i]<H[2]&&T.zs[j+1]>H[1]&&T.zs[j]<H[3])well.add(j*(nx-1)+i);return well};let well=wellOf(HS.hole);
  // ---------- BBQ area, from its own floor plan
  const BQ=buildBBQ({upper,add,bx,M});
@@ -108,7 +109,7 @@ export function build(){
    for(let i=0,n=0;i<500&&n<34;i++){const X=cx+(rnd()-.5)*12,Z=cz+(rnd()-.5)*12;const zone=f==='n'?X>x1-3.4:Z>z1-3.2;if(!zone||!inP([X,Z],pa))continue;n++;const s=.22+rnd()*.3;add(lower,new THREE.IcosahedronGeometry(s,1).scale(1,1.2,1).translate(X,LOW+s*.8,Z),M.plant)}}
   else{bx(lower,cx-.6,LOW+.1,-6,cx+.1,LOW+.5,-3.2,M.cloth);bx(lower,cx+.5,LOW+.1,-5.2,cx+1.2,LOW+.38,-3.9,M.wood)}
  }
- const li=new THREE.PointLight(0xffb066,0,16,1.5);li.position.set(.2,2.5,-19);upper.add(li);const l2=new THREE.PointLight(0xffb066,0,12,1.5);l2.position.set(1,2.4,-11);const l3=new THREE.PointLight(0xffb066,0,12,1.5);l3.position.set(6.55,2.35,6.7);upper.add(l2,l3);lights.push(li,l2,l3);
+ const li=new THREE.PointLight(0xffb066,0,16,1.5);li.position.set(.2,2.5,-19);upper.add(li);const l2=new THREE.PointLight(0xffb066,0,12,1.5);l2.position.set(1,2.4,start==='full'?-11:-14);const l3=new THREE.PointLight(0xffb066,0,12,1.5);l3.position.set(6.55,2.35,6.7);upper.add(l2,l3);lights.push(li,l2,l3);
  // ---------- trees and shrubs
  const blob=(n,s)=>{const gs=[];for(let i=0;i<n;i++){let g=new THREE.IcosahedronGeometry(s*(.55+rnd()*.4),n>3?2:1);g.deleteAttribute('normal');g.deleteAttribute('uv');g=mergeVertices(g);const p=g.attributes.position;for(let k=0;k<p.count;k++){const v=V(p.getX(k),p.getY(k),p.getZ(k)),f=1+.16*Math.sin(v.x*7+i)*Math.sin(v.y*6+i*2)*Math.sin(v.z*7)+.08*Math.sin(v.x*17)*Math.sin(v.z*19+v.y*13);p.setXYZ(k,v.x*f,v.y*f*.8,v.z*f)}g.translate((rnd()-.5)*s*1.5,(rnd()-.3)*s*.7,(rnd()-.5)*s*1.5);gs.push(g)}const g=mergeGeometries(gs);g.computeVertexNormals();return g};
  const all=[G.terrace,...Object.values(G.patios),...Object.values(G.rooms).map(r=>[[r.x0,r.z0],[r.x1,r.z0],[r.x1,r.z1],[r.x0,r.z1]])].map(p=>grow(p,1));
