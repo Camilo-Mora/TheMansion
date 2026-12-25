@@ -7,7 +7,7 @@ U=(22.29,-4409.55,3746.12);L=(16.527,-3208.07,2837.6)
 def W(t,P):
     P=np.asarray(P,float);s,a,b=t
     return np.c_[(P[:,0]-a)/s-E0, -((b-P[:,1])/s-N0)]   # x east, z south
-R='/tmp/TheMansion/Final/Level_'
+R='/tmp/TheMansion/Level_'
 up=cv2.imread(R+'Upper.png').astype(int);lo=cv2.imread(R+'Lower.png').astype(int)
 near=lambda im,c,t:(np.abs(im-np.array(c)).max(2)<=t)
 def smooth(c,t,sm=.6,step=.4):

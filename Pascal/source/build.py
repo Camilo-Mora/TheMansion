@@ -50,7 +50,7 @@ add(L0,'level',B,name='Upper level',level=0,height=3.1,baseElevation=0)
 add(L1,'level',B,name='Roof',level=1,height=2.5,baseElevation=0)
 # ---------- plan images
 for n,t,lv,y in(('Upper',U,L0,.09),('Lower',L,LM,.09)):
-    f=f'/tmp/TheMansion/Final/Level_{n}.png';h_,w_=cv2.imread(f).shape[:2];c=W(t,[(w_/2,h_/2)])[0]
+    f=f'/tmp/TheMansion/Level_{n}.png';h_,w_=cv2.imread(f).shape[:2];c=W(t,[(w_/2,h_/2)])[0]
     add(f'guide_{n.lower()}','guide',lv,name=f'Floor plan: {n.lower()} level',url='data:image/png;base64,'+base64.b64encode(open(f,'rb').read()).decode(),position=[r(c[0]),y,r(c[1])],rotation=[0,0,0],scale=r(w_/t[0]/10,5),opacity=55,scaleReference=None)
 ST,CO,GR,WD,WH='scene:mat_stone','scene:mat_conc','scene:mat_grass','scene:mat_wood','scene:mat_white'
 nw=[0]
