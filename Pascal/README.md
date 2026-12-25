@@ -24,7 +24,9 @@
   "Beams and doors" is the view that shows them.
   The concrete grid roof (GRID in `source/house.js`) has equal squares of about 1.15 m, ribs of 12 x 40 cm, the same overhang of one square
   on all four sides, and wood boards on top that show from below. Choosing it also picks the single column, so the doors stay between
-  the columns (7.95 m opens), and turns the concrete plain cement grey. "Double column" brings back the four slopes. Beam sizes are estimates, not engineered.
+  the columns (7.95 m opens), and turns the concrete plain cement grey. "Double column" brings back the four slopes.
+  The second concrete grid roof ("wider over the doors and pool side") is the same, with two squares of overhang, about 2.4 m, on the
+  west side (sliding doors) and the south side (pool). GRID.over sets the squares on each side. Beam sizes are estimates, not engineered.
 - `versions/`: older copies. To undo the road work completely, copy
   `versions/index before roads.html` over `index.html`.
   `versions/index before beam styles.html` is the viewer before the Beams row.
@@ -39,6 +41,7 @@
   `versions/index before steel tube roof.html` is the viewer before the steel tube version of the trusses.
   `versions/index before longer south beams.html` is the viewer when the beams were longer at the north end only.
   `versions/index before concrete grid roof.html` is the viewer before the concrete grid roof.
+  `versions/index before wider grid roof.html` is the viewer before the grid roof with the wider overhang on two sides.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
   `versions/index before grass roof garage.html` is the viewer before the curved garage.
 - `road options/`: the maps used to compare the roads.

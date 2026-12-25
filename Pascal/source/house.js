@@ -10,7 +10,7 @@ const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,SIDE=.3,SHOE=.06,RAF
 const YW=TOP+BEAM+SHOE+SIDE*TAN;                                     // underside of the wood beams above the wall line
 // BEAM STYLES. 'now': steel beam on a seat. 'bolt': the same beam bolted to a plate on the side of the column, no seat.
 // 'conc': concrete beams in line with the columns. In the two new styles the doors slide right under the beam, each on its own track: four with steel, five standard panels with concrete.
-const GRID={rib:.06,deep:.40,out:1.15,up:.16,nx:6,bays:[9,8]};              // concrete grid roof: half rib width, rib depth, overhang, edge above the boards, squares across and per bay
+const GRID={rib:.06,deep:.40,out:1.15,up:.16,nx:6,bays:[9,8],over:{grid:[1,1,1,1],wide:[2,1,1,2]}};              // concrete grid roof: half rib width, rib depth, overhang, edge above the boards, squares across and per bay, squares of overhang per roof: west (sliding doors), east, north, south (pool)
 const TRACK=.07,PLATE=.02,CONC={w:.15,y0:2.65,y1:3.25};                // concrete: half width, underside and top (30 x 60 cm), before LIFT
 // STANDARD PANEL (concrete style): 3 x 4 square panes of 64 cm glass in 1 inch square tube, 2.02 x 2.69 m. Everything glazed on the main floor uses it, or the same square pane.
 // LIFT: the beams and roof sit this much higher in the concrete style, so the standard panel fits under the beam
@@ -26,7 +26,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const steel=new THREE.MeshStandardMaterial({color:0x2f3336,roughness:.45,metalness:.55}),sheet=new THREE.MeshStandardMaterial({color:0x4b4f50,roughness:.55,metalness:.35}),
   col=new THREE.MeshStandardMaterial({map:M.deck.map,color:0xd8d4ca,roughness:.85}),white=M.white,wood=M.wood;
  const pine=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xffffff,roughness:.8,emissive:0xc99a5e,emissiveIntensity:.32}),beamW=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xb98a66,roughness:.7});
- const roof=new THREE.Group(),slope=new THREE.Group(),hung={flat:new THREE.Group(),gable:new THREE.Group(),steel:new THREE.Group(),grid:new THREE.Group()};upper.add(roof);roof.add(slope,...Object.values(hung));           // five roofs over the same beams, only one shows
+ const roof=new THREE.Group(),slope=new THREE.Group(),hung={flat:new THREE.Group(),gable:new THREE.Group(),steel:new THREE.Group(),grid:new THREE.Group(),wide:new THREE.Group()};upper.add(roof);roof.add(slope,...Object.values(hung));           // six roofs over the same beams, only one shows
  const style={};for(const k of['now','bolt','conc']){const q=style[k]={beams:new THREE.Group(),shut:new THREE.Group(),open:new THREE.Group(),track:new THREE.Group()};roof.add(q.beams);upper.add(q.shut,q.open,q.track)}
  const xz=(u,v)=>[u,-v];
  // exterior walls exist twice: 'old' windows for the two steel styles, 'std' panels for the concrete style. The flat ceiling stays at its height when the roof goes up
@@ -185,9 +185,9 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   for(const x of[X0,X1]){bx(flat,x-.004,c1,Z0,x+.004,yd,ZK,M.glass,{cast:false});bx(flat,x-.03,c1,ZK,x+.03,yd,Z1,wood)}if(!SL){bx(flat,X0,c1,Z0-.05,X1,yd,Z0-.042,M.glass,{cast:false});bx(flat,X0,c1,Z1-.03,X1,yd,Z1+.03,wood)}
   const zl=(rows[1][2]+rows[1][3])/2;add(flat,new THREE.CylinderGeometry(.01,.01,yd+und(XC)-2.5,6).translate(XC,(yd+und(XC)+2.5)/2,zl),steel);add(flat,new THREE.SphereGeometry(.17,20,14).translate(XC,2.35,zl),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}))}
  // concrete grid roof: equal squares inside and outside, boards on top seen from below. A rib lands on every column
- {const g=hung.grid,{rib:t,deep:D,out,up,nx,bays}=GRID,c1=CONC.y1,y=c1+.02,dx=(X1-X0)/nx,xs=[X0-out],zs=[Z0-out];
-  for(let i=0;i<=nx;i++)xs.push(X0+dx*i);xs.push(X1+out);
-  [[Z0,ZK],[ZK,Z1]].forEach(([a,b],k)=>{for(let i=0;i<bays[k];i++)zs.push(a+(b-a)*i/bays[k])});zs.push(Z1,Z1+out);
+ for(const k in GRID.over){const g=hung[k],[oW,oE,oN,oS]=GRID.over[k],{rib:t,deep:D,out,up,nx,bays}=GRID,c1=CONC.y1,y=c1+.02,dx=(X1-X0)/nx,xs=[],zs=[];for(let i=oW;i>0;i--)xs.push(X0-out*i);for(let i=oN;i>0;i--)zs.push(Z0-out*i);
+  for(let i=0;i<=nx;i++)xs.push(X0+dx*i);for(let i=1;i<=oE;i++)xs.push(X1+out*i);
+  [[Z0,ZK],[ZK,Z1]].forEach(([a,b],k)=>{for(let i=0;i<bays[k];i++)zs.push(a+(b-a)*i/bays[k])});zs.push(Z1);for(let i=1;i<=oS;i++)zs.push(Z1+out*i);
   const xa=xs[0],xb=xs[xs.length-1],za=zs[0],zb=zs[zs.length-1],wall=x=>x===X0||x===X1;
   // boards, laid along the house, 14 cm wide with a dark joint
   bx(g,xa,y+.012,za,xb,y+.04,zb,joint);{const w=[[],[],[]];let i=0;for(let x=xa+.002;x<xb;x+=.14,i++)w[(i*7+(i>>2))%3].push(new THREE.BoxGeometry(Math.min(.134,xb-x),.03,zb-za).translate(x+.067,y+.015,(za+zb)/2));w.forEach((l,k)=>batch(g,l,board[k]))}
@@ -251,5 +251,5 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  // lamp under the point where the north beams meet
  add(slope,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(slope,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
  let beam='now',closed=false,lit=false,dbl=true,level='slope';
- const show=()=>{const up=beam==='conc',f=up&&lit,fl=up&&level!=='slope';slope.visible=pipes.visible=frame.visible=!fl;{const gr=fl&&level==='grid';ext.visible=fl&&!gr;col.map=gr?cem:colMap;col.color.set(gr?0xffffff:0xd8d4ca)}for(const k in hung)hung[k].visible=fl&&k===level;for(const i of[0,1])T3[i].visible=i===(dbl?1:0),T4[i].forEach(g=>g.visible=i===(dbl?1:0));for(const k in T2){T2[k][0].visible=!dbl;T2[k][1].visible=dbl}for(const g of fire)g.visible=f;for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT-(fl?FLAT.ceil:0):0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
+ const show=()=>{const up=beam==='conc',f=up&&lit,fl=up&&level!=='slope';slope.visible=pipes.visible=frame.visible=!fl;{const gr=fl&&level in GRID.over;ext.visible=fl&&!gr;col.map=gr?cem:colMap;col.color.set(gr?0xffffff:0xd8d4ca)}for(const k in hung)hung[k].visible=fl&&k===level;for(const i of[0,1])T3[i].visible=i===(dbl?1:0),T4[i].forEach(g=>g.visible=i===(dbl?1:0));for(const k in T2){T2[k][0].visible=!dbl;T2[k][1].visible=dbl}for(const g of fire)g.visible=f;for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT-(fl?FLAT.ceil:0):0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
  return{roof,feet:FEET,fire(on){lit=on;show()},column(on){dbl=on;show()},roofs(k){level=hung[k]?k:'slope';show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}
