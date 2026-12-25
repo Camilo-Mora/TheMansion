@@ -13,6 +13,7 @@ export const VIEWS={
  fire:{p:[2.7,1.65,-20.9],t:[-1.75,1.05,-29.2],n:'Fireplace',f:52},
  truss:{p:[2.9,1.6,-19.2],t:[-1.6,2.75,-26.6],n:'Roof from inside',f:62},
  bbq:{p:[-1.5,2.1,-5],t:[6.6,1.5,7.2],n:'BBQ area'},
+ garden:{p:[-12.5,4.2,-3],t:[-2.4,.6,-14],n:'Garden'},
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -59,5 +60,8 @@ if(rf.length){let k='slope';try{k=localStorage.getItem('roofs')||k}catch{}setRf(
  dw.forEach(r=>r.addEventListener('change',()=>{if(door()==='dbl'&&oneCol([...rf].find(r=>r.checked)?.value))setRf('slope')}));
  document.querySelector('[data-v=truss]')?.addEventListener('click',()=>{if([...rf].find(r=>r.checked)?.value==='slope')setRf('gable');toConc();need()})}
 {const e=[...pl].find(r=>r.value===plan0);if(e)e.checked=true}
+// the wide garden with the walkway around it, on by default. It is drawn for the plan without the bedroom, so ticking it picks that plan
+const gd=document.getElementById('garden');if(gd){let on=true;try{on=localStorage.getItem('garden')!=='0'}catch{}gd.checked=on;A.garden(on);
+ gd.onchange=()=>{const k=gd.checked;if(k&&[...pl].find(r=>r.checked)?.value==='full')setPl('noroom');A.garden(k);need();try{localStorage.setItem('garden',k?'1':'0')}catch{}if(k&&!lb.checked)go('garden')}}
 const ld=document.getElementById('load');if(ld)ld.hidden=true;
 window.__={A,R,cam,C,go,THREE,need,VIEWS};

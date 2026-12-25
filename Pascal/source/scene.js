@@ -1,4 +1,5 @@
 import {buildBBQ} from './bbq.js';
+import {buildGarden} from './garden.js';
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -88,6 +89,8 @@ export function build(start='noroom'){
  const tell=f=>v=>{said[f]=v;for(const k in homes)homes[k][f](v)};
  const HS=mkHome(start);
  const wellOf=H=>{const well=new Set();for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(T.xs[i+1]>H[0]&&T.xs[i]<H[2]&&T.zs[j+1]>H[1]&&T.zs[j]<H[3])well.add(j*(nx-1)+i);return well};let well=wellOf(HS.hole);
+ // ---------- wide garden, only for the plan without the bedroom (the other plan's south wall stands elsewhere)
+ const GD=buildGarden({upper,M});let gardenOn=true;const showGarden=()=>GD.group.visible=gardenOn&&home==='noroom';showGarden();
  // ---------- BBQ area, from its own floor plan
  const BQ=buildBBQ({upper,add,bx,M});
  // ---------- lower level
@@ -131,7 +134,7 @@ export function build(start='noroom'){
  const hemi=new THREE.HemisphereLight(0xdfe8f2,0x5d5a3c,1);scene.add(hemi);
  const sky=new Sky();sky.scale.setScalar(9000);scene.add(sky);
  const api={scene,upper,lower,veg,ground,sky,sun,M,G,
-  time(d,renderer){const dusk=d==='dusk',s=dusk?V(-.9,.17,.42):V(.55,.72,.42);s.normalize();sun.position.copy(s).multiplyScalar(180);sun.color.set(dusk?0xffa262:0xfff3df);sun.intensity=dusk?2.6:3.3;hemi.intensity=dusk?1.7:1;hemi.color.set(dusk?0x9aa6d6:0xdde6ee);
+  time(d,renderer){const dusk=d==='dusk';GD.dusk(dusk);const s=dusk?V(-.9,.17,.42):V(.55,.72,.42);s.normalize();sun.position.copy(s).multiplyScalar(180);sun.color.set(dusk?0xffa262:0xfff3df);sun.intensity=dusk?2.6:3.3;hemi.intensity=dusk?1.7:1;hemi.color.set(dusk?0x9aa6d6:0xdde6ee);
    const q=sky.material.uniforms;q.turbidity.value=dusk?5:3;q.rayleigh.value=dusk?2.2:.9;q.mieCoefficient.value=.004;q.mieDirectionalG.value=.8;q.sunPosition.value.copy(s);
    scene.fog=new THREE.FogExp2(dusk?0xb79a94:0xbccfdc,dusk?.00034:.00036);lights.forEach(l=>l.intensity=dusk?26:3);M.warm.emissiveIntensity=dusk?.75:.18;renderer.toneMappingExposure=dusk?.85:.68;
    const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),s2=new Sky();s2.scale.setScalar(900);for(const k in q)if(s2.material.uniforms[k]&&q[k].value!==undefined)s2.material.uniforms[k].value=q[k].value;es.add(s2);scene.environment=pm.fromScene(es,0,1,2000).texture;scene.environmentIntensity=dusk?.35:.28;pm.dispose()},
@@ -142,7 +145,7 @@ export function build(start='noroom'){
    now=[f,c,o&&o.drop];settle(f,paved);paint()},
   roofOff(on){said.roofOff=on;BQ.roof.visible=!on;for(const k in homes)homes[k].roof.visible=!on},doors:tell('doors'),beams:tell('beams'),fire:tell('fire'),doorway:tell('doorway'),roofs:tell('roofs'),
   // floor plan of the main house: 'full' with the bedroom, 'noroom' without it
-  plan(k){home=k==='noroom'?k:'full';const h=homes[home]||mkHome(home);for(const q in homes)homes[q].g.visible=q===home;for(const q in deck)deck[q].visible=q===home;well=wellOf(h.hole);l2.position.z=home==='full'?-11:-14;paint()},cut(on){cutOn=on;upper.visible=!on;paint()}};
+  plan(k){home=k==='noroom'?k:'full';const h=homes[home]||mkHome(home);for(const q in homes)homes[q].g.visible=q===home;for(const q in deck)deck[q].visible=q===home;well=wellOf(h.hole);l2.position.z=home==='full'?-11:-14;showGarden();paint()},garden(on){gardenOn=on;showGarden()},cut(on){cutOn=on;upper.visible=!on;paint()}};
  let cutOn=false,cur='none',now=[full,colF,null];const grp={};
  const paint=()=>{const[f,c,d]=now,P=tg.attributes.position.array,Q=tg.attributes.color.array;P.set(f);Q.set(c);if(cutOn)for(let k=0;k<nx*nz;k++)if(P[k*3+1]>LOW-.15){P[k*3+1]=LOW-.15;Q.set([.30,.20,.12],k*3)}
   tg.setIndex(mkIdx(cutOn?d:[...(d||[]),...well]));tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()};

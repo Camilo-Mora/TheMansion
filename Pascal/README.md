@@ -4,7 +4,9 @@
   One menu line at the top: Plan, Beams, Roof, Doors, Fireplace, Road, View. A click on a name opens its panel; a click on the model closes it.
   "Row" below means one of these panels. The menu is plain HTML in `index.html` (`.bar`), with its own small script at the end of the file,
   so a rebuild of the first script does not touch it. To add a choice, add a `<label>` with its radio button in that panel.
-  "Lift off the roof" is in Roof, "Close the glass doors" in Doors, "Dusk" and "Show the lower level only" in View.
+  "Lift off the roof" is in Roof, "Close the glass doors" in Doors, "Wide garden around the stone walls", "Dusk" and "Show the lower level only" in View.
+  "Wide garden" (on by default) is the planting with the walkway moved out around it: `source/garden.js`. It is drawn only for the plan without the bedroom, and needs
+  the terrace poured about 2 m further west. About 2.3 m from the walls is under the roof, so that part of the bed needs drip watering. Species are not chosen.
   The Road row switches between: none, current road, new road with truck platform, new road
   with garage, a higher garage, the highest garage (pushed in close to the house), the same with a curved
   planted roof, and west parking. "None" is the untouched mountain.
@@ -60,6 +62,7 @@
   `versions/index before doors outside columns.html` is the viewer before the Doors row.
   `versions/index before concrete fireplace.html` is the viewer before the gray concrete fireplace, with the brick chimney in its first place.
   `versions/index with glass shelves option.html` also has the gray wall with glass behind the shelves.
+  `versions/index before wide garden.html` is the viewer before the wide garden.
   `versions/index before new main plan.html` is the viewer when it still opened with the bedroom plan.
   `versions/index before toilet curtain.html` is the viewer before the curtain at the toilet window.
   `versions/index with three-pane windows.html` is the viewer before the window strips four panes high: a big front window and two narrow back windows, three panes high.
