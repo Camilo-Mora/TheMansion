@@ -20,8 +20,11 @@
   7 x 15 cm timbers of 7 m: the upper one rests on the concrete beams, the lower one hangs level with their underside. 19 trusses, about
   1.1 m apart, 3% fall to the east. The two-slope one keeps the lower timber flat and splits the upper one at
   the ridge, 10% each way, with a gutter on both sides. With the truss roofs the west and east beams run 1.9 m past the north columns, over the doors parked
-  outside, so the steel frame goes, and 1.9 m past the south columns, so both ends match. Sizes are at the top of `source/house.js` (FLAT). "Roof trusses" is the view from inside.
-  "Beams and doors" is the view that shows them. Beam sizes are estimates, not engineered.
+  outside, so the steel frame goes, and 1.9 m past the south columns, so both ends match. Sizes are at the top of `source/house.js` (FLAT). "Roof from inside" is the view from the living room.
+  "Beams and doors" is the view that shows them.
+  The concrete grid roof (GRID in `source/house.js`) has equal squares of about 1.15 m, ribs of 12 x 40 cm, the same overhang of one square
+  on all four sides, and wood boards on top that show from below. Choosing it also picks the single column, so the doors stay between
+  the columns (7.95 m opens), and turns the concrete plain cement grey. "Double column" brings back the four slopes. Beam sizes are estimates, not engineered.
 - `versions/`: older copies. To undo the road work completely, copy
   `versions/index before roads.html` over `index.html`.
   `versions/index before beam styles.html` is the viewer before the Beams row.
@@ -35,6 +38,7 @@
   `versions/index before two-slope roof.html` is the viewer with the flat roof, before the two-slope one.
   `versions/index before steel tube roof.html` is the viewer before the steel tube version of the trusses.
   `versions/index before longer south beams.html` is the viewer when the beams were longer at the north end only.
+  `versions/index before concrete grid roof.html` is the viewer before the concrete grid roof.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
   `versions/index before grass roof garage.html` is the viewer before the curved garage.
 - `road options/`: the maps used to compare the roads.
