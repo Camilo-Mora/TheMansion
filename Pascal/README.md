@@ -1,13 +1,17 @@
 # Mountain house: viewer and Pascal project
 
 - `index.html`: the 3D viewer. One self-contained file, for viewing only.
-  One menu line at the top: Beams, Roof, Doors, Fireplace, Road, View. A click on a name opens its panel; a click on the model closes it.
+  One menu line at the top: Plan, Beams, Roof, Doors, Fireplace, Road, View. A click on a name opens its panel; a click on the model closes it.
   "Row" below means one of these panels. The menu is plain HTML in `index.html` (`.bar`), with its own small script at the end of the file,
   so a rebuild of the first script does not touch it. To add a choice, add a `<label>` with its radio button in that panel.
   "Lift off the roof" is in Roof, "Close the glass doors" in Doors, "Dusk" and "Show the lower level only" in View.
   The Road row switches between: none, current road, new road with truck platform, new road
   with garage, a higher garage, the highest garage (pushed in close to the house), the same with a curved
   planted roof, and west parking. "None" is the untouched mountain.
+  The Plan row switches the main house between two floor plans: "With the bedroom, current" (`source/plan.json`, from "Upper 6m - aligned")
+  and "New: no bedroom, smaller island" (`source/plan-noroom.json`, from "No room - 64 cm glass"). The new one is 15.60 m long, with the lift beside
+  the kitchen and the stairs at the south end. Every other row works with both. What differs is in PLANS at the top of `source/house.js`.
+  The lower level is the same for both, so it does not follow the new place of the stairs and the lift.
   The Beams row switches between: the current steel beam on a seat, a steel beam bolted to the side of
   the column, and concrete beams. In the two new styles the doors slide under the beam.
   With concrete, all the main floor glass uses one standard panel: 3 x 4 square panes of 64 cm in 1 inch
@@ -56,6 +60,7 @@
   `versions/index before doors outside columns.html` is the viewer before the Doors row.
   `versions/index before concrete fireplace.html` is the viewer before the gray concrete fireplace, with the brick chimney in its first place.
   `versions/index with glass shelves option.html` also has the gray wall with glass behind the shelves.
+  `versions/index before plan choice.html` is the viewer before the Plan row.
   `versions/index before menu line.html` is the viewer with all the rows of choices along the bottom.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
   `versions/index before grass roof garage.html` is the viewer before the curved garage.

@@ -60,7 +60,8 @@ export function build(){
  const ground=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));ground.receiveShadow=ground.castShadow=true;scene.add(ground);
  // ---------- upper terrace, pool
  const inP=(p,q)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
- slab(upper,G.terrace,0,.3,M.deck,[G.pool,[[-1.8,-17.1],[3.5,-17.1],[3.5,-14.7],[-1.8,-14.7]]]);
+ // one terrace per floor plan, because the stair opening moves
+ const deck={};for(const[k,a]of[['full',-17.1],['noroom',-15.25]]){deck[k]=slab(upper,G.terrace,0,.3,M.deck,[G.pool,[[-1.8,a],[3.5,a],[3.5,a+2.4],[-1.8,a+2.4]]]);deck[k].visible=k==='full'}
  const grow=(q,d)=>{let A=0;q.forEach((p,i)=>{const n=q[(i+1)%q.length];A+=p[0]*n[1]-n[0]*p[1]});const s=A>0?1:-1;return q.map((p,i)=>{const a=q[(i+q.length-1)%q.length],b=q[(i+1)%q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]+s*d*(b[1]-a[1])/l,p[1]-s*d*(b[0]-a[0])/l]})};
  slab(upper,grow(G.pool,.75),.04,.05,M.beach,[G.pool]);
  slab(upper,G.pool,-.12,.02,M.water,[],{cast:false});
@@ -80,8 +81,12 @@ export function build(){
  const box2=(grp,x0,y0,x1,y1,b,t,m)=>{const a=u(x0,y0),q=u(x1,y1);return bx(grp,a[0],b,a[1],q[0],t,q[1],m)};
  // lookout
  const lounger=(grp,x,z,a,y)=>{const g=worldUV(mergeGeometries([new THREE.BoxGeometry(.75,.16,1.35).translate(0,.3,.3),new THREE.BoxGeometry(.75,.14,.8).rotateX(.6).translate(0,.5,-.65)].map(q=>q.toNonIndexed()))).rotateY(a).translate(x,y,z);add(grp,g,M.cloth);const f=worldUV(new THREE.BoxGeometry(.8,.1,1.95).translate(0,.17,0)).rotateY(a).translate(x,y,z);add(grp,f,M.wood)};
- const HS=buildHouse({upper,add,bx,glaze,M,hAt});
- const well=new Set();for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(T.xs[i+1]>HS.hole[0]&&T.xs[i]<HS.hole[2]&&T.zs[j+1]>HS.hole[1]&&T.zs[j]<HS.hole[3])well.add(j*(nx-1)+i);
+ // the house, once per floor plan; the second one is built the first time it is chosen. Every choice goes to all the houses built so far
+ const homes={},said={};let home='full';
+ const mkHome=k=>{const g=new THREE.Group();upper.add(g);const h=homes[k]={g,...buildHouse({upper:g,add,bx,glaze,M,hAt},k)};for(const f in said)f==='roofOff'?h.roof.visible=!said[f]:h[f](said[f]);return h};
+ const tell=f=>v=>{said[f]=v;for(const k in homes)homes[k][f](v)};
+ const HS=mkHome('full');
+ const wellOf=H=>{const well=new Set();for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(T.xs[i+1]>H[0]&&T.xs[i]<H[2]&&T.zs[j+1]>H[1]&&T.zs[j]<H[3])well.add(j*(nx-1)+i);return well};let well=wellOf(HS.hole);
  // ---------- BBQ area, from its own floor plan
  const BQ=buildBBQ({upper,add,bx,M});
  // ---------- lower level
@@ -134,7 +139,9 @@ export function build(){
    if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
    if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
    now=[f,c,o&&o.drop];settle(f,paved);paint()},
-  roofOff(on){HS.roof.visible=BQ.roof.visible=!on},doors:HS.doors,beams:HS.beams,fire:HS.fire,doorway:HS.doorway,roofs:HS.roofs,cut(on){cutOn=on;upper.visible=!on;paint()}};
+  roofOff(on){said.roofOff=on;BQ.roof.visible=!on;for(const k in homes)homes[k].roof.visible=!on},doors:tell('doors'),beams:tell('beams'),fire:tell('fire'),doorway:tell('doorway'),roofs:tell('roofs'),
+  // floor plan of the main house: 'full' with the bedroom, 'noroom' without it
+  plan(k){home=k==='noroom'?k:'full';const h=homes[home]||mkHome(home);for(const q in homes)homes[q].g.visible=q===home;for(const q in deck)deck[q].visible=q===home;well=wellOf(h.hole);l2.position.z=home==='full'?-11:-14;paint()},cut(on){cutOn=on;upper.visible=!on;paint()}};
  let cutOn=false,cur='none',now=[full,colF,null];const grp={};
  const paint=()=>{const[f,c,d]=now,P=tg.attributes.position.array,Q=tg.attributes.color.array;P.set(f);Q.set(c);if(cutOn)for(let k=0;k<nx*nz;k++)if(P[k*3+1]>LOW-.15){P[k*3+1]=LOW-.15;Q.set([.30,.20,.12],k*3)}
   tg.setIndex(mkIdx(cutOn?d:[...(d||[]),...well]));tg.attributes.position.needsUpdate=tg.attributes.color.needsUpdate=true;tg.computeVertexNormals()};
