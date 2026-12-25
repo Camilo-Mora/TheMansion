@@ -39,6 +39,9 @@
   the ridge, 10% each way, with a gutter on both sides. With the truss roofs the west and east beams run 1.9 m past the north columns, over the doors parked
   outside, so the steel frame goes, and 1.9 m past the south columns, so both ends match. Sizes are at the top of `source/house.js` (FLAT). "Roof from inside" is the view from the living room.
   "Beams and doors" is the view that shows them.
+  "Four slopes on wood trusses" (TIMBER and TRUSS in `source/house.js`; chosen by Camilo) is exposed wood: 7 x 15 cm timbers, 25% slope, 19.7 x 10.7 m,
+  seven trusses 1.5 m apart with the end ones doubled, and corner beams two timbers wide and two high, bolted. "Roof from inside" picks it.
+  The short beams at the two ends rest on small blocks on the concrete beams. Not engineered: the joint at the end trusses, wind and earthquake are open.
   The concrete grid roof (GRID in `source/house.js`) has equal squares of about 1.15 m, ribs of 12 x 40 cm, the same overhang of one square
   on all four sides, and wood boards on top that show from below. Choosing it also picks the single column, so the doors stay between
   the columns (7.95 m opens), and turns the concrete plain cement grey. "Double column" brings back the four slopes.
@@ -57,6 +60,7 @@
   `versions/index before two-slope roof.html` is the viewer with the flat roof, before the two-slope one.
   `versions/index before steel tube roof.html` is the viewer before the steel tube version of the trusses.
   `versions/index before longer south beams.html` is the viewer when the beams were longer at the north end only.
+  `versions/index before wood truss roof.html` is the viewer before the four slopes on wood trusses.
   `versions/index before concrete grid roof.html` is the viewer before the concrete grid roof.
   `versions/index before wider grid roof.html` is the viewer before the grid roof with the wider overhang on two sides.
   `versions/index before doors outside columns.html` is the viewer before the Doors row.

@@ -58,7 +58,7 @@ if(rf.length){let k='slope';try{k=localStorage.getItem('roofs')||k}catch{}setRf(
  bm.forEach(r=>r.addEventListener('change',()=>{if(r.checked&&r.value!=='conc')setRf('slope')}));
  // the grid roofs go with single columns: the overhang at that end is too short for doors parked outside
  dw.forEach(r=>r.addEventListener('change',()=>{if(door()==='dbl'&&oneCol([...rf].find(r=>r.checked)?.value))setRf('slope')}));
- document.querySelector('[data-v=truss]')?.addEventListener('click',()=>{if([...rf].find(r=>r.checked)?.value==='slope')setRf('gable');toConc();need()})}
+ document.querySelector('[data-v=truss]')?.addEventListener('click',()=>{if([...rf].find(r=>r.checked)?.value==='slope')setRf('timber');toConc();need()})}
 {const e=[...pl].find(r=>r.value===plan0);if(e)e.checked=true}
 // the wide garden with the walkway around it, on by default. It is drawn for the plan without the bedroom, so ticking it picks that plan
 const gd=document.getElementById('garden');if(gd){let on=true;try{on=localStorage.getItem('garden')!=='0'}catch{}gd.checked=on;A.garden(on);
