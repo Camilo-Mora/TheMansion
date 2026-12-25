@@ -35,7 +35,10 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
  const fire=[new THREE.Group(),new THREE.Group()],noFire=[new THREE.Group(),new THREE.Group()],pane1=new THREE.Group();upper.add(fire[0],noFire[0]);roof.add(fire[1],noFire[1]);wallG.std.add(pane1);fire[1].position.y=-LIFT;
  // DOUBLE COLUMN (concrete style, check box): the north-west column is two legs of 30 x 40 cm with a 32 cm gap. The five west doors slide through the gap and park on the terrace, in a steel frame.
  // Every part that differs is made twice: [0] single column, [1] double column. NZ: outer end of the parked doors, NE: outer end of the frame
- const twin=p=>{const r=[new THREE.Group(),new THREE.Group()];p.add(...r);return r},T2={beams:twin(style.conc.beams),shut:twin(style.conc.shut),open:twin(style.conc.open),track:twin(style.conc.track),wall:twin(wallG.std)},LEG=.31,frame=new THREE.Group(),ext=new THREE.Group(),pipes=new THREE.Group(),T3=twin(pipes),NZ=Z0+.13-PW,NE=NZ-.12;T2.track[1].add(frame);style.conc.beams.add(ext,pipes);   // frame: steel frame around the parked doors, not needed under the longer beams (ext)
+ // DOORS OUTSIDE (concrete style): the five west doors run just outside the columns, slide past the kitchen column and stack in front of the stone wall. Third group, [2], of the parts that differ.
+ // SD: gap from column to first door, start of the closed doors, start of the stack, end of the tracks. The first door is on the outer track, so the last one, by the kitchen, closes against the column
+ const SD={gap:.05,post:.12,z0:Z0+.29,park:ZK-.2,end:ZK-.2+PW+.03};
+ const twin=(p,n=2)=>{const r=Array.from({length:n},()=>new THREE.Group());p.add(...r);return r},T2={beams:twin(style.conc.beams),shut:twin(style.conc.shut,3),open:twin(style.conc.open,3),track:twin(style.conc.track,3),wall:twin(wallG.std)},LEG=.31,frame=new THREE.Group(),ext=new THREE.Group(),pipes=new THREE.Group(),T3=twin(pipes),NZ=Z0+.13-PW,NE=NZ-.12;T2.track[1].add(frame);style.conc.beams.add(ext,pipes);   // frame: steel frame around the parked doors, not needed under the longer beams (ext)
  // a panel of nx by ny square panes; al: it runs along z, line: middle of the tube, t0,y0: its lowest corner
  const grid=(g,al,line,t0,y0,nx,ny)=>{const b=(a0,h0,a1,h1,r,m,o)=>al?bx(g,line-r,h0,a0,line+r,h1,a1,m,o):bx(g,a0,h0,line-r,a1,h1,line+r,m,o),w=span(nx),h=span(ny),s=PANE+TUBE,r=TUBE/2;
   for(let i=0;i<=nx;i++)b(t0+i*s,y0,t0+i*s+TUBE,y0+h,r,steel);for(let i=0;i<=ny;i++)b(t0,y0+i*s,t0+w,y0+i*s+TUBE,r,steel);b(t0+TUBE,y0+TUBE,t0+w-TUBE,y0+h-TUBE,.003,M.glass,{cast:false})};
@@ -69,7 +72,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   const l=ops.filter(o=>!(e&&o.sillCm<10)).map(o=>o.kind!=='window'?o:o.widthCm>=200?full(o):small(o));return e?[{bay:true,c:5.1,widthCm:1020},...l]:l};
  for(const w of P.walls)for(const v of outer(w)?['old','std']:['all']){const G=wallG[v]||upper,[a,b]=[xz(w.a.u,w.a.v),xz(w.b.u,w.b.v)],al=a[0]===b[0],k=al?1:0,L=Math.abs(b[k]-a[k]),s=Math.sign(b[k]-a[k]),ex=outer(w),t=ex?.1:.075,stub=L<1;
   const all=P.openings.filter(o=>P.walls.find(q=>q.id===o.wallId)===w).map(o=>({...o,c:o.offsetT*L})).sort((p,q)=>p.c-q.c),ops=v==='std'?std(w,all,L):all;
-  const piece=(p,q,y0,y1)=>{if(q-p<.012||y1-y0<.012)return;const gap=v==='std'&&al&&a[0]===X0&&q<.25,G=gap?T2.wall[0]:wallG[v]||upper;const m=a[k]+s*p,n=a[k]+s*q,thin=v!=='std'&&ex&&q-p<.32,mt=thin?steel:ex?M.stone:white,r=thin?.05:t;const B=al?[a[0]-r,m,a[0]+r,n]:[m,a[1]-r,n,a[1]+r];
+  const piece=(p,q,y0,y1)=>{if(q-p<.012||y1-y0<.012)return;if(v==='std'&&al&&a[0]===X0){if(q<.25||q<10.3&&y0>2.7)return;if(Math.abs(p-10.2)<.02)p+=.1}const G=wallG[v]||upper;const m=a[k]+s*p,n=a[k]+s*q,thin=v!=='std'&&ex&&q-p<.32,mt=thin?steel:ex?M.stone:white,r=thin?.05:t;const B=al?[a[0]-r,m,a[0]+r,n]:[m,a[1]-r,n,a[1]+r];
    bx(G,Math.min(B[0],B[2]),y0,Math.min(B[1],B[3]),Math.max(B[0],B[2]),y1,Math.max(B[1],B[3]),mt);
    if(ex&&!thin){const inn=al?(a[0]===X0?1:-1):(a[1]===Z0?1:-1);if(al)bx(G,a[0]+inn*r,y0,Math.min(m,n),a[0]+inn*(r+.02),y1,Math.max(m,n),white);else bx(G,Math.min(m,n),y0,a[1]+inn*r,Math.max(m,n),y1,a[1]+inn*(r+.02),white)}};
   let e=ops.length?0:stub?0:-.075;const end=ops.length||stub?L:L+.075;
@@ -95,6 +98,13 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
    if(dbl){bx(shut,x0-.15,PY,a,x0+.15,yt-TR,a+.02,steel);bx(open,x0-.15,PY,NZ-.02,x0+.15,yt-TR,NZ,steel);                 // strip on the first door, closes the gap between the legs
     for(const s of[-1,1])bx(frame,x0+s*.15-.03,0,NE-.06,x0+s*.15+.03,yt+.06,NE,steel);for(const z of[NE-.06,NE+.75])bx(frame,x0-.18,yt,z,x0+.18,yt+.06,z+.06,steel)}};
   for(const k of[0,1])side(X0,-1,T2.shut[k],T2.open[k],T2.track[k],k===1);side(X1,1,wallG.std,null,style.conc.track);
+  {const[sh,op,tr]=[T2.shut[2],T2.open[2],T2.track[2]],f=X0-.2,xi=i=>f-SD.gap-(4-i)*TR,xo=xi(0)-.03,z0=Z0+.2;
+   for(let i=0;i<5;i++){const x=xi(i);grid(sh,true,x,SD.z0+i*(PW-TR),PY,3,4);grid(op,true,x,SD.park,PY,3,4);bx(tr,x-.018,0,z0,x+.018,PY,SD.end,steel);bx(tr,x-.018,yt-TR,z0,x+.018,yt,SD.end,steel)}
+   bx(tr,xo,yt,z0,X0-CONC.w,yt+.012,SD.end,steel);bx(tr,X0-CONC.w-.012,yt,z0,X0-CONC.w,yt+.12,SD.end,steel);                     // steel shelf bolted to the side of the beam: holds the upper tracks and closes the gap above the doors
+   for(let i=0,n=10,d=(SD.end-z0-.1)/n;i<=n;i++){const z=z0+.05+d*i;add(tr,new THREE.BufferGeometry().setFromPoints([[X0-CONC.w,.012],[xo+.02,.012],[X0-CONC.w,.12]].map(p=>new THREE.Vector3(p[0],yt+p[1],z))),(tr.userData.m??=Object.assign(steel.clone(),{side:2})))}
+   bx(tr,xi(0)+.02,0,z0,X0-.1,yt,z0+SD.post,steel);                       // fixed post at the living room column, the first door closes over it
+   bx(sh,f-SD.gap+.013,PY,ZK-.2,f,yt-TR,ZK-.17,steel);                  // brush strip at the kitchen column
+   bx(tr,xo,PY,SD.end-.02,f-SD.gap+.02,PY+.12,SD.end,steel)}             // end stop
   // north side: three standard panels between four 10 x 10 cm posts
   {const p=.1,x0=(X0+X1-3*PW-4*p)/2;for(let i=0;i<4;i++){const x=x0+i*(PW+p);bx(wallG.std,x,0,Z0-p/2,x+p,yt,Z0+p/2,steel);if(i<3)grid(i?wallG.std:pane1,false,Z0,x+p,PY,3,4)}
    buildFireplace({inn:fire[0],up:fire[1],add,bx,a:X0+.2,b:x0+p+PW,z:Z0,top:yt});
@@ -250,6 +260,6 @@ export function buildHouse({upper,add,bx,glaze,M,hAt}){
   case'fp-bench':put(o,[[B(-w,.36,-d,w,.44,d),wood],[B(-w,0,-d+.06,w,.36,d-.06),M.conc]]);break}}
  // lamp under the point where the north beams meet
  add(slope,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(slope,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
- let beam='now',closed=false,lit=false,dbl=true,level='slope';
- const show=()=>{const up=beam==='conc',f=up&&lit,fl=up&&level!=='slope';slope.visible=pipes.visible=frame.visible=!fl;{const gr=fl&&level in GRID.over;ext.visible=fl&&!gr;col.map=gr?cem:colMap;col.color.set(gr?0xffffff:0xd8d4ca)}for(const k in hung)hung[k].visible=fl&&k===level;for(const i of[0,1])T3[i].visible=i===(dbl?1:0),T4[i].forEach(g=>g.visible=i===(dbl?1:0));for(const k in T2){T2[k][0].visible=!dbl;T2[k][1].visible=dbl}for(const g of fire)g.visible=f;for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT-(fl?FLAT.ceil:0):0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
- return{roof,feet:FEET,fire(on){lit=on;show()},column(on){dbl=on;show()},roofs(k){level=hung[k]?k:'slope';show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}
+ let beam='now',closed=false,lit=false,door='dbl',level='slope';
+ const show=()=>{const dbl=door==='dbl',up=beam==='conc',f=up&&lit,fl=up&&level!=='slope';slope.visible=pipes.visible=frame.visible=!fl;{const gr=fl&&level in GRID.over;ext.visible=fl&&!gr;col.map=gr?cem:colMap;col.color.set(gr?0xffffff:0xd8d4ca)}for(const k in hung)hung[k].visible=fl&&k===level;for(const i of[0,1])T3[i].visible=i===(dbl?1:0),T4[i].forEach(g=>g.visible=i===(dbl?1:0));for(const k in T2){const t=T2[k],n=dbl?1:door==='side'&&t.length>2?2:0;t.forEach((g,i)=>g.visible=i===n)}for(const g of fire)g.visible=f;for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT-(fl?FLAT.ceil:0):0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
+ return{roof,feet:FEET,fire(on){lit=on;show()},doorway(k){door=k;show()},roofs(k){level=hung[k]?k:'slope';show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}

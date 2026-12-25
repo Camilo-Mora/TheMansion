@@ -1,6 +1,10 @@
 # Mountain house: viewer and Pascal project
 
 - `index.html`: the 3D viewer. One self-contained file, for viewing only.
+  One menu line at the top: Beams, Roof, Doors, Fireplace, Road, View. A click on a name opens its panel; a click on the model closes it.
+  "Row" below means one of these panels. The menu is plain HTML in `index.html` (`.bar`), with its own small script at the end of the file,
+  so a rebuild of the first script does not touch it. To add a choice, add a `<label>` with its radio button in that panel.
+  "Lift off the roof" is in Roof, "Close the glass doors" in Doors, "Dusk" and "Show the lower level only" in View.
   The Road row switches between: none, current road, new road with truck platform, new road
   with garage, a higher garage, the highest garage (pushed in close to the house), the same with a curved
   planted roof, and west parking. "None" is the untouched mountain.
@@ -12,8 +16,12 @@
   north panel (14 standard panels are left). It exists only with concrete beams; the check box turns it off and
   brings back the glass, the iron stove and the fourth sofa. A niche for firewood sits under the fire.
   Sizes are at the top of `source/fireplace.js`.
-  "Double column" (concrete beams only) splits the north-west column into two legs of 30 x 40 cm with a 32 cm gap. The five
-  west doors slide through it and park on the terrace, so the full 10 m opens. Off: single column, 7.95 m opens.
+  The Doors row (concrete beams only) sets where the five west doors run.
+  "Between the columns": they stack at the living room column, 7.95 m opens.
+  "Outside the columns, stack past the kitchen": the tracks hang from a steel shelf on the outer side of the beam, the doors pass the
+  kitchen column and stack in front of the stone wall, and about 9.9 m opens. Sizes are in SD in `source/house.js`.
+  "Double column" splits the north-west column into two legs of 30 x 40 cm with a 32 cm gap. The five
+  west doors slide through it and park on the terrace, so the full 10 m opens.
   With the fireplace off and the double column on, the first north panel overlaps the inner leg: that glass still needs its own width.
   The Roof row switches between the four slopes and three roofs on trusses (concrete beams only): flat in wood, two gentle slopes in wood,
   and the same two slopes in welded 10 x 10 cm square steel tube (5 x 5 cm zigzag, STEEL in `source/house.js`). Each wood truss is made from
@@ -42,6 +50,8 @@
   `versions/index before longer south beams.html` is the viewer when the beams were longer at the north end only.
   `versions/index before concrete grid roof.html` is the viewer before the concrete grid roof.
   `versions/index before wider grid roof.html` is the viewer before the grid roof with the wider overhang on two sides.
+  `versions/index before doors outside columns.html` is the viewer before the Doors row.
+  `versions/index before menu line.html` is the viewer with all the rows of choices along the bottom.
   `versions/index before highest garage.html` is the viewer before that last garage was added.
   `versions/index before grass roof garage.html` is the viewer before the curved garage.
 - `road options/`: the maps used to compare the roads.

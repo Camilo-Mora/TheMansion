@@ -35,18 +35,18 @@ const bm=document.querySelectorAll('[name=beam]');bm.forEach(r=>r.onchange=()=>{
 const fr=document.getElementById('fire'),toConc=()=>{const e=[...bm].find(r=>r.value==='conc');if(e&&!e.checked){e.checked=true;A.beams('conc');try{localStorage.setItem('beam','conc')}catch{}}};
 if(fr){try{fr.checked=localStorage.getItem('fire')!=='0'}catch{}A.fire(fr.checked);const set=()=>{A.fire(fr.checked);if(fr.checked)toConc();need();try{localStorage.setItem('fire',fr.checked?'1':'0')}catch{}};fr.onchange=()=>{set();if(!lb.checked)go('fire')};
  document.querySelector('[data-v=fire]')?.addEventListener('click',()=>{if(!fr.checked){fr.checked=true;set()}else{toConc();need()}})}
-// the double column also belongs to the concrete style. On at the first visit
-const dc=document.getElementById('dbl');
-const oneCol=k=>k==='grid'||k==='wide';
-const single=()=>{if(dc&&dc.checked){dc.checked=false;A.column(false);try{localStorage.setItem('dbl','0')}catch{}}};
-if(dc){try{dc.checked=localStorage.getItem('dbl')!=='0'}catch{}A.column(dc.checked);dc.onchange=()=>{A.column(dc.checked);if(dc.checked)toConc();need();try{localStorage.setItem('dbl',dc.checked?'1':'0')}catch{}if(!lb.checked)go('living')}}
+// where the west doors run: 'in' between single columns, 'dbl' through the double column, 'side' outside the columns. The last two belong to the concrete style
+const dw=document.querySelectorAll('[name=door]'),oneCol=k=>k==='grid'||k==='wide',door=()=>[...dw].find(r=>r.checked)?.value;
+const setDw=k=>{const e=[...dw].find(r=>r.value===k)||dw[0];if(!e)return;e.checked=true;A.doorway(e.value);need();try{localStorage.setItem('door',e.value)}catch{}},single=()=>{if(door()==='dbl')setDw('in')};
+{let k='dbl';try{k=localStorage.getItem('door')||(localStorage.getItem('dbl')==='0'?'in':'dbl')}catch{}setDw(k)}
+dw.forEach(r=>r.onchange=()=>{if(!r.checked)return;setDw(r.value);toConc();if(!lb.checked)go('living')});
 // the roofs on hanging trusses need the concrete beams too. Choosing a steel style brings back the four slopes
 const rf=document.querySelectorAll('[name=roofs]'),setRf=k=>{const e=[...rf].find(r=>r.value===k)||rf[0];if(!e)return;e.checked=true;if(oneCol(e.value))single();A.roofs(e.value);need();try{localStorage.setItem('roofs',e.value)}catch{}};
 if(rf.length){let k='slope';try{k=localStorage.getItem('roofs')||k}catch{}setRf([...bm].find(r=>r.checked)?.value==='conc'?k:'slope');
  rf.forEach(r=>r.addEventListener('change',()=>{if(!r.checked)return;setRf(r.value);if(r.value!=='slope')toConc();need();if(!lb.checked)go('living')}));
  bm.forEach(r=>r.addEventListener('change',()=>{if(r.checked&&r.value!=='conc')setRf('slope')}));
  // the grid roofs go with single columns: the overhang at that end is too short for doors parked outside
- dc?.addEventListener('change',()=>{if(dc.checked&&oneCol([...rf].find(r=>r.checked)?.value))setRf('slope')});
+ dw.forEach(r=>r.addEventListener('change',()=>{if(door()==='dbl'&&oneCol([...rf].find(r=>r.checked)?.value))setRf('slope')}));
  document.querySelector('[data-v=truss]')?.addEventListener('click',()=>{if([...rf].find(r=>r.checked)?.value==='slope')setRf('gable');toConc();need()})}
 const ld=document.getElementById('load');if(ld)ld.hidden=true;
 window.__={A,R,cam,C,go,THREE,need,VIEWS};
