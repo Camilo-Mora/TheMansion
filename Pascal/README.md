@@ -103,3 +103,10 @@ The roads and the beam styles are in the viewer only, not in the Pascal project.
 Assumed, not measured: the floor levels (5.87 m between floors, 4 m in the earlier lower floor), wall and roof heights, and the ground
 beyond the surveyed area. The viewer and the Pascal project are separate, so a change in one
 does not update the other. This is a design model, not construction documents.
+
+## Main room at Camilo's position (26 Dec 2026)
+- Lower floor, "New: your main room plan": the walls of `floor plans/MainRoom.json` (main room, hall, lifts, stairs), main room floor 5.87 m below the house.
+  The current road is filled back in, so the mountain runs over the flat roof. The patio is flat, about 80 m2, to about 8 m from the glass.
+  Its curved wall is 10 cm above the ground, up to 3.8 m tall beside the glass and a 10 cm lip at the front. Not engineered.
+- `source/mainroom_ground.py` makes `source/lower2.json` from the plan (it replaces `lower2_ground.py` for this version; paths need editing).
+- `versions/index before your main room plan.html` is the viewer before this change.

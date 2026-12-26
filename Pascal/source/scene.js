@@ -121,12 +121,13 @@ export function build(start='noroom',low0='new'){
  const L2=buildLower2({lower:LV.new.D,upper:LV.new.U,add,slab,ribbon,M,lounger,lights,b64}),K2=new Uint8Array(nx*nz),fullNew=full.slice();for(const k of L2.mask)K2[k]=1;L2.i.forEach((k,n)=>fullNew[k*3+1]=L2.h[n]/40);
  // behind the front edge of each room the ground rises as a bank; what is still higher (terrace, steep hill) stands on a low stone wall
  {const TP=LOW2+3.35,inP=(p,x,z)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>z!==b[1]>z&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c},hN=(x,z)=>{let i=0,j=0;while(i<nx-2&&T.xs[i+1]<x)i++;while(j<nz-2&&T.zs[j+1]<z)j++;const k=j*nx+i,X=T.xs[i],Z=T.zs[j],a=clamp01((x-X)/(T.xs[i+1]-X)),b=clamp01((z-Z)/(T.zs[j+1]-Z)),h=q=>fullNew[q*3+1];return(h(k)*(1-a)+h(k+1)*a)*(1-b)+(h(k+nx)*(1-a)+h(k+nx+1)*a)*b},clamp01=v=>Math.max(0,Math.min(1,v));
+  if(L2.lounge.length){
   // the lounge: its glass follows a bend. in: distance behind the glass line
   const seg=L2.lounge,line=[[seg[0][0],seg[0][1]],...seg.map(w=>[w[2],w[3]])],ring=[...line,[6.2,-8.9],[6.4,.4]],gl=(x,z)=>{let m=1e9;for(const w of seg){const a=w[2]-w[0],b=w[3]-w[1],q=clamp01(((x-w[0])*a+(z-w[1])*b)/(a*a+b*b));m=Math.min(m,Math.hypot(x-w[0]-a*q,z-w[1]-b*q))}return m};
   for(let k=0;k<nx*nz;k++){const x=fullNew[k*3],z=fullNew[k*3+2];if(x<5||x>12||z<-10||z>1||!inP(ring,x,z))continue;const d=gl(x,z);if(d<.62){K2[k]=1;fullNew[k*3+1]=LOW2-.2;L2.hard.add(k)}else if(!inP(G.terrace,x,z))fullNew[k*3+1]=Math.min(fullNew[k*3+1],TP+Math.max(d-1,0)*1.2);if(d>=.62)fullNew[k*3+1]=Math.max(fullNew[k*3+1],TP-.05)}
   for(const w of seg){const l=Math.hypot(w[2]-w[0],w[3]-w[1]),t=Math.atan2(w[3]-w[1],w[2]-w[0]),nx_=-Math.sin(t),nz_=Math.cos(t),mx=(w[0]+w[2])/2,mz=(w[1]+w[3])/2,P=(g,m,a,b,y,h,e)=>add(g,new THREE.BoxGeometry(l+e,h-y,b-a).translate(0,(y+h)/2,(a+b)/2).rotateY(-t).translate(mx,0,mz),m),o=gl(mx+nx_*.3,mz+nz_*.3)>.1&&inP(ring,mx+nx_*.3,mz+nz_*.3)?1:-1;
    const A=(a,b)=>o>0?[a,b]:[-b,-a];P(LV.new.U,M.conc,...A(-.6,1.15),TP-.6,TP,.55);P(LV.new.U,M.wood,...A(-.55,1),TP-.65,TP-.6,.4);const h=Math.max(...[1.15,1.4].map(d=>hN(mx+nx_*o*d,mz+nz_*o*d)))+.05;if(h>TP+.08)P(LV.new.U,M.stone,...A(.7,1.2),TP-.3,h,-.3)}
-  for(const[x,z]of[line[0],line[line.length-1]])bx(LV.new.D,x-.35,LOW2-.3,z-.35,x+.35,TP-.6,z+.35,M.stone);
+  for(const[x,z]of[line[0],line[line.length-1]])bx(LV.new.D,x-.35,LOW2-.3,z-.35,x+.35,TP-.6,z+.35,M.stone);}
   // ground against the stairs, up to the terrace, and one bump taken off beside the north room
   for(let k=0;k<nx*nz;k++){const x=fullNew[k*3],z=fullNew[k*3+2];if(K2[k])continue;const d=Math.hypot(Math.max(-1.95-x,0,x-3.65),Math.max(-15.4-z,0,z+12.7));if(d<6)fullNew[k*3+1]=Math.max(fullNew[k*3+1],-.14-1.05*Math.max(d-.3,0));}
   for(const r of Object.values(L2.rooms)){const{x0,z0,x1,z1,face:f}=r,t=(x,z)=>f==='n'?z-z0:f==='e'?x1-x:x-x0;
@@ -165,7 +166,7 @@ export function build(start='noroom',low0='new'){
    const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),s2=new Sky();s2.scale.setScalar(900);for(const k in q)if(s2.material.uniforms[k]&&q[k].value!==undefined)s2.material.uniforms[k].value=q[k].value;es.add(s2);scene.environment=pm.fromScene(es,0,1,2000).texture;scene.environmentIntensity=dusk?.35:.28;pm.dispose()},
   // ---------- road options: each one is a patch over the untouched ground, built on first use
   road(name){cur=name;for(const k in grp)grp[k].visible=k===name;const isNew=lev==='new';full=isNew?fullNew:fullOld;L2.down.visible=name==='near'||name==='soft';const f=full.slice(),c=colF.slice(),o=G.opt[name],paved=new Set();
-   if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
+   if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){if(isNew&&L2.hard.has(k))continue;const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
    if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{if(isNew&&L2.hard.has(k))return;f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
    if(isNew){pave=[...RIM];const at=k=>{const x=f[k*3],z=f[k*3+2];if(x<8&&x>-60&&z<-22&&z>-62)pave.push([x,z])};paved.forEach(at);if(o&&o.drop)for(const c of o.drop){const i=c%(nx-1);at((c-i)/(nx-1)*nx+i)}
     const TP=LOW2+3.35;for(let k=0;k<nx*nz;k++){if(K2[k]||paved.has(k))continue;const x=f[k*3],z=f[k*3+2];if(x<-10||x>10||z<-42||z>-30)continue;const d=Math.hypot(Math.max(-3.98-x,0,x-3.77),Math.max(-35.4-z,0,z+32.4)),h=TP-1.05*Math.max(d-.45,0),y=f[k*3+1];if(h>y)f[k*3+1]=Math.max(y,Math.min(h,y+fillMax(x,z)))}}

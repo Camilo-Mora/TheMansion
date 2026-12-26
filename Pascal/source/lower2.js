@@ -7,24 +7,23 @@ import D from './lower2.json';
 export const LOW2=D.low;
 // at: middle of the bedroom glass (east, south). az: where the glass looks, degrees from north. x0,x1,back: outer faces of the room, measured to the right and outward from that point.
 // over: roof beyond the glass. half: half width of the terrace. ceil: ceiling at the back wall, falling 2 % to the front. slab, layers, soil: thickness of the roof
-export const SUITE={at:[-24.25,-28.75],az:305,x0:-2.82,x1:8.31,back:-5.39,over:3.12,half:3.2,wall:.4,ceil:2.97,fall:.02,slab:.35,layers:.10,soil:.30};
+export const SUITE={at:[-18.5,-28.0],az:305,x0:-2.82,x1:8.31,back:-5.39,over:3.12,half:3.2,wall:.4,ceil:2.97,fall:.02,slab:.35,layers:.10,soil:.30};
 const A=SUITE.az*Math.PI/180,OUTX=Math.sin(A),OUTZ=-Math.cos(A),RX=Math.cos(A),RZ=Math.sin(A);
 export const toWorld=(x,y)=>[SUITE.at[0]+RX*x+OUTX*y,SUITE.at[1]+RZ*x+OUTZ*y];                     // x: to the right looking out, y: outward from the glass
 export const toRoom=(X,Z)=>{const a=X-SUITE.at[0],b=Z-SUITE.at[1];return[a*RX+b*RZ,a*OUTX+b*OUTZ]};
 const under=y=>LOW2+SUITE.ceil-(y-SUITE.back-.25)*SUITE.fall,roofTop=y=>under(y)+SUITE.slab+SUITE.layers+SUITE.soil;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),gap=(x,y,a,b,c,d)=>Math.hypot(Math.max(a-x,0,x-b),Math.max(c-y,0,y-d));
-const onTerrace=(x,y,m=0)=>y>0&&(Math.abs(x)<SUITE.half+m&&y<=SUITE.over||y>SUITE.over-.05&&(x/(SUITE.half+m))**2+((y-SUITE.over)/(1.48+m))**2<1);
+// the patio: the curved outline of the drawn plan, stretched 1.3 times outward so it is flat all the way to where the mountain reaches floor level
+const onPatio=(X,Z)=>{const p=D.patio;let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if(a[1]>Z!==b[1]>Z&&X<(b[0]-a[0])*(Z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 // ground around the main bedroom: g is the ground without it. The grass runs from the roof down to the slope on both sides; terrace and planting are cut in front
 export function shape(X,Z,g){const S=SUITE,[x,y]=toRoom(X,Z);if(x<-19||x>24||y<-16||y>14)return g;
+ if(y>.1&&onPatio(X,Z))return LOW2-.45;
+ if(y>.12)return g;                                  // in front of the glass the mountain stays as it is, held by the patio wall
  const W=S.half+S.wall,d=Math.min(gap(x,y,S.x0,S.x1,S.back,.12),gap(x,y,-W,0,-1,.12));let h=-99;
- if(d<12){if(y<=.12||x<-W)h=roofTop(clamp(y,S.back,.1))-.02-Math.max(d-.25,0)/1.7-Math.max(y-.1,0)*.95;else if(x>S.x1)h=roofTop(0)-.02-(x-S.x1)/1.7-(y-.1)*1.45}
+ if(d<12){if(x<=S.x1)h=roofTop(clamp(y,S.back,.1))-.02-Math.max(d-.25,0)/1.7;else h=roofTop(0)-.02-(x-S.x1)/1.7}
  let r=g;if(h>-90){const k=.35,e=Math.abs(g-h);r=Math.max(g,h)+(e<k?(k-e)*(k-e)/(4*k):0)}
- if(x>S.x0+.3&&x<S.x1-.3&&y>S.back+.3&&y<=.1)r=roofTop(y)-.16;
- else if(x>S.x0-.05&&x<S.x1-.05&&y>S.back&&y<=.1)r=roofTop(y)-.03;
- else if(x>-W&&x<W&&y>.1&&y<S.over-.02)r=LOW2-.45;           // under the roof grass, and under the terrace
- else if(onTerrace(x,y,.05))r=Math.min(r,LOW2-.45);
- else if(x>W-.05&&x<=S.x1&&y>.1&&y<1.75)r=LOW2+.5-.12*y;
- if(x>S.x1-.02&&x<S.x1+.34&&y>-.12&&y<2.75)r-=.32;                                        // under the sloping side wall
+ if(x>S.x0+.3&&x<S.x1-.3&&y>S.back+.3&&y<=.1)r=Math.max(g,roofTop(y)-.16);
+ else if(x>S.x0-.05&&x<S.x1-.05&&y>S.back&&y<=.1)r=Math.max(g,roofTop(y)-.03);
  return r}
 // true where the ground lies hidden under the roof grass
 export const under_=(X,Z)=>{const[x,y]=toRoom(X,Z);return x>SUITE.x0-.1&&x<SUITE.x1+.1&&y>SUITE.back-.1&&y<.2};
@@ -33,7 +32,7 @@ export const inset=(X,Z)=>{const[x,y]=toRoom(X,Z);return Math.min(x+12,17.5-x,y+
 // cells of the ground that get the fine grid
 export const near=(X,Z)=>inset(X,Z)>0;
 // plants are taken out of the rooms and out of the view from the bed
-export const clear=(X,Z,top)=>{const[x,y]=toRoom(X,Z);if(gap(x,y,-4.4,9,-5.6,4.9)<.4)return true;const r=Math.hypot(x,y+4.5);return y>2&&r<150&&Math.abs(Math.atan2(x,y+4.5)+.12)<.75&&top>LOW2+.75-.045*r};
+export const clear=(X,Z,top)=>{const[x,y]=toRoom(X,Z);if(onPatio(X,Z))return true;if(gap(x,y,-4.4,9,-5.6,4.9)<.4)return true;const r=Math.hypot(x,y+4.5);return y>2&&r<150&&Math.abs(Math.atan2(x,y+4.5)+.12)<.75&&top>LOW2+.75-.045*r};
 export function buildLower2({lower,upper,add,slab,ribbon,M,lounger,lights,b64}){
  const L=LOW2,CE=L+2.8,parts=new Map();
  // boxes are collected per group and material and merged once
@@ -41,14 +40,14 @@ export function buildLower2({lower,upper,add,slab,ribbon,M,lounger,lights,b64}){
  const B=(x0,y0,z0,x1,y1,z1)=>new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0).translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
  const oak=new THREE.MeshStandardMaterial({map:M.wood.map,color:0xd8b48c,roughness:.75}),glow=new THREE.MeshStandardMaterial({color:0xffe0b0,emissive:0xffb868,emissiveIntensity:1.4}),inner=new THREE.MeshStandardMaterial({color:0xd8cbb4,roughness:.95}),throwM=new THREE.MeshStandardMaterial({color:0x7a4a2c,roughness:1}),grey=new THREE.MeshStandardMaterial({map:M.deck.map,color:0xdedad2,roughness:.8});
  // ---- floors and ceilings
- for(const f of D.faces){slab(lower,f.p,L+(f.k==='hall'?0:.012),.14,f.k==='room'?oak:f.k==='suite'?grey:f.k==='wet'?M.deck:M.path,[],{cast:false});
-  const open=f.p.every(q=>q[1]>-17.2&&q[1]<-12.7&&q[0]>-1.9&&q[0]<2.4);              // stairs and lift stay open above
-  if(f.k!=='suite'&&!open)slab(upper,f.p,CE+.25,.25,f.p.every(q=>q[1]<-32.5)?M.conc:inner)}
+ const box4=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d]];for(const f of D.faces){const hall=f.k==='hall';slab(lower,f.p,L+(hall?0:.012),.14,f.k==='room'?oak:f.k==='suite'?grey:f.k==='wet'?M.deck:M.path,hall?[box4(-.4,-35.15,3.45,-32.95)]:[],{cast:false});
+  
+  if(f.k!=='suite')slab(upper,f.p,CE+.25,.25,inner,[box4(-1.62,-16.95,-.32,-15.5),box4(-1.5,-15.1,2.2,-13)])}
  // ---- walls with their openings
  const T=new Set();const run=(w)=>{const[ax,az,bx,bz,t,h0,kind,ops]=w,len=Math.hypot(bx-ax,bz-az),an=-Math.atan2(bz-az,bx-ax),H=kind==='s'&&h0>2?2.9:h0;
   const at=(grp,m,s0,s1,y0,y1,r0,r1,o)=>{if(s1-s0>.004&&y1-y0>.004)keep(grp,m,B(s0,y0,r0,s1,y1,r1).rotateY(an).translate(ax,L,az),o)};
   if(h0<1.5){at(lower,M.conc,-.02,len+.02,-1.9,.1,-.1,.1);at(lower,M.steel,0,len,1.07,1.1,-.03,.03);const n=Math.max(1,Math.round(len/.11));for(let i=0;i<n;i++)at(lower,M.steel,(i+.5)*len/n-.006,(i+.5)*len/n+.006,.1,1.08,-.006,.006);return}      // rail
-  const stone=kind==='s'&&t>.35,m=stone||az<-32.5&&bz<-32.5&&ax>-4.2&&bx>-4.2&&kind!=='s'||ax>-4.2&&ax===bx&&Math.min(az,bz)<-34&&kind!=='s'?M.stone:kind==='s'?inner:M.warm,y00=stone?-1.7:0,o=ops.map(q=>({k:q[0],s:q[1],a:q[2]*len-q[3]/2,b:q[2]*len+q[3]/2,y0:q[4],y1:q[4]+q[5]>2.72?2.72:q[4]+q[5]})).map(q=>({...q,a:Math.max(q.a,0),b:Math.min(q.b,len)})).sort((p,q)=>p.a-q.a);
+  const stone=kind==='s'&&t>=.25,m=stone||az<-32.5&&bz<-32.5&&ax>-4.2&&bx>-4.2&&kind!=='s'||ax>-4.2&&ax===bx&&Math.min(az,bz)<-34&&kind!=='s'?M.stone:kind==='s'?inner:M.warm,y00=stone?-1.7:0,o=ops.map(q=>({k:q[0],s:q[1],a:q[2]*len-q[3]/2,b:q[2]*len+q[3]/2,y0:q[4],y1:q[4]+q[5]>2.72?2.72:q[4]+q[5]})).map(q=>({...q,a:Math.max(q.a,0),b:Math.min(q.b,len)})).sort((p,q)=>p.a-q.a);
   let s=-t/2;const e=t/2;for(const q of o){at(lower,m,s,q.a,y00,H,-e,e);at(lower,m,q.a,q.b,0,q.y0,-e,e);at(lower,m,q.a,q.b,q.y1,H,-e,e);s=q.b;
    const W=q.b-q.a,glassy=q.k==='w'||q.s==='sliding';
    if(glassy){const n=Math.max(1,Math.round(W/1.1)),y0=q.y0,y1=q.y1;for(let i=0;i<=n;i++){const c=q.a+W*i/n;at(lower,M.steel,clamp(c-.025,q.a,q.b-.05),clamp(c+.025,q.a+.05,q.b),y0,y1,-.03,.03)}at(lower,M.steel,q.a,q.b,y0,y0+.05,-.03,.03);at(lower,M.steel,q.a,q.b,y1-.06,y1,-.03,.03);at(lower,M.glass,q.a+.03,q.b-.03,y0+.04,y1-.05,-.008,.008,{cast:false})}
@@ -63,11 +62,9 @@ export function buildLower2({lower,upper,add,slab,ribbon,M,lounger,lights,b64}){
   ribbon(lower,D.pwalls[k],p=>{const X=p[0],Z=p[1];if(f==='n'&&Z>z0-.35||f==='e'&&X<x1+.35||f==='w'&&X>x0-.35)return-99;return Math.max(L+.42,Math.min(p[4]+.18,-.35))},p=>Math.min(L-.3,p[4]-.6),M.stone,.62);
   let cx=0,cz=0;pa.forEach(p=>{cx+=p[0]/pa.length;cz+=p[1]/pa.length});if(k!=='R1'){const a={e:Math.PI/2+.45,w:-Math.PI/2+.45}[f];for(const o of[-.55,.55])lounger(lower,cx+o*.4,cz+(k==='W'?1.2:-1.6)+o,a+Math.PI,L)}
   const l=new THREE.PointLight(0xffb066,0,11,1.6);l.position.set((x0+x1)/2,L+2.1,(z0+z1)/2);lower.add(l);lights.push(l)}
- // lounge under the pool terrace: floor, ceiling and a paved strip outside the bent glass
- {const p=[[8.9,.38],[10.4,-.93],[11.45,-2.58],[11.68,-5.53],[10.53,-8.22],[9.03,-8.94],[7.58,-10.2],[-3.6,-10.2],[-4.67,-8.83],[-4.33,-8.02],[2.68,-7.95],[4.64,-7.59],[5.53,-7.13],[6.18,-6.38],[6.32,-4.41],[6.92,-2.52],[7.02,.48]];
-  slab(lower,p,L+.012,.14,oak,[],{cast:false});slab(upper,p,CE+.25,.25,inner);slab(lower,[[8.4,1],[9.4,1.1],[11.3,-.4],[12.35,-2.4],[12.65,-5.6],[11.35,-8.9],[9.6,-9.8],[8.4,-9.2]],L-.02,.5,M.path,[],{cast:false})}
- // terrace of the main bedroom
- {const p=[],h=SUITE.half,o=SUITE.over;for(const q of[[-h,.04],[h,.04]])p.push(toWorld(...q));for(let i=0;i<=24;i++){const a=Math.PI*i/24;p.push(toWorld(h*Math.cos(a),o+1.42*Math.sin(a)))}slab(lower,p,L+.012,.3,M.deck,[],{cast:false})}
+ // the patio of the main bedroom and its curved retaining wall: 10 cm above the mountain all the way round, so rain runs along it and down the hill
+ slab(lower,D.patio,L+.012,.3,M.deck,[],{cast:false});
+ ribbon(lower,D.curb,p=>Math.max(p[4],L)+.1,p=>Math.min(L-.3,p[4]-.4),M.stone,.3);
  // ---- furniture
  const put=(o,list)=>{const a=o.rotationDeg*Math.PI/180;for(const[g,m]of list)keep(lower,m,g.rotateY(a).translate(o.u,L+.012,-o.v))},C=(r,h,y,x=0,z=0)=>new THREE.CylinderGeometry(r,r,h,18).translate(x,y+h/2,z);
  for(const o of D.objects){const w=(o.widthCm||0)/200,d=(o.depthCm||0)/200;switch(o.kind){
@@ -88,16 +85,12 @@ export function buildLower2({lower,upper,add,slab,ribbon,M,lounger,lights,b64}){
  const u=y=>under(y),u1=y=>under(y)+S.slab,t0=y=>roofTop(y)-.1;
  Q(upper,M.conc,S.x0,S.x1,S.back,.55,u,u1);Q(upper,M.conc,-W-.02,W+.02,.55,S.over,u,u1);Q(upper,M.conc,-W-.02,S.x0,.0,.55,u,u1);
  Q(upper,M.conc,-W,W,S.over-.5,S.over-.2,u1,t0);Q(upper,M.conc,W,S.x1,.12,.4,u1,t0);Q(upper,M.conc,-W,-W+.12,.1,S.over-.2,u1,t0);Q(upper,M.conc,W-.12,W,.4,S.over-.2,u1,t0);
- Q(lower,M.conc,S.x1-.31,S.x1+.32,-.1,2.75,()=>L-3.2,y=>L+3.66-Math.max(y-.12,0)*1.42);
- Q(lower,M.conc,W,S.x1-.31,.08,.32,()=>L-1.8,()=>L+.55);
  // roof grass, a little uneven, coloured like the hill
  const turf=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),tp=[],tc=[],col=new THREE.Color(),c1=new THREE.Color(0x6d7a3a),c2=new THREE.Color(0x978a50),hh=(x,y)=>roofTop(y)-.02+.025*Math.sin(x*2.3+Math.sin(y*1.9))*Math.sin(y*2.9+x*.7),grass=(x0,x1,y0,y1)=>{const s=.2,n=Math.ceil((x1-x0)/s),k=Math.ceil((y1-y0)/s);for(let i=0;i<n;i++)for(let j=0;j<k;j++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n,c=y0+(y1-y0)*j/k,d=y0+(y1-y0)*(j+1)/k;quad(tp,v(a,c,hh(a,c)),v(b,c,hh(b,c)),v(b,d,hh(b,d)),v(a,d,hh(a,d)));for(const[p,q]of[[a,c],[b,c],[b,d],[a,c],[b,d],[a,d]]){const w0=Math.abs(Math.sin(p*12.9898+q*78.233)*43758.5453)%1;col.copy(c1).lerp(c2,.12*w0).multiplyScalar(.9+.2*w0);tc.push(col.r,col.g,col.b)}}};
  grass(S.x0,S.x1,S.back,.14);grass(-W+.1,W-.1,.14,S.over-.5);grass(-W+.1,S.x0,-.1,.14);{const g=tri(tp);g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tc),3));const q=new THREE.Mesh(g,turf);turf.side=2;q.receiveShadow=true;upper.add(q)}
  // plants along the roof edge and under the bath window
  let sd=11;const R=()=>(sd=sd*16807%2147483647)/2147483647,bush=(grp,x,y,h,s,f=1)=>{const g=new THREE.IcosahedronGeometry(s,1).scale(1,f,1),p=toWorld(x,y);keep(grp,M.plant,g.rotateY(R()*6).translate(p[0],h,p[1]))};
  for(let x=-W+.1;x<W-.05;x+=.13)bush(upper,x,S.over-.16+R()*.08,u1(S.over)+.06+R()*.16,.09+R()*.07,1.1);
- for(let x=W+.1;x<S.x1-.1;x+=.13)bush(upper,x,.45+R()*.06,u1(.5)+.06+R()*.16,.09+R()*.07,1.1);
- for(let i=0;i<26;i++){const x=W+.35+R()*(S.x1-W-1),y=.45+R()*1.1,s=.16+R()*.2;bush(lower,x,y,L+.42+s*.6,s,1.1)}
  {const p=toWorld(-.15,1.35);keep(lower,M.wood,C(.27,.36,L).translate(p[0],0,p[1]))}
  for(const[x,y]of[[0,-2.6],[6.8,-2.4]]){const p=toWorld(x,y),l=new THREE.PointLight(0xffb066,0,11,1.6);l.position.set(p[0],L+2.3,p[1]);lower.add(l);lights.push(l)}
  // the lift up to the house: cabin at this floor, shaft above
