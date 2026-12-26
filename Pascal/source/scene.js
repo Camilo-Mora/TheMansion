@@ -226,9 +226,9 @@ export function build(start='noroom',low0='new'){
   // lift shaft and stairs
   const[lx,lz]=lift;bx(g,lx-1.05,F,lz-1.05,lx+1.05,-.3,lz-.95,M.conc);bx(g,lx-1.05,F,lz+.95,lx+1.05,-.3,lz+1.05,M.conc);bx(g,lx+.95,F,lz-.95,lx+1.05,-.3,lz+.95,M.conc);bx(g,lx-1.1,F,lz-.6,lx-1.02,F+2.2,lz+.6,M.steel);
   for(let i=0;i<10;i++)bx(g,-1.4+i*.28,F+i*.25,-18.8,-1.12+i*.28,F+(i+1)*.25,-16.8,M.conc);
-  // entrance: a stone face above the opening, up to the ground, with a concrete lintel
-  bx(g,x0-.6,top+.35,z0-.1,x1+.6,face,z0+.35,M.stone);bx(g,x0-.45,top-.05,z0-.25,x1+.45,top+.4,z0+.2,M.conc);bx(g,x0-.6,face,z0-.2,x1+.6,face+.12,z0+.45,M.conc);
-  for(const s of[x0,x1])bx(g,s-.3,F-.2,z0-.2,s+.3,face,z0+.3,M.stone);
+  // porch: the tunnel roof grown out to the front curve, with soil and grass on it
+  const R=o.porch;slab(g,R.poly,R.top+.35,.35,M.conc);slab(g,R.soil,R.ground,R.ground-R.top-.35,new THREE.MeshStandardMaterial({color:new THREE.Color().setRGB(.13,.17,.06),roughness:1}));
+  {const L=new THREE.PointLight(0xffd9a0,9,9,1.5);L.position.set((x0+x1)/2,top-.4,z0-2);g.add(L)}
   // the gallery: plinths with a piece on each, warm light along the tunnel
   plinths.forEach(([x,z],i)=>{bx(g,x-.25,F,z-.25,x+.25,F+1,z+.25,M.white);add(g,[new THREE.IcosahedronGeometry(.28),new THREE.TorusGeometry(.22,.08,8,20),new THREE.ConeGeometry(.22,.55,6)][i%3].translate(x,F+1.35,z),i%2?M.wood:M.steel)});
   for(const z of[z0+4,(z0+z1)/2,z1-4]){const L=new THREE.PointLight(0xffd9a0,9,9,1.5);L.position.set((x0+x1)/2,top-.3,z);g.add(L)}}

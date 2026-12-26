@@ -135,3 +135,9 @@ Not engineered. The page before this change is versions/index before round yard.
 Camilo's edited lines of "Parking straight tunnel", with the two bends at the tunnel mouth widened (the mouth is now
 at v 38.5). The hill above the entrance is shaped to about 1 m of soil over the tunnel and the wall tops follow it.
 Camilo's lines as they were: versions/source before smoother curves/theirs.json.
+
+## One smooth wall and porch roof (2026-12-25, about 22:10)
+Camilo's plan with the front edge of the extended tunnel roof, smoothed into one outline. Wall top is one smooth line
+following the hill; the tunnel roof reaches the front curve (no column), with about 1 m of soil on it.
+Script: source/open_parking.py, needs outline.json beside it. Not engineered: the front beam spans about 9 m on a curve.
+Camilo's lines as drawn: versions/source before porch roof/theirs.json.
