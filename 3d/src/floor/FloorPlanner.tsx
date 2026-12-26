@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, Copy, FileUp, FolderOpen, Pencil, Plus, Redo2, Save, Trash2, Undo2,
+  ArrowLeft, Copy, FileUp, FolderOpen, History, Pencil, Plus, Redo2, Save, Trash2, Undo2,
 } from 'lucide-react';
 import { PartStudio } from '../components/PartStudio';
 import type { ContourLine } from '../components/ContourLayer';
@@ -17,9 +17,10 @@ import {
   type FloorKind, type FloorPlan, type LoadedPlan, type PlanFolder,
 } from './planFiles';
 
-/** saved = the content of the file this plan came from; '' for a plan never saved */
+/** saved = the content of the file this plan came from, and fileSavedAt its date; '' for a plan never saved */
 interface Item extends LoadedPlan {
   saved: string;
+  fileSavedAt?: string;
 }
 const FLOORS: Array<[FloorKind, string]> = [
   ['upper', 'Upper floor'], ['lower', 'Lower floor'], ['garage', 'Garage'], ['bbq', 'BBQ area'], ['other', 'Other'],
@@ -29,7 +30,7 @@ const LAST = 'mansion-floorplan-open';
 const CONTOURS = 'mansion-floorplan-contours';
 const text = (p: FloorPlan) => JSON.stringify({ ...p, savedAt: '', blueprints: undefined });
 const isDirty = (i: Item) => text(i.plan) !== i.saved;
-const toItem = (x: LoadedPlan): Item => ({ ...x, saved: text(x.plan) });
+const toItem = (x: LoadedPlan): Item => ({ ...x, saved: text(x.plan), fileSavedAt: x.plan.savedAt });
 const store = {
   get(k: string): string | null {
     try { return localStorage.getItem(k); } catch { return null; }
@@ -54,7 +55,7 @@ function mergeUnsaved(files: Item[], unsaved: Item[]): Item[] {
     const i = out.findIndex((x) => x.plan.id === d.plan.id);
     if (i < 0) out.push({ ...d, saved: '' });
     // keep the draft's own savedAt, so that Save can notice a newer file
-    else out[i] = { ...d, file: out[i].file, saved: out[i].saved };
+    else out[i] = { ...d, file: out[i].file, saved: out[i].saved, fileSavedAt: out[i].fileSavedAt };
   }
   return out;
 }
@@ -155,6 +156,20 @@ export default function FloorPlanner() {
     setPlan(cur.plan.id, (p) => ({ ...target, savedAt: p.savedAt, name: p.name, floor: p.floor }));
   }, [cur, hist]);
 
+  /** Drops every change since the last save, as one step that Undo can bring back */
+  const revert = () => {
+    if (!cur || cur.saved === '' || !isDirty(cur)) return;
+    if (!window.confirm(`Go back to the last saved version of "${cur.plan.name}"?\n\nThis removes all the changes you made since then. Undo brings them back.`)) return;
+    const before = cur.plan;
+    lastEdit.current = { key: '', at: 0 };
+    setHist((h) => ({
+      ...h, [before.id]: { back: [...(h[before.id]?.back ?? []), before].slice(-80), fwd: [] },
+    }));
+    const file = JSON.parse(cur.saved) as FloorPlan;
+    setPlan(before.id, (p) => ({ ...file, savedAt: cur.fileSavedAt ?? p.savedAt, blueprints: p.blueprints }));
+    setNote(`"${file.name}" is back to the last saved version.`);
+  };
+
   const link = async (): Promise<PlanFolder | null> => {
     let d = dir;
     if (!d || !(await folderReady(d, true).catch(() => false))) d = await pickFolder();
@@ -185,7 +200,7 @@ export default function FloorPlanner() {
     const file = cur.file;
     const done = () =>
       setItems((l) => l.map((x) => (x.plan.id === plan.id
-        ? { file, saved: text(plan), plan: { ...x.plan, savedAt: plan.savedAt, blueprints: plan.blueprints } } : x)));
+        ? { file, saved: text(plan), fileSavedAt: plan.savedAt, plan: { ...x.plan, savedAt: plan.savedAt, blueprints: plan.blueprints } } : x)));
     try {
       if (!canUseFolder()) {
         download(file, plan);
@@ -344,6 +359,10 @@ export default function FloorPlanner() {
             <button type="button" disabled={!h?.back.length} onClick={() => step(false)}><Undo2 size={14} /> Undo</button>
             <button type="button" disabled={!h?.fwd.length} onClick={() => step(true)}><Redo2 size={14} /> Redo</button>
           </div>
+          <button type="button" disabled={!cur || cur.saved === '' || !isDirty(cur)} onClick={revert}
+            title="Remove all the changes made since the last save">
+            <History size={14} /> Back to last saved
+          </button>
           <button type="button" className="fp-save" disabled={!cur} onClick={() => void save()}>
             <Save size={15} /> {cur && isDirty(cur) ? 'Save changes' : 'Save'}
           </button>

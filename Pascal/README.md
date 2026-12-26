@@ -149,3 +149,8 @@ The trench above the tunnel is now one rounded surface from the house terrace do
 Road menu choice "Newest: forest walk and tower"; views Forest walk, Reception, Arriving at the top.
 Source: source/entrance.py (ground, run after geom.json, reads the "Parking straight tunnel" plan) and source/entrance.js (walk, reception, tower).
 Not engineered. Backup of the page before it: versions/index before forest walk.html.
+
+## Entrance: round yard and floating path (2026-12-26, replaces the forest walk and tower)
+Road menu "Newest: entrance, round yard and floating path". Lines come from floor plan "Entrance - round yard":
+source/entrance.py "../floor plans/Entrance - round yard.json" (run on geom.json), then source/entrance.js draws the stair core.
+Page before it: versions/index before organic entrance.html. Not engineered.
