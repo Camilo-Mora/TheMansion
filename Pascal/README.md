@@ -118,3 +118,7 @@ does not update the other. This is a design model, not construction documents.
 ## Road, Doors and Roof show only the chosen options (26 Dec 2026)
 - Road: highest, planted roof. Doors: outside the columns. Roof: wood trusses, concrete grid (normal and wider). All other menus are unchanged. The page opens with concrete beams.
 - The removed choices are in `versions/index before keeping only chosen options.html` (old 11.74 m levels).
+
+## Open parking further north (26 Dec 2026)
+- Road menu, "New: open parking, further north": no roof, garage floor -10 (1,531.4 m), 6 m drive with two parked cars at the flat end, a 4 m turn bay toward the hill, stone walls, a walk to the lift. The planted-roof garage is still the other choice. Script: `source/open_parking.py`.
+- Not engineered. The turn has not been checked with a real truck path.

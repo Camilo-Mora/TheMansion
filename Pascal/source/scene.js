@@ -165,7 +165,7 @@ export function build(start='noroom',low0='new'){
    scene.fog=new THREE.FogExp2(dusk?0xb79a94:0xbccfdc,dusk?.00034:.00036);lights.forEach(l=>l.intensity=dusk?26:3);M.warm.emissiveIntensity=dusk?.75:.18;renderer.toneMappingExposure=dusk?.85:.68;
    const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),s2=new Sky();s2.scale.setScalar(900);for(const k in q)if(s2.material.uniforms[k]&&q[k].value!==undefined)s2.material.uniforms[k].value=q[k].value;es.add(s2);scene.environment=pm.fromScene(es,0,1,2000).texture;scene.environmentIntensity=dusk?.35:.28;pm.dispose()},
   // ---------- road options: each one is a patch over the untouched ground, built on first use
-  road(name){cur=name;for(const k in grp)grp[k].visible=k===name;const isNew=lev==='new';full=isNew?fullNew:fullOld;L2.down.visible=name==='near'||name==='soft';const f=full.slice(),c=colF.slice(),o=G.opt[name],paved=new Set();
+  road(name){cur=name;for(const k in grp)grp[k].visible=k===name;const isNew=lev==='new';full=isNew?fullNew:fullOld;L2.down.visible=name==='near'||name==='soft'||name==='open';const f=full.slice(),c=colF.slice(),o=G.opt[name],paved=new Set();
    if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){if(isNew&&L2.hard.has(k))continue;const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
    if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{if(isNew&&L2.hard.has(k))return;f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
    if(isNew){pave=[...RIM];const at=k=>{const x=f[k*3],z=f[k*3+2];if(x<8&&x>-60&&z<-22&&z>-62)pave.push([x,z])};paved.forEach(at);if(o&&o.drop)for(const c of o.drop){const i=c%(nx-1);at((c-i)/(nx-1)*nx+i)}
@@ -207,9 +207,17 @@ export function build(start='noroom',low0='new'){
    const cl=[0x2b2d30,0x8f2a22,0xd9d6cf,0x33506b];[0,1,2,4].forEach((i,k)=>{const t=(N?a:b)+step*(i+.5),m=new THREE.MeshStandardMaterial({color:cl[k],roughness:.35,metalness:.3}),e=N?b+.6:a+.6;car(g,N?t:e+2.3,y+.03,N?e+2.3:t,N?-Math.PI/2:0,m)});
    const L=new THREE.PointLight(0xffd9a0,14,16,1.5);L.position.set((a+c)/2,y+2.6,(b+d)/2);g.add(L)}
   else if(o.court&&o===G.opt.truck){const[a,b,c,d,y]=o.court;truck(g,a+7.2,y,d-6.8,-Math.PI/2);const pile=(x,z,w,h,l,m)=>bx(g,x,y,z,x+w,y+h,z+l,m);pile(a+1,d-3,2.4,1.1,1.6,M.stone);pile(a+1,d-5.4,2.4,.7,1.6,M.wood);pile(a+1,d-7.6,3,.4,1.4,M.steel)}
-  if(o===G.opt.truck||o===G.opt.garage||o===G.opt.high||o===G.opt.near||o===G.opt.soft){const p=o.roads[0].p,i=Math.round(p.length*.42),a=p[i],b=p[i+1],h=Math.atan2(b[1]-a[1],b[0]-a[0]);(o===G.opt.truck?truck:(q,x,y,z,r)=>car(q,x,y,z,r,new THREE.MeshStandardMaterial({color:0xe8e6e0,roughness:.35,metalness:.3})))(g,a[0],a[2]+.05,a[1],h)}
+  if(o.open)openPark(g,o);
+  if(o===G.opt.truck||o===G.opt.garage||o===G.opt.high||o===G.opt.near||o===G.opt.soft||o===G.opt.open){const p=o.roads[0].p,i=Math.round(p.length*.42),a=p[i],b=p[i+1],h=Math.atan2(b[1]-a[1],b[0]-a[0]);(o===G.opt.truck?truck:(q,x,y,z,r)=>car(q,x,y,z,r,new THREE.MeshStandardMaterial({color:0xe8e6e0,roughness:.35,metalness:.3})))(g,a[0],a[2]+.05,a[1],h)}
   for(const r of o.rail){const[x0,z0,y0,x1,z1,y1]=r,L=Math.hypot(x1-x0,z1-z0),t=Math.atan2(z1-z0,x1-x0);add(g,new THREE.BoxGeometry(.1,.9,.1).translate(x0,y0+.45,z0),M.steel);for(const e of[.5,.85])add(g,new THREE.BoxGeometry(L+.05,.12,.06).rotateZ(Math.atan2(y1-y0,L)).rotateY(-t).translate((x0+x1)/2,(y0+y1)/2+e,(z0+z1)/2),M.wood)}
   return g}
+ // open parking: flat paved ground, stone walls, two parked cars and the walk to the lift
+ function openPark(g,o){const F=o.floor,wall=(x0,z0,x1,z1,a,b,th)=>add(g,new THREE.BoxGeometry(Math.hypot(x1-x0,z1-z0)+th*.6,b-a,th).rotateY(-Math.atan2(z1-z0,x1-x0)).translate((x0+x1)/2,(a+b)/2,(z0+z1)/2),M.stone);
+  for(const p of o.pads)slab(g,p,F+.01,.3,M.deck);
+  const[tx,z0,z1]=o.tunnel;for(const w of o.walls)if(!(Math.abs((w[0]+w[2])/2-tx)<1.3&&Math.abs((w[1]+w[3])/2-z0)<1.8))wall(...w);
+  bx(g,tx-1,F-.2,z0-.05,tx+1,F+.01,z1,M.deck);bx(g,tx-1.2,F,z0,tx-1,F+2.3,z1,M.conc);bx(g,tx+1,F,z0,tx+1.2,F+2.3,z1,M.conc);bx(g,tx-1.2,F+2.3,z0-.15,tx+1.2,F+2.55,z1,M.conc);
+  o.cars.forEach(([x,z],i)=>car(g,x,F+.03,z,0,new THREE.MeshStandardMaterial({color:[0x2b2d30,0x8f2a22][i%2],roughness:.35,metalness:.3})));
+  const L=new THREE.PointLight(0xffd9a0,10,10,1.5);L.position.set(tx,F+2,z0+.6);g.add(L)}
  function mesh3(g,tri,m){const G_=new THREE.BufferGeometry();G_.setAttribute('position',new THREE.BufferAttribute(new Float32Array(tri.flat()),3));const mm=m.clone();mm.side=2;return add(g,G_,mm)}
  function softGarage(g,o){const y=o.court[4],L=o.lip.p,[a,b,c,d]=o.lip.box,N=L.length,quad=(T_,A,B,C_,D)=>T_.push(A,B,C_,A,C_,D);
   const P=o.pave.v;mesh3(g,o.pave.t.flatMap(t=>t.map(i=>[P[i][0],P[i][2]+.01,P[i][1]])),M.deck);
