@@ -47,8 +47,14 @@
   the columns (7.95 m opens), and turns the concrete plain cement grey. "Double column" brings back the four slopes.
   The second concrete grid roof ("wider over the doors and pool side") is the same, with two squares of overhang, about 2.4 m, on the
   west side (sliding doors) and the south side (pool). GRID.over sets the squares on each side. Beam sizes are estimates, not engineered.
+- Lower floor (in the Plan panel): "New: main bedroom beside the garage" is the plan "Lower - main bedroom beside garage", 5.87 m below the house and exactly
+  halfway to the highest garage (1,536.13 m), with the main bedroom set into the hill under a flat grass roof. "Earlier: six rooms, 4 m down" is the old lower floor, unchanged.
+  The new floor goes with the plan without the bedroom and not with the west parking, so those choices switch each other.
+  `source/lower2.js` draws it (SUITE holds the sizes of the main bedroom and its roof) and `source/lower2.json` holds the plan and the ground,
+  made by `source/lower2_ground.py`. The way down to the garage shows only with the two highest garages. First sizes, not engineered.
 - `versions/`: older copies. To undo the road work completely, copy
   `versions/index before roads.html` over `index.html`.
+  `versions/index before main bedroom.html` is the viewer before the lowered floor and the main bedroom.
   `versions/index before beam styles.html` is the viewer before the Beams row.
   `versions/index before grid doors.html` is the viewer before the five grid doors.
   `versions/index before standard panels.html` is the viewer before the standard panel and the higher roof.
@@ -94,6 +100,6 @@ first script in `index.html`. `geom.json` holds the traced ground and rooms.
 
 The roads and the beam styles are in the viewer only, not in the Pascal project.
 
-Assumed, not measured: 4 m between the two floors, wall and roof heights, and the ground
+Assumed, not measured: the floor levels (5.87 m between floors, 4 m in the earlier lower floor), wall and roof heights, and the ground
 beyond the surveyed area. The viewer and the Pascal project are separate, so a change in one
 does not update the other. This is a design model, not construction documents.
