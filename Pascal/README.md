@@ -122,3 +122,4 @@ does not update the other. This is a design model, not construction documents.
 ## Open parking further north (26 Dec 2026)
 - Road menu, "New: open parking, further north": no roof, garage floor -10 (1,531.4 m), 6 m drive with two parked cars at the flat end, a 4 m turn bay toward the hill, stone walls, a walk to the lift. The planted-roof garage is still the other choice. Script: `source/open_parking.py`.
 - Not engineered. The turn has not been checked with a real truck path.
+- Later the same day: the road up to this parking is one lane, 3.5 m, 4.5 m on the bend. The parking stays 6 m.

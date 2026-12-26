@@ -24,9 +24,12 @@ def sdist(poly):
     out[near]=[poly.distance(Point(p)) for p in PT[near]];return out.reshape(X.shape)
 h=base.copy()
 # road bed
-tr=cKDTree(q);d,i_=tr.query(PT);d=d.reshape(X.shape);le=ly[i_].reshape(X.shape);o=np.maximum(d-3.3,0)
+hd=np.unwrap(np.arctan2(*np.gradient(q,axis=0).T[::-1]));bend=np.abs(np.gradient(hd)/np.gradient(l))>1/30
+bi=np.flatnonzero(bend);runs=np.split(bi,np.flatnonzero(np.diff(bi)>3)+1);run=max(runs,key=len);b0,b1=max(run[0]-3,0),min(run[-1]+4,len(q))
+wd=np.full(len(q),1.75);wd[b0:b1]=2.25;print('bend from %.0f to %.0f m'%(l[b0],l[b1-1]))
+tr=cKDTree(q);d,i_=tr.query(PT);d=d.reshape(X.shape);le=ly[i_].reshape(X.shape);wg=wd[i_].reshape(X.shape);o=np.maximum(d-wg-.3,0)
 rd=d<14;h=np.where(rd,np.clip(h,le-.12-o*1.4,le-.12+o*2.4),h)
-inr=d<=3.2
+inr=d<=wg+.2
 # parking: flat floor, the cut behind it in two steps, the fill held by a wall
 dp=sdist(pad);inp=dp<.05;cutside=(base>F)&(dp<12)
 up=np.where(dp<1.3,F+2.3,F+4.6+np.maximum(dp-1.3,0)*1.0)
@@ -56,6 +59,6 @@ dv=np.gradient(xs)[None,:]*np.gradient(zs)[:,None]
 print('earth: cut %.0f fill %.0f m3'%((np.maximum(base-h,0)*dv).sum(),(np.maximum(h-base,0)*dv).sum()))
 # the walk from the parking to the lift
 G['opt']['open']=dict(open=1,floor=F,i=b64(j.astype('<i4')),h=b64(np.round(h.ravel()[j]*40).astype('<i2')),c=b64(cl.ravel()[j].astype('u1')),drop=[],
-  rail=rnd(rail),walls=rnd(walls),roads=[dict(w=3.0,p=rnd(np.c_[q,ly]))],pads=[rnd(np.array(p.exterior.coords)[:-1]) for p in [pad]],
-  cars=[[-7.4,-52.6],[-2,-52.6]],tunnel=[-2.7,-45.6,-35.36],court=None,garage=None,foot=rnd(np.array(unary_union([pad,LineString(q).buffer(3)]).buffer(1.5).simplify(.3).exterior.coords)))
+  rail=rnd(rail),walls=rnd(walls),roads=[dict(w=1.75,p=rnd(np.c_[q,ly])),dict(w=2.25,p=rnd(np.c_[q,ly][b0:b1]))],pads=[rnd(np.array(p.exterior.coords)[:-1]) for p in [pad]],
+  cars=[[-7.4,-52.6],[-2,-52.6]],tunnel=[-2.7,-45.6,-35.36],court=None,garage=None,foot=rnd(np.array(unary_union([pad,LineString(q).buffer(2.3)]).buffer(1.5).simplify(.3).exterior.coords)))
 json.dump(G,open('source/geom.json','w'),separators=(',',':'))
