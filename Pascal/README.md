@@ -141,3 +141,6 @@ Camilo's plan with the front edge of the extended tunnel roof, smoothed into one
 following the hill; the tunnel roof reaches the front curve (no column), with about 1 m of soil on it.
 Script: source/open_parking.py, needs outline.json beside it. Not engineered: the front beam spans about 9 m on a curve.
 Camilo's lines as drawn: versions/source before porch roof/theirs.json.
+
+## Hill above the tunnel closed (2026-12-25, about 22:20)
+The trench above the tunnel is now one rounded surface from the house terrace down to the wall top.

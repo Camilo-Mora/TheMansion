@@ -71,14 +71,43 @@ hf=RG((zs,xs),h);gh=lambda p:float(hf([p[1],p[0]])[0])
 L2_=json.load(open('source/lower2.json'));L2_=L2_.get('new',L2_);L2_=L2_.get('D',L2_)
 keep_=np.zeros(X.size,bool);keep_[dec(L2_['i'],'<i4')]=True;keep_=keep_.reshape(X.shape)&(X<-9)&~inp
 h=np.where(keep_,base,h)
-inpor=contains_xy(porch,X,Z);h=np.where(inpor,F+4.35,h)
-ch=(np.abs(h-base)>.03)|inpor|inp|onroad|((X>-9.5)&(X<2)&(-Z>28)&(-Z<PV+.7));j=np.flatnonzero(ch.ravel());cl=np.where(inp|onroad,2,0)
+# ---- the mountain above the tunnel: one rounded surface spanned from the surrounding hill down to the wall's edge
+from scipy.sparse import lil_matrix
+from scipy.sparse.linalg import spsolve
+from shapely import points as pts2,distance as dist2
+P2=pts2(X.ravel(),Z.ravel())
+inpor=contains_xy(porch,X,Z)
+frontline=LineString(V(P_[i0:i1+1]))
+dfront=dist2(frontline,P2).reshape(X.shape);dyard=dist2(area,P2).reshape(X.shape)
+L3=json.load(open('source/lower2.json'));L3=L3.get('new',L3);L3=L3.get('D',L3)
+l2=np.full(X.size,np.nan);l2[dec(L3['i'],'<i4')]=dec(L3['h'],'<i2')/40;l2=l2.reshape(X.shape)
+room=(X<-9.5)&np.isfinite(l2)                                        # the main room's ground is kept
+val=np.where(room,l2,h)
+zone=(-Z>29)&(-Z<48)&(X>-17)&(X<4)&~(inp&~inpor)&~onroad&~room&(inpor|~contains_xy(area.buffer(.45),X,Z))
+edge=zone&inpor&(dfront<.9);val[edge]=F+4.4                            # along the front of the porch
+near=zone&~inpor&(dyard<1.3);val[near]=np.clip(val[near],F+4.4,cap[near])
+free=zone&~edge&~near
+idx=-np.ones(X.shape,int);idx[free]=np.arange(free.sum())
+A=lil_matrix((free.sum(),free.sum()));rhs=np.zeros(free.sum())
+yardcell=inp&~inpor
+for k,(r,c) in enumerate(np.argwhere(free)):
+    for dr,dc in((1,0),(-1,0),(0,1),(0,-1)):
+        a_,b_=r+dr,c+dc
+        if not(0<=a_<X.shape[0] and 0<=b_<X.shape[1]) or yardcell[a_,b_]:continue
+        A[k,k]+=1
+        if free[a_,b_]:A[k,idx[a_,b_]]-=1
+        else:rhs[k]+=val[a_,b_]
+val[free]=spsolve(A.tocsr(),rhs)
+val=np.where(inpor,np.maximum(val,F+4.4),val)
+h=np.where(zone,val,h)
+ch=(np.abs(h-base)>.03)|inpor|inp|(zone&((X>-9.5)|~np.isfinite(l2)))|onroad|((X>-9.5)&(X<2)&(-Z>28)&(-Z<PV+.7));j=np.flatnonzero(ch.ravel());cl=np.where(inp|onroad,2,0)
 # the slope of ground just behind the tunnel mouth is cut out of the drawing, so the tunnel can be seen into
 cx=(xs[:-1]+xs[1:])/2;cz=(zs[:-1]+zs[1:])/2;CX,CZ=np.meshgrid(cx,cz)
 # only the one row of ground cells that would close the tunnel mouth is left out
 cmax=np.maximum.reduce([h[:-1,:-1],h[1:,:-1],h[:-1,1:],h[1:,1:]]);cmin=np.minimum.reduce([h[:-1,:-1],h[1:,:-1],h[:-1,1:],h[1:,1:]])
 # cells under the porch roof, and the steps along its edge, are left out: the roof and its soil are drawn as slabs
-drop=np.flatnonzero((contains_xy(porch.buffer(-.02),CX,CZ)|(contains_xy(porch.buffer(.65),CX,CZ)&(cmin<F)&(cmax>F+1))).ravel())
+drop=np.flatnonzero((contains_xy(porch.buffer(.4),CX,CZ)&(cmin<F)&(cmax>F+1)).ravel())
+hf=RG((zs,xs),h);gh=lambda p:float(hf([p[1],p[0]])[0])
 # ---- one wall along the whole outline; its top is one smooth line following the hill
 walls=[];rail=[];cut=[];fill=[]
 g=lambda p:float(f([p[1],p[0]])[0])
