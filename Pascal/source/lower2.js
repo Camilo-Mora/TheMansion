@@ -96,7 +96,7 @@ export function buildLower2({lower,upper,add,slab,ribbon,M,lounger,lights,b64}){
  // the lift up to the house: cabin at this floor, shaft above
  keep(lower,M.steel,B(-1.62,L+.01,-16.95,-.32,L+.05,-15.5));keep(lower,M.steel,B(-.32,L,-17.0,-.2,CE-.05,-15.42));keep(lower,M.glass,B(-1.6,L+.05,-16.95,-.35,L+1.1,-16.92),{cast:false});
  for(const q of[[-1.92,-17.22,.07,-17.08],[-1.92,-15.32,.07,-15.18],[-1.92,-17.08,-1.78,-15.32],[-.07,-17.08,.07,-15.32]])keep(upper,M.white,B(q[0],CE+.25,q[1],q[2],-.31,q[3]));
- // ---- way down to the garage, drawn only with the highest garages (floor 5.87 m lower): lift 1 and four short flights, 34 steps
+ // ---- way down to the garage, drawn only with the highest garages (floor 5 m lower): lift 1 and four short flights, 34 steps
  const down={lower:new THREE.Group(),upper:new THREE.Group()};lower.add(down.lower);{const G0=2*L,r=-L/34,X0=-.4,z1=-35.36,g=down.lower,mid=-33.98;
   for(const q of[[-3.92,-34.82,-3.68,-32.48],[-1.82,-34.82,-1.58,-32.48],[-3.92,-32.72,-1.58,-32.48],[X0-.12,-32.72,3.77,-32.48],[3.53,z1,3.77,-32.48],[X0-.12,z1-.0,3.77,z1+.2]])keep(g,M.white,B(q[0],G0,q[1],q[2],L-.14,q[3]));
   const fl=[[9,1,-33.35],[9,-1,-34.6],[8,1,-33.35],[8,-1,-34.6]];let h=L;const a=.62,b=2.62;for(const[n,s,z]of fl){for(let i=0;i<n-1;i++){const c=s>0?a+.125+i*.25:b-.125-i*.25;keep(g,M.wood,B(c-.13,h-r*(i+1)-.05,z-.57,c+.13,h-r*(i+1),z+.57))}h-=r*n;keep(g,M.conc,s>0?B(b,h-.12,z1+.2,3.53,h,-32.72):B(X0+.1,h-.12,z1+.2,a,h,-32.72))}

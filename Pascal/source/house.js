@@ -274,12 +274,12 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
   const zl=z0+gap*1.5,yl=und(H)-.02;add(g,new THREE.CylinderGeometry(.01,.01,yl-2.5,6).translate(XM,(yl+2.5)/2,zl),steel);add(g,new THREE.SphereGeometry(.17,20,14).translate(XM,2.35,zl),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}))}
  // flat ceiling over bedroom, bathrooms, lift and corridor
  bx(ceil,X0+.1,TOP,-21.2+S,X1-.1,TOP+.04,Z1-.1,white);
- // ---- stairs down, one set per lower floor. 'old': 4 m, 15 steps, turn under the pantry, 8 back. 'new': 5.87 m, 17 steps, turn, 17 back; the lower half stands between the walls of the lower plan
+ // ---- stairs down, one set per lower floor. 'old': 4 m, 15 steps, turn under the pantry, 8 back. 'new': 5 m, 17 steps, turn, 17 back; the lower half stands between the walls of the lower plan
  const steps={old:new THREE.Group(),new:new THREE.Group()};upper.add(steps.old,steps.new);
  {const ST=[],y0=-4,r=4/23,zt=[-21.15+SS,-20.05+SS],zb=[-19.95+SS,-18.85+SS];for(let i=0;i<14;i++)ST.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[0]+.145+i*.289,-r*(i+1)-.03,(zt[0]+zt[1])/2));for(let i=0;i<8;i++)ST.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[2]-.145-i*.289,-r*(16+i)-.03,(zb[0]+zb[1])/2));
   batch(steps.old,ST,wood);bx(steps.old,hole[2],-r*15-.12,hole[1],3.5,-r*15,hole[3],M.conc);
   bx(steps.old,hole[0]-.12,y0,hole[1]-.12,3.62,-.02,hole[1],white);bx(steps.old,hole[0]-.12,y0,hole[3],3.62,-.02,hole[3]+.12,white);bx(steps.old,3.5,y0,hole[1],3.62,-.02,hole[3],white);bx(steps.old,hole[0]-.12,y0,hole[1],hole[0],-r*2-.2,hole[3],white);bx(steps.old,hole[0],y0-.1,hole[1],3.5,y0,hole[3],M.path);
- {const ST=[],Y=-5.87,n=17,r=-Y/34,t=4.05/16,z=[-21.15+SS,-20.05+SS,-19.95+SS,-18.85+SS],c0=Y+2.75;for(let i=0;i<n-1;i++){ST.push(new THREE.BoxGeometry(t+.01,.05,1.08).translate(hole[0]+t*(i+.5),-r*(i+1)-.025,(z[0]+z[1])/2),new THREE.BoxGeometry(t+.01,.05,1.08).translate(hole[2]-t*(i+.5),-r*(n+i+1)-.025,(z[2]+z[3])/2))}
+ {const ST=[],Y=-5,n=17,r=-Y/34,t=4.05/16,z=[-21.15+SS,-20.05+SS,-19.95+SS,-18.85+SS],c0=Y+2.75;for(let i=0;i<n-1;i++){ST.push(new THREE.BoxGeometry(t+.01,.05,1.08).translate(hole[0]+t*(i+.5),-r*(i+1)-.025,(z[0]+z[1])/2),new THREE.BoxGeometry(t+.01,.05,1.08).translate(hole[2]-t*(i+.5),-r*(n+i+1)-.025,(z[2]+z[3])/2))}
   batch(steps.new,ST,wood);bx(steps.new,hole[2],-r*n-.12,hole[1],3.5,-r*n,hole[3],M.conc);
   bx(steps.new,hole[0]-.12,c0,hole[1]-.12,3.62,-.02,hole[1],white);bx(steps.new,hole[0]-.12,c0,hole[3],3.62,-.02,hole[3]+.12,white);bx(steps.new,3.5,c0,hole[1],3.62,-.02,hole[3],white);bx(steps.new,hole[0]-.12,c0,hole[1],hole[0],-r*2-.2,hole[3],white);
   bx(steps.new,hole[0],-r*n-.02,-20.02+SS,hole[2],-r*n+.02,-19.98+SS,steel)}

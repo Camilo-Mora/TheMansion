@@ -14,8 +14,8 @@ export const VIEWS={
  truss:{p:[2.9,1.6,-19.2],t:[-1.6,2.75,-26.6],n:'Roof from inside',f:62},
  bbq:{p:[-1.5,2.1,-5],t:[6.6,1.5,7.2],n:'BBQ area'},
  garden:{p:[-12.5,4.2,-3],t:[-2.4,.6,-14],n:'Garden'},
- suite:{p:[-30.75,-.2,-45.25],t:[-17.85,-4.6,-29.45],n:'Main bedroom, outside'},
- bed:{p:[-14.6,-4.5,-25.25],t:[-26.45,-5.05,-33.55],n:'Main bedroom, from the bed',f:64},
+ suite:{p:[-30.75,.7,-45.25],t:[-17.85,-3.73,-29.45],n:'Main bedroom, outside'},
+ bed:{p:[-14.6,-3.63,-25.25],t:[-26.45,-4.18,-33.55],n:'Main bedroom, from the bed',f:64},
  hill:{p:[-64,18,-66],t:[-7,-5,-24],n:'Whole hillside'},
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});

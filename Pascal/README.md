@@ -110,3 +110,7 @@ does not update the other. This is a design model, not construction documents.
   Its curved wall is 10 cm above the ground, up to 3.8 m tall beside the glass and a 10 cm lip at the front. Not engineered.
 - `source/mainroom_ground.py` makes `source/lower2.json` from the plan (it replaces `lower2_ground.py` for this version; paths need editing).
 - `versions/index before your main room plan.html` is the viewer before this change.
+
+## 10 m between garage and house (26 Dec 2026)
+- By Camilo's choice: house floor at 1,541.4 m (the hilltop flattened 0.6 m lower), highest garages at 1,531.4 m, main room floor halfway at 1,536.4 m. In the viewer the house stays at 0, so the natural ground is 0.6 m higher, the highest garages are at -10 and the middle floor at -5.
+- All other choices keep their real heights. Script: `source/levels_10m.py`. Before this change: `versions/index before keeping only chosen options.html` and `versions/source before keeping only chosen options/`.
