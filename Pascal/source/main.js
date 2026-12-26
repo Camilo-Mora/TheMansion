@@ -48,11 +48,12 @@ lw.forEach(r=>r.onchange=()=>{if(!r.checked)return;if(r.value==='new'){lev0='';n
 pl.forEach(r=>r.addEventListener('change',()=>{if(r.checked&&r.value==='full'&&low()==='new'){setLow('old');lev0='old'}}));
 rd.forEach(r=>r.addEventListener('change',()=>{if(r.checked&&r.value==='west'&&low()==='new'){setLow('old');lev0='old'}}));
 for(const k of['suite','bed'])document.querySelector(`[data-v=${k}]`)?.addEventListener('click',()=>{if(low()!=='new')newLow()});
-if(st==='west'&&low0==='new'){setLow('old',false);lev0='old'}
+if(st==='west'&&low0==='new'&&[...rd].some(r=>r.value==='west')){setLow('old',false);lev0='old'}
 const bm=document.querySelectorAll('[name=beam]');bm.forEach(r=>r.onchange=()=>{if(r.checked){A.beams(r.value);need();try{localStorage.setItem('beam',r.value)}catch{}if(!lb.checked)go('beams')}});
 {let k='now';try{k=localStorage.getItem('beam')||k}catch{}const e=[...bm].find(r=>r.value===k)||bm[0];if(e){e.checked=true;A.beams(e.value)}}
 // the fireplace belongs to the concrete style, so asking for it also picks that style
 const toConc=()=>{const e=[...bm].find(r=>r.value==='conc');if(e&&!e.checked){e.checked=true;A.beams('conc');try{localStorage.setItem('beam','conc')}catch{}}};
+toConc();
 // where the west doors run: 'in' between single columns, 'dbl' through the double column, 'side' outside the columns. The last two belong to the concrete style
 const dw=document.querySelectorAll('[name=door]'),oneCol=k=>k==='grid'||k==='wide',door=()=>[...dw].find(r=>r.checked)?.value;
 const setDw=k=>{const e=[...dw].find(r=>r.value===k)||dw[0];if(!e)return;e.checked=true;A.doorway(e.value);need();try{localStorage.setItem('door',e.value)}catch{}},single=()=>{if(door()==='dbl')setDw('in')};

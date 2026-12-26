@@ -114,3 +114,7 @@ does not update the other. This is a design model, not construction documents.
 ## 10 m between garage and house (26 Dec 2026)
 - By Camilo's choice: house floor at 1,541.4 m (the hilltop flattened 0.6 m lower), highest garages at 1,531.4 m, main room floor halfway at 1,536.4 m. In the viewer the house stays at 0, so the natural ground is 0.6 m higher, the highest garages are at -10 and the middle floor at -5.
 - All other choices keep their real heights. Script: `source/levels_10m.py`. Before this change: `versions/index before keeping only chosen options.html` and `versions/source before keeping only chosen options/`.
+
+## Road, Doors and Roof show only the chosen options (26 Dec 2026)
+- Road: highest, planted roof. Doors: outside the columns. Roof: wood trusses, concrete grid (normal and wider). All other menus are unchanged. The page opens with concrete beams.
+- The removed choices are in `versions/index before keeping only chosen options.html` (old 11.74 m levels).
