@@ -16,6 +16,9 @@ export const VIEWS={
  garden:{p:[-12.5,4.2,-3],t:[-2.4,.6,-14],n:'Garden'},
  suite:{p:[-30.75,.7,-45.25],t:[-17.85,-3.73,-29.45],n:'Main bedroom, outside'},
  bed:{p:[-14.6,-3.63,-25.25],t:[-26.45,-4.18,-33.55],n:'Main bedroom, from the bed',f:64},
+ walk:{p:[44,9,-58],t:[10,-7,-28],n:'Forest walk'},
+ reception:{p:[28,-3.5,-27],t:[10.5,-7,-15],n:'Reception',f:52},
+ arrive:{p:[10.3,1.65,-14.9],t:[30,-1.5,-10],n:'Arriving at the top',f:62},
  hill:{p:[-64,18,-66],t:[-7,-5,-24],n:'Whole hillside'},
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
@@ -35,7 +38,7 @@ const tb=document.getElementById('dusk'),lb=document.getElementById('cut');
 if(tb)tb.onchange=()=>{A.time(tb.checked?'dusk':'day',R);need()};
 const ro=document.getElementById('roof'),dr=document.getElementById('doors');if(ro)ro.onchange=()=>{A.roofOff(ro.checked);need();if(ro.checked&&!lb.checked)go('inside')};if(dr)dr.onchange=()=>{A.doors(dr.checked);need()};
 if(lb)lb.onchange=()=>{A.cut(lb.checked);need();if(lb.checked)go('top')};
-const rd=document.querySelectorAll('[name=road]');const setRoad=k=>{A.road(k);need();try{localStorage.setItem('road',k)}catch{}};rd.forEach(r=>r.onchange=()=>{if(r.checked){setRoad(r.value);if(!lb.checked)go(r.value==='west'?'west':'road')}});
+const rd=document.querySelectorAll('[name=road]');const setRoad=k=>{A.road(k);need();try{localStorage.setItem('road',k)}catch{}};rd.forEach(r=>r.onchange=()=>{if(r.checked){setRoad(r.value);if(!lb.checked)go(r.value==='west'?'west':r.value==='walk'?'walk':'road')}});
 let st='soft';try{st=localStorage.getItem('road')||st}catch{}{const e=[...rd].find(r=>r.value===st)||rd[0];if(e){e.checked=true;A.road(e.value)}}
 // floor plan of the main house: 'noroom' without the bedroom (the main one), 'full' with it
 const pl=document.querySelectorAll('[name=plan]'),setPl=k=>{const e=[...pl].find(r=>r.value===k)||pl[0];if(!e)return;e.checked=true;A.plan(e.value);need();try{localStorage.setItem('plan-main',e.value)}catch{}};
@@ -78,5 +81,6 @@ if(rf.length){let k='slope';try{k=localStorage.getItem('roofs')||k}catch{}setRf(
 // the wide garden with the walkway around it, on by default. It is drawn for the plan without the bedroom, so ticking it picks that plan
 const gd=document.getElementById('garden');if(gd){let on=true;try{on=localStorage.getItem('garden')!=='0'}catch{}gd.checked=on;A.garden(on);
  gd.onchange=()=>{const k=gd.checked;if(k&&[...pl].find(r=>r.checked)?.value==='full')setPl('noroom');A.garden(k);need();try{localStorage.setItem('garden',k?'1':'0')}catch{}if(k&&!lb.checked)go('garden')}}
+for(const k of['walk','reception','arrive'])document.querySelector(`[data-v=${k}]`)?.addEventListener('click',()=>{if([...rd].find(r=>r.checked)?.value!=='walk')pickRoad('walk')});
 const ld=document.getElementById('load');if(ld)ld.hidden=true;
 window.__={A,R,cam,C,go,THREE,need,VIEWS};

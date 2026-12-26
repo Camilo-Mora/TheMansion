@@ -144,3 +144,8 @@ Camilo's lines as drawn: versions/source before porch roof/theirs.json.
 
 ## Hill above the tunnel closed (2026-12-25, about 22:20)
 The trench above the tunnel is now one rounded surface from the house terrace down to the wall top.
+
+## Forest walk and tower (2026-12-26)
+Road menu choice "Newest: forest walk and tower"; views Forest walk, Reception, Arriving at the top.
+Source: source/entrance.py (ground, run after geom.json, reads the "Parking straight tunnel" plan) and source/entrance.js (walk, reception, tower).
+Not engineered. Backup of the page before it: versions/index before forest walk.html.
