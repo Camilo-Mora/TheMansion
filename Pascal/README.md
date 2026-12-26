@@ -123,3 +123,10 @@ does not update the other. This is a design model, not construction documents.
 - Road menu, "New: open parking, further north": no roof, garage floor -10 (1,531.4 m), 6 m drive with two parked cars at the flat end, a 4 m turn bay toward the hill, stone walls, a walk to the lift. The planted-roof garage is still the other choice. Script: `source/open_parking.py`.
 - Not engineered. The turn has not been checked with a real truck path.
 - Later the same day: the road up to this parking is one lane, 3.5 m, 4.5 m on the bend. The parking stays 6 m.
+
+## Round yard and gallery tunnel (2026-12-25, evening)
+Road menu, "New: round yard and gallery tunnel". Built from floor plans/Parking straight tunnel.json
+(tunnel moved 3.1 m west, clear of the two house columns). Parking floor 1,531.4, yard 14 m clear,
+road 6 m at about 16%, tunnel 3.9 m wide. It replaces the earlier "open parking, further north".
+Script: source/open_parking.py (start from the geom.json in versions/source before round yard).
+Not engineered. The page before this change is versions/index before round yard.html.

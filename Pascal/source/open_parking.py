@@ -1,64 +1,78 @@
 import json,base64,numpy as np
 from scipy.interpolate import RegularGridInterpolator as RG,CubicSpline
 from scipy.spatial import cKDTree
-from shapely.geometry import Polygon,LineString,box,Point
-from shapely.ops import unary_union
+from shapely.geometry import Polygon,LineString,Point,box
 from shapely import contains_xy
-G=json.load(open('source/geom.json'));xs,zs=np.array(G['t']['xs']),np.array(G['t']['zs']);X,Z=np.meshgrid(xs,zs);PT=np.c_[X.ravel(),Z.ravel()]
+G=json.load(open('source/geom.json'));base_g=json.load(open('g0.json'))
+xs,zs=np.array(G['t']['xs']),np.array(G['t']['zs']);X,Z=np.meshgrid(xs,zs);PT=np.c_[X.ravel(),Z.ravel()]
 dec=lambda s,t:np.frombuffer(base64.b64decode(s),t);b64=lambda a:base64.b64encode(a.tobytes()).decode()
-base=(dec(G['t']['h'],'<i2')/40).reshape(X.shape);f=RG((zs,xs),base);F=-10.0
-L2=json.load(open('source/lower2.json'));room=unary_union([Polygon(L2['patio']),Polygon(L2['faces'][0]['p'])])
-drive=box(-20,-51.6,.3,-45.6);park=box(-10,-53.8,.3,-51.6);bay=box(-20,-45.6,-16,-39)
-pad=unary_union([drive,park,bay])
-print('room/patio bounds',[round(v,1) for v in room.bounds],'distance to parking %.1f'%room.distance(pad))
-# road from the public road to the east end of the pad
-old=np.array(G['opt']['soft']['roads'][0]['p'])
-i=np.argmin(np.hypot(old[:,0]-29.4,old[:,1]+51.5))
-ctl=np.vstack([old[:i:6,:2],old[i,:2],(21,-48.6),(11,-48.6),(0,-48.6)])
-t=np.r_[0,np.cumsum(np.hypot(*np.diff(ctl,axis=0).T))];s=np.arange(0,t[-1],1.0);s=np.r_[s,t[-1]]
-q=CubicSpline(t,ctl,bc_type='natural')(s);l=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];y0=old[0,2]
-ly=y0+(F-y0)*np.clip(l/(l[-1]-2),0,1)
-print('road length %.0f grade %.1f%%'%(l[-1],(F-y0)/(l[-1]-2)*100))
-def sdist(poly):
-    out=np.full(len(PT),99.);near=(np.abs(PT[:,0]-10)<45)&(np.abs(PT[:,1]+55)<30)
-    out[near]=[poly.distance(Point(p)) for p in PT[near]];return out.reshape(X.shape)
-h=base.copy()
-# road bed
-hd=np.unwrap(np.arctan2(*np.gradient(q,axis=0).T[::-1]));bend=np.abs(np.gradient(hd)/np.gradient(l))>1/30
-bi=np.flatnonzero(bend);runs=np.split(bi,np.flatnonzero(np.diff(bi)>3)+1);run=max(runs,key=len);b0,b1=max(run[0]-3,0),min(run[-1]+4,len(q))
-wd=np.full(len(q),1.75);wd[b0:b1]=2.25;print('bend from %.0f to %.0f m'%(l[b0],l[b1-1]))
-tr=cKDTree(q);d,i_=tr.query(PT);d=d.reshape(X.shape);le=ly[i_].reshape(X.shape);wg=wd[i_].reshape(X.shape);o=np.maximum(d-wg-.3,0)
-rd=d<14;h=np.where(rd,np.clip(h,le-.12-o*1.4,le-.12+o*2.4),h)
-inr=d<=wg+.2
-# parking: flat floor, the cut behind it in two steps, the fill held by a wall
-dp=sdist(pad);inp=dp<.05;cutside=(base>F)&(dp<12)
-up=np.where(dp<1.3,F+2.3,F+4.6+np.maximum(dp-1.3,0)*1.0)
-h=np.where(cutside&~inp,np.minimum(h,up),h);h=np.where(inp,F-.15,h)
-h=np.where((base<F)&~inp&~inr&(dp<12),base,h)                    # outside the front walls the hill stays as it is
-keep=contains_xy(room.buffer(1.0),X,Z);h=np.where(keep,base,h)
-ch=(np.abs(h-base)>.03)|inp|inr;j=np.flatnonzero(ch.ravel());cl=np.where(inp|inr,2,3)
-# walls along the outline of the parking
-walls=[];rail=[];cutH=[];fillH=[]
-ring=pad.exterior;pts=[np.array(ring.interpolate(a).coords[0]) for a in np.arange(0,ring.length+.01,.8)]
-for a,b in zip(pts,pts[1:]):
-    m=(a+b)/2;tg=(b-a)/np.hypot(*(b-a));n=np.array([tg[1],-tg[0]])
-    if pad.contains(Point(m+n*.3)):n=-n
-    if m[0]>.0:continue                                              # the road comes in here
-    g=float(f([(m+n*.6)[1],(m+n*.6)[0]])[0])
-    if g>F+.3:
-        top=min(g,F+2.3);walls.append([*a,*b,F-.2,top+.15,.3])
-        if g>F+2.5:
-            u,v=a+n*1.3,b+n*1.3;g2=float(f([(m+n*1.6)[1],(m+n*1.6)[0]])[0]);walls.append([*u,*v,F+2.1,min(g2,F+4.6)+.15,.3])
-        cutH.append(g-F)
-    elif g<F-.3:
-        walls.append([*a,*b,g-.4,F+.05,.4]);fillH.append(F-g);rail.append([*a,F,*b,F])
-    else:walls.append([*a,*b,F-.4,F+.05,.3])
-print('cut wall max %.1f | front wall max %.1f mean %.1f'%(max(cutH),max(fillH),np.mean(fillH)))
+base=(dec(G['t']['h'],'<i2')/40).reshape(X.shape);assert G['t']['h']==base_g['t']['h'];f=RG((zs,xs),base)
+F=-10.0;PV=41.8;TOP=F+3.0;TW,TE=-8.6,-4.7
+plan=json.load(open('Parking straight tunnel.json'));W={w['id'][-6:]:w for w in plan['walls']}
+def spl(w,st=.3):
+    p=np.array([(q['u'],q['v']) for q in [w['a'],*(w.get('curve') or []),w['b']]],float)
+    if len(p)==2:return p
+    t=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];return CubicSpline(t,p,bc_type='natural')(np.linspace(0,t[-1],int(t[-1]/st)))
+Y,S=spl(W['0mem37']),spl(W['0ltky2'])
+S=np.vstack([S,[18,49.6],[26,51]]);o=np.argsort(S[:,0]);sx=lambda u:np.interp(u,S[o,0],S[o,1])
+V=lambda p:np.c_[p[:,0],-p[:,1]]                                      # plan (u east, v north) to viewer (x, z)
+ctx=next(c for c in plan['context'] if c['name'].startswith('Yard'))
+area=Polygon(V(np.array([(q['u'],q['v']) for q in ctx['points']]))).buffer(0)
+flat=area.intersection(box(-30,-70,2.0,-PV));flat=max(getattr(flat,'geoms',[flat]),key=lambda g:g.area)
+# ---- the road: 6 m, from the public road up to the yard, climbing all the way
+old=np.array(base_g['opt']['soft']['roads'][0]['p']);i=np.argmin(np.hypot(old[:,0]-34,old[:,1]+55.4))
+ctl=np.vstack([old[:i:6,:2],old[i,:2],(27,-54),(18,-52.6),(10,-51.4),(1,-50.8)])
+t=np.r_[0,np.cumsum(np.hypot(*np.diff(ctl,axis=0).T))];q=CubicSpline(t,ctl,bc_type='natural')(np.r_[np.arange(0,t[-1],1.0),t[-1]])
+l=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];y0=old[0,2];ly=y0+(F-y0)*l/l[-1]
+level=lambda x,z:np.where(np.asarray(x)<1.0,F,ly[cKDTree(q).query(np.c_[np.ravel(x),np.ravel(z)])[1]].reshape(np.shape(x)))
+print('road length %.0f grade %.1f%%'%(l[-1],(F-y0)/l[-1]*100))
+tr=cKDTree(q);d,i_=tr.query(PT);d=d.reshape(X.shape);le=ly[i_].reshape(X.shape);o_=np.maximum(d-3.3,0)
+h=base.copy();V_=-Z                                                                    # v of every cell
+walled=(X>TE)&(X<13.5)&(V_<sx(X)-.6)                                                       # behind the south wall the hill stays
+north=(X<3)&(V_>48)
+rd=(d<14)&(X>1.0)&~walled&~north
+h=np.where(rd,np.clip(h,le-.12-o_*1.4,le-.12+o_*2.4),h)
+inp=contains_xy(flat,X,Z);h=np.where(inp,F-.15,h)
+# the step in the drawn ground sits just behind the walls, so no slope shows in front of them
+rim=contains_xy(flat.buffer(.6,join_style=1).intersection(box(-30,-70,2.5,-PV)),X,Z)&~inp&(base>F)
+h=np.where(rim,F-.15,h)
+rim2=(X>TE)&(X<13.5)&(V_>=sx(X)-.6)&(V_<sx(X))&(base>level(X,Z))
+h=np.where(rim2,level(X,Z)-.12,h);inp=inp|rim
+onroad=(d<=3.1)&(X>1.0);h=np.where(onroad,le-.12,h)
+ch=(np.abs(h-base)>.03)|inp|onroad;j=np.flatnonzero(ch.ravel());cl=np.where(inp|onroad,2,3)
+# the slope of ground just behind the tunnel mouth is cut out of the drawing, so the tunnel can be seen into
+cx=(xs[:-1]+xs[1:])/2;cz=(zs[:-1]+zs[1:])/2;CX,CZ=np.meshgrid(cx,cz)
+drop=np.flatnonzero(((CX>TW-.3)&(CX<TE+.3)&(CZ>-PV-.9)&(CZ<-PV+.9)).ravel())
+# ---- walls, following the two curves of the plan
+walls=[];rail=[];cut=[];fill=[]
+g=lambda p:float(f([p[1],p[0]])[0])
+for L,inside in((V(Y),1),(V(S[S[:,0]<=13.6]),-1)):
+    s=np.r_[0,np.cumsum(np.hypot(*np.diff(L,axis=0).T))];pp=np.c_[[np.interp(np.arange(0,s[-1]+.7,.7),s,L[:,k]) for k in(0,1)]].T
+    for a,b in zip(pp,pp[1:]):
+        if np.hypot(*(b-a))<.05:continue
+        m=(a+b)/2
+        if -m[1]<PV+.3 and TW-.8<m[0]<TE+.8:continue
+        tg=(b-a)/np.hypot(*(b-a));n=np.array([tg[1],-tg[0]])
+        if area.contains(Point(m+n*.4)):n=-n
+        fl=float(level(m[0],m[1]));gr=g(m+n*.7)
+        if gr>fl+.3:walls.append([*(a+n*.38),*(b+n*.38),fl-.3,max(gr,g(m+n*1.1))+.15,.65]);cut.append(gr-fl)
+        elif gr<fl-.3:
+            walls.append([*a,*b,gr-.4,fl+.05,.45]);fill.append(fl-gr)
+            if fl-gr>1:rail.append([*a,fl,*b,fl])
+        else:walls.append([*a,*b,fl-.4,fl+.12,.3])
+print('cut wall max %.1f | fill wall max %.1f'%(max(cut),max(fill)))
+gm=max(g((x,-PV+.6)) for x in np.linspace(TW,TE,9));print('ground over the entrance %.1f above floor'%(gm-F))
+ramp=lambda u:float(level(u,-(sx(u)+1.15)))
+cars=[]
+for ob in plan['objects']:
+    if ob['kind']=='fp-car':
+        u,v=ob['u'],ob['v'];a,b=ramp(u-1),ramp(u+1);cars.append([u,-v,(a+b)/2,float(-np.arctan2(sx(u+1)-sx(u-1),2))])
+shade=[[ob['u'],-ob['v']] for ob in plan['objects'] if ob['kind']=='fp-counter']
 rnd=lambda a:np.round(np.asarray(a,float),2).tolist()
 dv=np.gradient(xs)[None,:]*np.gradient(zs)[:,None]
 print('earth: cut %.0f fill %.0f m3'%((np.maximum(base-h,0)*dv).sum(),(np.maximum(h-base,0)*dv).sum()))
-# the walk from the parking to the lift
-G['opt']['open']=dict(open=1,floor=F,i=b64(j.astype('<i4')),h=b64(np.round(h.ravel()[j]*40).astype('<i2')),c=b64(cl.ravel()[j].astype('u1')),drop=[],
-  rail=rnd(rail),walls=rnd(walls),roads=[dict(w=1.75,p=rnd(np.c_[q,ly])),dict(w=2.25,p=rnd(np.c_[q,ly][b0:b1]))],pads=[rnd(np.array(p.exterior.coords)[:-1]) for p in [pad]],
-  cars=[[-7.4,-52.6],[-2,-52.6]],tunnel=[-2.7,-45.6,-35.36],court=None,garage=None,foot=rnd(np.array(unary_union([pad,LineString(q).buffer(2.3)]).buffer(1.5).simplify(.3).exterior.coords)))
+G['opt']['open']=dict(open=1,floor=F,i=b64(j.astype('<i4')),h=b64(np.round(h.ravel()[j]*40).astype('<i2')),c=b64(cl.ravel()[j].astype('u1')),drop=drop.tolist(),
+  rail=rnd(rail),walls=rnd(walls),roads=[dict(w=3.0,p=rnd(np.c_[q,ly]))],pads=[rnd(np.array(flat.exterior.coords)[:-1])],cars=rnd(cars),
+  tunnel=dict(x0=TW,x1=TE,z0=-PV,z1=-16.5,top=TOP,face=round(gm+.2,2),lift=[-0.55,-20.45],plinths=rnd(shade)),court=None,garage=None,
+  foot=rnd(np.array(area.union(LineString(q).buffer(3)).buffer(1.5).simplify(.3).exterior.coords)))
 json.dump(G,open('source/geom.json','w'),separators=(',',':'))
