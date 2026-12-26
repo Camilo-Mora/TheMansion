@@ -130,3 +130,8 @@ Road menu, "New: round yard and gallery tunnel". Built from floor plans/Parking 
 road 6 m at about 16%, tunnel 3.9 m wide. It replaces the earlier "open parking, further north".
 Script: source/open_parking.py (start from the geom.json in versions/source before round yard).
 Not engineered. The page before this change is versions/index before round yard.html.
+
+## Smoother curves and shaped entrance (2026-12-25, about 22:00)
+Camilo's edited lines of "Parking straight tunnel", with the two bends at the tunnel mouth widened (the mouth is now
+at v 38.5). The hill above the entrance is shaped to about 1 m of soil over the tunnel and the wall tops follow it.
+Camilo's lines as they were: versions/source before smoother curves/theirs.json.

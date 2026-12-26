@@ -167,7 +167,7 @@ export function build(start='noroom',low0='new'){
   // ---------- road options: each one is a patch over the untouched ground, built on first use
   road(name){cur=name;for(const k in grp)grp[k].visible=k===name;const isNew=lev==='new';full=isNew?fullNew:fullOld;L2.down.visible=name==='near'||name==='soft';const f=full.slice(),c=colF.slice(),o=G.opt[name],paved=new Set();
    if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){if(isNew&&L2.hard.has(k))continue;const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
-   if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{if(isNew&&L2.hard.has(k))return;f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
+   if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{if(isNew&&L2.hard.has(k)&&!(o.open&&f[k*3]>-9.5))return;f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
    if(isNew){pave=[...RIM];const at=k=>{const x=f[k*3],z=f[k*3+2];if(x<8&&x>-60&&z<-22&&z>-62)pave.push([x,z])};paved.forEach(at);if(o&&o.drop)for(const c of o.drop){const i=c%(nx-1);at((c-i)/(nx-1)*nx+i)}
     const TP=LOW2+3.35;for(let k=0;k<nx*nz;k++){if(K2[k]||paved.has(k))continue;const x=f[k*3],z=f[k*3+2];if(x<-10||x>10||z<-42||z>-30)continue;const d=Math.hypot(Math.max(-3.98-x,0,x-3.77),Math.max(-35.4-z,0,z+32.4)),h=TP-1.05*Math.max(d-.45,0),y=f[k*3+1];if(h>y)f[k*3+1]=Math.max(y,Math.min(h,y+fillMax(x,z)))}}
    if(isNew)for(let k=nx;k<nx*nz-nx;k++){const x=f[k*3],z=f[k*3+2];if(x>-14&&x<-12.2&&z>-34&&z<-31.6&&!K2[k])f[k*3+1]=Math.min(f[k*3+1],(f[k*3-2]+f[(k-2)*3+1])/2+.35)}
@@ -212,7 +212,9 @@ export function build(start='noroom',low0='new'){
   for(const r of o.rail){const[x0,z0,y0,x1,z1,y1]=r,L=Math.hypot(x1-x0,z1-z0),t=Math.atan2(z1-z0,x1-x0);add(g,new THREE.BoxGeometry(.1,.9,.1).translate(x0,y0+.45,z0),M.steel);for(const e of[.5,.85])add(g,new THREE.BoxGeometry(L+.05,.12,.06).rotateZ(Math.atan2(y1-y0,L)).rotateY(-t).translate((x0+x1)/2,(y0+y1)/2+e,(z0+z1)/2),M.wood)}
   return g}
  // round yard and gallery tunnel: paving, stone walls along the curves of the plan, parked cars, the tunnel to the lift
- function openPark(g,o){const F=o.floor,wall=(x0,z0,x1,z1,a,b,th)=>add(g,new THREE.BoxGeometry(Math.hypot(x1-x0,z1-z0)+th*.6,b-a,th).rotateY(-Math.atan2(z1-z0,x1-x0)).translate((x0+x1)/2,(a+b)/2,(z0+z1)/2),M.stone);
+ function openPark(g,o){const F=o.floor,wall=(x0,z0,x1,z1,a,b,th,b1=b)=>{const G=new THREE.BoxGeometry(Math.hypot(x1-x0,z1-z0)+th*.25,1,th),p=G.attributes.position,u=G.attributes.uv;
+   for(let i=0;i<p.count;i++){const top=p.getY(i)>0?(p.getX(i)<0?b:b1):a;p.setY(i,top);if(Math.abs(p.getY(i))>=0&&Math.abs(G.attributes.normal.getY(i))<.5)u.setY(i,(top-a)/Math.max(b-a,.01))}
+   G.computeVertexNormals();add(g,G.rotateY(-Math.atan2(z1-z0,x1-x0)).translate((x0+x1)/2,0,(z0+z1)/2),M.stone)};
   for(const p of o.pads)slab(g,p,F+.01,.3,M.deck);
   for(const w of o.walls)wall(...w);
   o.cars.forEach(([x,z,y,h],i)=>car(g,x,y+.04,z,h,new THREE.MeshStandardMaterial({color:[0x2b2d30,0x8f2a22,0xd9d6cf,0x33506b][i%4],roughness:.35,metalness:.3})));

@@ -1,0 +1,720 @@
+{
+ "format": "mansion-floorplan",
+ "version": 1,
+ "id": "plan-parkingstraight",
+ "name": "Parking straight tunnel",
+ "floor": "garage",
+ "savedAt": "2026-12-26T07:08:27.228Z",
+ "walls": [
+  {
+   "id": "pw-my40mem37",
+   "a": {
+    "u": -8.6,
+    "v": 40
+   },
+   "b": {
+    "u": 3,
+    "v": 53.8
+   },
+   "thicknessCm": 40,
+   "heightCm": 300,
+   "curve": [
+    {
+     "u": -8.9,
+     "v": 41.6
+    },
+    {
+     "u": -10.4,
+     "v": 42.2
+    },
+    {
+     "u": -13.7,
+     "v": 42.6
+    },
+    {
+     "u": -16.45,
+     "v": 45.3
+    },
+    {
+     "u": -17.45,
+     "v": 49.1
+    },
+    {
+     "u": -16.5,
+     "v": 53
+    },
+    {
+     "u": -13.35,
+     "v": 55.6
+    },
+    {
+     "u": -9.6,
+     "v": 56.25
+    },
+    {
+     "u": -6.1,
+     "v": 54.8
+    },
+    {
+     "u": -3,
+     "v": 54
+    },
+    {
+     "u": 0.15,
+     "v": 53.65
+    }
+   ]
+  },
+  {
+   "id": "pw-my40ltky2",
+   "a": {
+    "u": -4.75,
+    "v": 40.75
+   },
+   "b": {
+    "u": 15,
+    "v": 49
+   },
+   "thicknessCm": 40,
+   "heightCm": 300,
+   "curve": [
+    {
+     "u": -4.65,
+     "v": 42.15
+    },
+    {
+     "u": -2.3,
+     "v": 45.15
+    },
+    {
+     "u": 1.5,
+     "v": 46.7
+    },
+    {
+     "u": 4.7,
+     "v": 47.35
+    },
+    {
+     "u": 7,
+     "v": 47.8
+    },
+    {
+     "u": 10.5,
+     "v": 48.45
+    }
+   ]
+  },
+  {
+   "id": "pw-my40mem39",
+   "a": {
+    "u": -8.6,
+    "v": 40
+   },
+   "b": {
+    "u": -8.6,
+    "v": 16.5
+   },
+   "thicknessCm": 30,
+   "heightCm": 300,
+   "curve": []
+  },
+  {
+   "id": "w-garage-deep-17",
+   "a": {
+    "u": -8.6,
+    "v": 16.5
+   },
+   "b": {
+    "u": -1.6,
+    "v": 16.5
+   },
+   "thicknessCm": 30,
+   "heightCm": 300,
+   "curve": []
+  },
+  {
+   "id": "w-garage-deep-18",
+   "a": {
+    "u": -1.6,
+    "v": 16.5
+   },
+   "b": {
+    "u": 2.6,
+    "v": 16.5
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "w-garage-deep-19",
+   "a": {
+    "u": 2.6,
+    "v": 16.5
+   },
+   "b": {
+    "u": 2.6,
+    "v": 19
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "w-garage-deep-20",
+   "a": {
+    "u": 2.6,
+    "v": 19
+   },
+   "b": {
+    "u": -1.6,
+    "v": 19
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "pw-my40ltky4",
+   "a": {
+    "u": -4.75,
+    "v": 40.75
+   },
+   "b": {
+    "u": -4.75,
+    "v": 21.5
+   },
+   "thicknessCm": 30,
+   "heightCm": 300,
+   "curve": []
+  },
+  {
+   "id": "w-garage-deep-22",
+   "a": {
+    "u": -1.6,
+    "v": 21.5
+   },
+   "b": {
+    "u": -1.6,
+    "v": 19.4
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "w-garage-deep-23",
+   "a": {
+    "u": -1.6,
+    "v": 19.4
+   },
+   "b": {
+    "u": -1.6,
+    "v": 19
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "w-garage-deep-24",
+   "a": {
+    "u": -1.6,
+    "v": 19
+   },
+   "b": {
+    "u": -1.6,
+    "v": 16.5
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "w-garage-deep-25",
+   "a": {
+    "u": -1.6,
+    "v": 21.5
+   },
+   "b": {
+    "u": 0.5,
+    "v": 21.5
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "w-garage-deep-26",
+   "a": {
+    "u": 0.5,
+    "v": 21.5
+   },
+   "b": {
+    "u": 0.5,
+    "v": 19.4
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "w-garage-deep-27",
+   "a": {
+    "u": 0.5,
+    "v": 19.4
+   },
+   "b": {
+    "u": -1.6,
+    "v": 19.4
+   },
+   "thicknessCm": 30,
+   "heightCm": 300
+  },
+  {
+   "id": "w-garage-dpassag",
+   "a": {
+    "u": -4.75,
+    "v": 21.5
+   },
+   "b": {
+    "u": -1.6,
+    "v": 21.5
+   },
+   "thicknessCm": 30,
+   "heightCm": 300,
+   "curve": []
+  }
+ ],
+ "openings": [
+  {
+   "id": "d-garage-deep-29",
+   "kind": "door",
+   "wallId": "w-garage-deep-22",
+   "offsetT": 0.5,
+   "widthCm": 95,
+   "heightCm": 210,
+   "sillCm": 0,
+   "doorStyle": "sliding"
+  },
+  {
+   "id": "d-garage-deep-30",
+   "kind": "door",
+   "wallId": "w-garage-deep-24",
+   "offsetT": 0.5,
+   "widthCm": 200,
+   "heightCm": 210,
+   "sillCm": 0,
+   "doorStyle": "doorway"
+  }
+ ],
+ "objects": [
+  {
+   "id": "o-garage-curved-3",
+   "kind": "fp-car",
+   "u": 9.8,
+   "v": 49.52,
+   "rotationDeg": 90
+  },
+  {
+   "id": "o-garage-curved-4",
+   "kind": "fp-car",
+   "u": 20.4,
+   "v": 50.85,
+   "rotationDeg": 90
+  },
+  {
+   "id": "o-garage-curved-5",
+   "kind": "fp-car",
+   "u": 4.5,
+   "v": 49.2,
+   "rotationDeg": 90
+  },
+  {
+   "id": "o-garage-curved-6",
+   "kind": "fp-car",
+   "u": 15.1,
+   "v": 50.24,
+   "rotationDeg": 270
+  },
+  {
+   "id": "o-garage-curved-7",
+   "kind": "RoomLabel",
+   "u": -16,
+   "v": 49.9,
+   "rotationDeg": 0,
+   "text": "Yard"
+  },
+  {
+   "id": "o-garage-curved-8",
+   "kind": "RoomLabel",
+   "u": -16,
+   "v": 39.1,
+   "rotationDeg": 0,
+   "text": "Garage, 4 cars"
+  },
+  {
+   "id": "o-garage-curved-12",
+   "kind": "RoomLabel",
+   "u": 9,
+   "v": 52.46,
+   "rotationDeg": 0,
+   "text": "Road"
+  },
+  {
+   "id": "o-garage-deep-1",
+   "kind": "fp-elevator",
+   "u": -0.55,
+   "v": 20.45,
+   "rotationDeg": 0,
+   "widthCm": 180,
+   "depthCm": 180
+  },
+  {
+   "id": "o-garage-deep-2",
+   "kind": "fp-stairs",
+   "u": 0,
+   "v": 17.18,
+   "rotationDeg": 0,
+   "widthCm": 280,
+   "depthCm": 108,
+   "heightCm": 140
+  },
+  {
+   "id": "o-garage-deep-3",
+   "kind": "fp-stairs",
+   "u": 0,
+   "v": 18.32,
+   "rotationDeg": 180,
+   "widthCm": 280,
+   "depthCm": 108,
+   "heightCm": 280
+  },
+  {
+   "id": "o-garage-deep-11",
+   "kind": "RoomLabel",
+   "u": -0.55,
+   "v": 20.45,
+   "rotationDeg": 0,
+   "text": "Elevator"
+  },
+  {
+   "id": "o-garage-deep-12",
+   "kind": "RoomLabel",
+   "u": 0.4,
+   "v": 17.75,
+   "rotationDeg": 0,
+   "text": "Stairs to the\nlower and upper floors"
+  },
+  {
+   "id": "o-garage-deep-4",
+   "kind": "fp-counter",
+   "u": -6.45,
+   "v": 33,
+   "rotationDeg": 0,
+   "widthCm": 50,
+   "depthCm": 50,
+   "heightCm": 100
+  },
+  {
+   "id": "o-garage-deep-5",
+   "kind": "fp-counter",
+   "u": -6.45,
+   "v": 30.5,
+   "rotationDeg": 0,
+   "widthCm": 50,
+   "depthCm": 50,
+   "heightCm": 100
+  },
+  {
+   "id": "o-garage-deep-6",
+   "kind": "fp-counter",
+   "u": -6.45,
+   "v": 28,
+   "rotationDeg": 0,
+   "widthCm": 50,
+   "depthCm": 50,
+   "heightCm": 100
+  },
+  {
+   "id": "o-garage-deep-7",
+   "kind": "fp-counter",
+   "u": -6.45,
+   "v": 25.5,
+   "rotationDeg": 0,
+   "widthCm": 50,
+   "depthCm": 50,
+   "heightCm": 100
+  },
+  {
+   "id": "o-garage-deep-8",
+   "kind": "fp-counter",
+   "u": -6.45,
+   "v": 23,
+   "rotationDeg": 0,
+   "widthCm": 50,
+   "depthCm": 50,
+   "heightCm": 100
+  },
+  {
+   "id": "o-garage-deep-9",
+   "kind": "fp-counter",
+   "u": -5.8,
+   "v": 16.9,
+   "rotationDeg": 0,
+   "widthCm": 120,
+   "depthCm": 40,
+   "heightCm": 100
+  },
+  {
+   "id": "o-garage-deep-10",
+   "kind": "RoomLabel",
+   "u": -5.6,
+   "v": 29.2,
+   "rotationDeg": 0,
+   "text": "Art gallery\nin the tunnel"
+  }
+ ],
+ "context": [
+  {
+   "name": "Yard and road",
+   "color": "#8f8f8c",
+   "points": [
+    {
+     "u": -8.6,
+     "v": 40
+    },
+    {
+     "u": -8.72,
+     "v": 41.268
+    },
+    {
+     "u": -9.253,
+     "v": 41.884
+    },
+    {
+     "u": -10.164,
+     "v": 42.165
+    },
+    {
+     "u": -13.237,
+     "v": 42.462
+    },
+    {
+     "u": -14.045,
+     "v": 42.752
+    },
+    {
+     "u": -14.792,
+     "v": 43.242
+    },
+    {
+     "u": -16.049,
+     "v": 44.642
+    },
+    {
+     "u": -17.02,
+     "v": 46.595
+    },
+    {
+     "u": -17.321,
+     "v": 47.769
+    },
+    {
+     "u": -17.452,
+     "v": 49.284
+    },
+    {
+     "u": -17.313,
+     "v": 50.822
+    },
+    {
+     "u": -16.986,
+     "v": 52.004
+    },
+    {
+     "u": -16.445,
+     "v": 53.087
+    },
+    {
+     "u": -15.685,
+     "v": 54.027
+    },
+    {
+     "u": -14.746,
+     "v": 54.814
+    },
+    {
+     "u": -13.675,
+     "v": 55.447
+    },
+    {
+     "u": -12.521,
+     "v": 55.921
+    },
+    {
+     "u": -11.322,
+     "v": 56.214
+    },
+    {
+     "u": -10.114,
+     "v": 56.291
+    },
+    {
+     "u": -9.222,
+     "v": 56.189
+    },
+    {
+     "u": -7.234,
+     "v": 55.464
+    },
+    {
+     "u": -3.55,
+     "v": 53.271
+    },
+    {
+     "u": -2.696,
+     "v": 53.031
+    },
+    {
+     "u": -1.487,
+     "v": 52.949
+    },
+    {
+     "u": 0.656,
+     "v": 53.221
+    },
+    {
+     "u": 3.75,
+     "v": 54.016
+    },
+    {
+     "u": 9.75,
+     "v": 54.371
+    },
+    {
+     "u": 25.5,
+     "v": 56.321
+    },
+    {
+     "u": 25.5,
+     "v": 50.321
+    },
+    {
+     "u": 9.882,
+     "v": 48.385
+    },
+    {
+     "u": 2.596,
+     "v": 47.902
+    },
+    {
+     "u": -0.111,
+     "v": 47.412
+    },
+    {
+     "u": -1.248,
+     "v": 46.976
+    },
+    {
+     "u": -2.29,
+     "v": 46.328
+    },
+    {
+     "u": -3.179,
+     "v": 45.48
+    },
+    {
+     "u": -3.711,
+     "v": 44.73
+    },
+    {
+     "u": -4.117,
+     "v": 43.904
+    },
+    {
+     "u": -4.473,
+     "v": 42.73
+    },
+    {
+     "u": -4.7,
+     "v": 40
+    }
+   ]
+  },
+  {
+   "name": "Garage floor",
+   "color": "#b3ada0",
+   "points": [
+    {
+     "u": -25.19,
+     "v": 43.76
+    },
+    {
+     "u": -24.85,
+     "v": 42.95
+    },
+    {
+     "u": -24.61,
+     "v": 41.81
+    },
+    {
+     "u": -24.28,
+     "v": 39.57
+    },
+    {
+     "u": -24.19,
+     "v": 38.26
+    },
+    {
+     "u": -7.39,
+     "v": 38.26
+    },
+    {
+     "u": -7.27,
+     "v": 39.85
+    },
+    {
+     "u": -6.88,
+     "v": 42.72
+    },
+    {
+     "u": -6.69,
+     "v": 43.33
+    },
+    {
+     "u": -6.39,
+     "v": 43.76
+    },
+    {
+     "u": -7.64,
+     "v": 44.41
+    },
+    {
+     "u": -9.21,
+     "v": 45.09
+    },
+    {
+     "u": -11.4,
+     "v": 45.8
+    },
+    {
+     "u": -13.28,
+     "v": 46.18
+    },
+    {
+     "u": -15.48,
+     "v": 46.36
+    },
+    {
+     "u": -17.67,
+     "v": 46.26
+    },
+    {
+     "u": -20.18,
+     "v": 45.8
+    },
+    {
+     "u": -22.37,
+     "v": 45.09
+    },
+    {
+     "u": -23.94,
+     "v": 44.41
+    }
+   ]
+  }
+ ]
+}
