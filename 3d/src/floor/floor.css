@@ -20,6 +20,8 @@
 .fp-acts { display: flex; flex: none; }
 .fp-trace { display: grid; gap: 4px; color: #9fb0c3; }
 .fp-trace select { width: 100%; padding: 6px; border-radius: 7px; background: #0d1117; border: 1px solid rgba(255,255,255,.16); color: #e6edf3; }
+.fp-check { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: #e6edf3; cursor: pointer; }
+.fp-check input { width: 17px; height: 17px; margin: 0; accent-color: #0ea5e9; cursor: pointer; }
 .fp-foot { display: grid; gap: 7px; }
 .fp-undo { display: flex; gap: 7px; }
 .fp-foot button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 7px 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); white-space: nowrap; }

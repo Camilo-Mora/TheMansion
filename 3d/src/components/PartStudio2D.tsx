@@ -19,6 +19,7 @@ import type {
   PartWall,
 } from '../types/partStudio';
 import { getObjectSpec } from '../engine/objectCatalog';
+import { ContourLayer, type ContourLine } from './ContourLayer';
 import { renderBlueprint2D } from './ObjectPreview';
 import { findClosedWallLoops, polygonSignedArea } from '../engine/wallLoops';
 import { levelWall, moveNode } from '../engine/partMutations';
@@ -79,6 +80,8 @@ interface PartStudio2DProps {
   onDeleteItems: (ids: string[]) => void;
   /** Walls of another floor, drawn faintly as a guide (Floor planner) */
   traceWalls?: PartWall[];
+  /** The mountain's height lines, drawn behind everything (Floor planner) */
+  contours?: ContourLine[];
   /** Hide wall lengths that would not fit at the current zoom (Floor planner) */
   quietLengths?: boolean;
   /** Replaces all walls while a corner or a wall is dragged; one key per drag (Floor planner) */
@@ -156,6 +159,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   onDeleteItem,
   onDeleteItems,
   traceWalls = [],
+  contours,
   quietLengths = false,
   onUpdateWall,
   onDragWalls,
@@ -1557,6 +1561,19 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                 </React.Fragment>
               );
             }
+          )}
+
+          {contours && (
+            <ContourLayer
+              lines={contours}
+              zoom={zoom}
+              view={{
+                x0: -(svgRef.current?.clientWidth ?? 1000) * 0.5 - pan.x,
+                y0: -(svgRef.current?.clientHeight ?? 700) * 0.5 - pan.y,
+                x1: (svgRef.current?.clientWidth ?? 1000) * 0.5 - pan.x,
+                y1: (svgRef.current?.clientHeight ?? 700) * 0.5 - pan.y,
+              }}
+            />
           )}
 
           {/* Linked Mountain Cut Boundary */}

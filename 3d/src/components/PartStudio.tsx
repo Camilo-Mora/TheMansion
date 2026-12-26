@@ -30,6 +30,7 @@ import type {
   PartTool,
   PartWall,
 } from '../types/partStudio';
+import type { ContourLine } from './ContourLayer';
 import { NumberBox } from './NumberBox';
 import { PartStudio2D } from './PartStudio2D';
 import { PartStudio3D } from './PartStudio3D';
@@ -67,6 +68,7 @@ interface PartStudioProps {
   /** Used by the Floor planner page: hides the mountain and project controls */
   embedded?: boolean;
   traceWalls?: PartWall[];
+  contours?: ContourLine[];
   onUpdateWall?: (id: string, patch: Partial<Omit<PartWall, 'id'>>) => void;
   onDragWalls?: (walls: PartWall[], key: string) => void;
 }
@@ -96,6 +98,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
   onDeleteItems,
   embedded = false,
   traceWalls,
+  contours,
   onUpdateWall,
   onDragWalls,
 }) => {
@@ -426,6 +429,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
           onDeleteItem={onDeleteItem}
           onDeleteItems={onDeleteItems}
           traceWalls={traceWalls}
+          contours={contours}
           quietLengths={embedded}
           onUpdateWall={onUpdateWall}
           onDragWalls={onDragWalls}

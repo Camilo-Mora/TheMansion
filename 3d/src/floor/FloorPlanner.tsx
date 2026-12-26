@@ -3,6 +3,8 @@ import {
   ArrowLeft, Copy, FileUp, FolderOpen, Pencil, Plus, Redo2, Save, Trash2, Undo2,
 } from 'lucide-react';
 import { PartStudio } from '../components/PartStudio';
+import type { ContourLine } from '../components/ContourLayer';
+import contourLines from './contours.json';
 import { FLOOR_BLUEPRINTS } from '../engine/floorObjects';
 import { loadCustomBlueprints, saveCustomBlueprints } from '../engine/aiObjectBuilder';
 import {
@@ -24,6 +26,7 @@ const FLOORS: Array<[FloorKind, string]> = [
 ];
 const DRAFTS = 'mansion-floorplan-drafts-v1';
 const LAST = 'mansion-floorplan-open';
+const CONTOURS = 'mansion-floorplan-contours';
 const text = (p: FloorPlan) => JSON.stringify({ ...p, savedAt: '', blueprints: undefined });
 const isDirty = (i: Item) => text(i.plan) !== i.saved;
 const toItem = (x: LoadedPlan): Item => ({ ...x, saved: text(x.plan) });
@@ -63,6 +66,7 @@ export default function FloorPlanner() {
   const [linked, setLinked] = useState(false);
   const [note, setNote] = useState('');
   const [traceId, setTraceId] = useState('');
+  const [contours, setContours] = useState(() => store.get(CONTOURS) === '1');
   const [custom, setCustom] = useState<CustomObjectBlueprint[]>([]);
   const [hist, setHist] = useState<Record<string, { back: FloorPlan[]; fwd: FloorPlan[] }>>({});
   const lastEdit = useRef({ key: '', at: 0 });
@@ -328,6 +332,13 @@ export default function FloorPlanner() {
             ))}
           </select>
         </label>
+        <label className="fp-check">
+          <input type="checkbox" checked={contours} onChange={(e) => {
+            setContours(e.target.checked);
+            store.set(CONTOURS, e.target.checked ? '1' : '');
+          }} />
+          Show the mountain levels
+        </label>
         <div className="fp-foot">
           <div className="fp-undo">
             <button type="button" disabled={!h?.back.length} onClick={() => step(false)}><Undo2 size={14} /> Undo</button>
@@ -361,6 +372,7 @@ export default function FloorPlanner() {
           <PartStudio
             key={cur.plan.id}
             embedded
+            contours={contours ? (contourLines as ContourLine[]) : undefined}
             traceWalls={items.find((x) => x.plan.id === traceId)?.plan.walls}
             projects={[cur.plan]}
             activeProjectId={cur.plan.id}
