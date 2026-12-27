@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CaretsToAxisDashedHorizontal,
+  CaretsToAxisDashedVertical,
   Copy,
   FlipHorizontal2,
   FlipVertical2,
@@ -22,7 +24,7 @@ import { getObjectSpec } from '../engine/objectCatalog';
 import { ContourLayer, type ContourLine } from './ContourLayer';
 import { renderBlueprint2D } from './ObjectPreview';
 import { findClosedWallLoops, polygonSignedArea } from '../engine/wallLoops';
-import { levelWall, moveNode } from '../engine/partMutations';
+import { levelWall, moveItems, moveNode, turnItems, type ItemTurn } from '../engine/partMutations';
 import { NumberBox } from './NumberBox';
 import { PlannerHelp } from './PlannerHelp';
 import {
@@ -86,6 +88,8 @@ interface PartStudio2DProps {
   quietLengths?: boolean;
   /** Replaces all walls while a corner or a wall is dragged; one key per drag (Floor planner) */
   onDragWalls?: (walls: PartWall[], key: string) => void;
+  /** Replaces the plan after moving, turning or mirroring a selection; one key per drag (Floor planner) */
+  onEditPlan?: (plan: PartProject, key: string) => void;
   /** Enables curved walls and editing a wall's height and thickness (Floor planner) */
   onUpdateWall?: (id: string, patch: Partial<Omit<PartWall, 'id'>>) => void;
 }
@@ -113,6 +117,18 @@ interface WallDrag {
   /** a corner being moved, or null when the wall itself moves */
   node: Point2D | null;
   wall: PartWall;
+}
+/** Several selected things being moved, or turned around `centre`; always worked out from the plan at the start */
+interface GroupDrag {
+  key: string;
+  start: Point2D;
+  base: PartProject;
+  ids: string[];
+}
+interface TurnDrag extends GroupDrag {
+  centre: Point2D;
+  box: { minU: number; maxU: number; minV: number; maxV: number };
+  deg: number;
 }
 const samePt = (p: Point2D, q: Point2D) => Math.abs(p.u - q.u) < 0.02 && Math.abs(p.v - q.v) < 0.02;
 const cm = (n: number) => Math.round(n * 100) / 100;
@@ -163,6 +179,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   quietLengths = false,
   onUpdateWall,
   onDragWalls,
+  onEditPlan,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragCurve, setDragCurve] = useState<{ wallId: string; index: number } | null>(null);
@@ -305,6 +322,11 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     cur: Point2D;
   } | null>(null);
   const [groupDragPt, setGroupDragPt] = useState<Point2D | null>(null);
+  const [groupDrag, setGroupDrag] = useState<GroupDrag | null>(null);
+  const [turnDrag, setTurnDrag] = useState<TurnDrag | null>(null);
+  const shiftHit = useRef<string | null>(null); // what is under a Shift + click
+  const nodePress = useRef<{ wallId: string; index: number } | null>(null);
+  const [nodeMenu, setNodeMenu] = useState<{ wallId: string; index: number; x: number; y: number } | null>(null);
   const [snappedGroupNode, setSnappedGroupNode] = useState<Point2D | null>(null);
   const [draggingOpeningId, setDraggingOpeningId] = useState<string | null>(null);
 
@@ -336,6 +358,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       else if (k === 'w') onSelectTool('wall');
     }
     if (e.key === 'Escape') {
+      if (nodeMenu) return setNodeMenu(null);
       if (planner && activeTool !== 'select' && !wallStart) onSelectTool('select');
       endChain();
       onSelectItem(null);
@@ -625,6 +648,9 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
   const handleDownCapture = (e: React.PointerEvent<SVGSVGElement>) => {
     press.current = { x: e.clientX, y: e.clientY, moved: false, button: e.button, drew: false };
     objGrab.current = { u: 0, v: 0 };
+    shiftHit.current = null;
+    nodePress.current = null;
+    setNodeMenu(null);
     if (!planner) return;
     (document.activeElement as HTMLElement | null)?.blur?.(); // finish typing in a box first
     svgRef.current?.setPointerCapture(e.pointerId); // a drag goes on over the panels
@@ -638,6 +664,54 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       key: `drag-${Date.now()}`, start: screenToRawPlane(e.clientX, e.clientY), walls: project.walls,
       node: node && { ...node }, wall,
     });
+
+  const beginGroupDrag = (e: React.PointerEvent) => {
+    const raw = screenToRawPlane(e.clientX, e.clientY);
+    if (!onEditPlan) return setGroupDragPt({ u: snapQuarter(raw.u), v: snapQuarter(raw.v) });
+    svgRef.current?.setPointerCapture(e.pointerId);
+    setGroupDrag({ key: `drag-${Date.now()}`, start: raw, base: project, ids: selectedItemIds });
+  };
+  const dragGroup = (raw: Point2D, d: GroupDrag) => {
+    const free = snapOff.current;
+    let du = free ? cm(raw.u - d.start.u) : toGrid(raw.u - d.start.u);
+    let dv = free ? cm(raw.v - d.start.v) : toGrid(raw.v - d.start.v);
+    let node: Point2D | null = null;
+    if (!free) {
+      // A selected corner catches a corner that stays
+      const mine = new Set(d.ids);
+      const targets = cornersInView(d.base.walls.filter((w) => !mine.has(w.id)));
+      let near = tol * 1.2;
+      for (const w of d.base.walls) {
+        if (!mine.has(w.id)) continue;
+        for (const p of [w.a, w.b]) {
+          for (const q of targets) {
+            const gap = Math.hypot(p.u + raw.u - d.start.u - q.u, p.v + raw.v - d.start.v - q.v);
+            if (gap >= near) continue;
+            near = gap;
+            du = q.u - p.u;
+            dv = q.v - p.v;
+            node = q;
+          }
+        }
+      }
+    }
+    setSnappedGroupNode(node);
+    onEditPlan?.(moveItems(d.base, d.ids, du, dv), d.key);
+  };
+  const dragTurn = (raw: Point2D, d: TurnDrag) => {
+    const ang = (p: Point2D) => (Math.atan2(p.v - d.centre.v, p.u - d.centre.u) * 180) / Math.PI;
+    let deg = ang(raw) - ang(d.start);
+    if (snapOff.current) deg = Math.round(deg * 10) / 10;
+    else {
+      const eighth = Math.round(deg / 45) * 45;
+      deg = Math.abs(deg - eighth) < 2 ? eighth : Math.round(deg * 2) / 2;
+    }
+    deg = deg > 180 ? deg - 360 : deg <= -180 ? deg + 360 : deg;
+    setDragNote({ at: raw, text: `${Math.abs(deg)}°` });
+    if (deg === d.deg) return;
+    setTurnDrag({ ...d, deg });
+    onEditPlan?.(turnItems(d.base, d.ids, { centre: d.centre, deg }), d.key);
+  };
 
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.button === 1 || e.button === 2 || e.altKey) {
@@ -809,6 +883,14 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       dragWall(raw, wallDrag);
       return;
     }
+    if (turnDrag) {
+      dragTurn(raw, turnDrag);
+      return;
+    }
+    if (groupDrag) {
+      dragGroup(raw, groupDrag);
+      return;
+    }
     if (dragCurve) {
       const w = project.walls.find((x) => x.id === dragCurve.wallId);
       if (w?.curve) {
@@ -971,6 +1053,10 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       if (pr.button === 2) endChain();
       else if (planner && pr.button === 0 && !spaceDown.current) onSelectItems([]);
     }
+    if (pr && !pr.moved && pr.button === 2 && nodePress.current && svgRef.current) {
+      const box = svgRef.current.getBoundingClientRect();
+      setNodeMenu({ ...nodePress.current, x: e.clientX - box.left, y: e.clientY - box.top });
+    }
     // Press, drag and release also draws one wall
     if (planner && pr?.moved && pr.drew && activeTool === 'wall' && wallStart) {
       const raw = screenToRawPlane(e.clientX, e.clientY);
@@ -980,6 +1066,8 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       }
     }
     setWallDrag(null);
+    setGroupDrag(null);
+    setTurnDrag(null);
     setDragNote(null);
     if (activeTool !== 'wall') setGuides([]);
     if (marqueeDrag) {
@@ -987,7 +1075,12 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
       const maxU = Math.max(marqueeDrag.start.u, marqueeDrag.cur.u);
       const minV = Math.min(marqueeDrag.start.v, marqueeDrag.cur.v);
       const maxV = Math.max(marqueeDrag.start.v, marqueeDrag.cur.v);
-      if (maxU - minU > 0.15 || maxV - minV > 0.15) {
+      const chosen = planner ? selectedItemIds.filter((id) => !project.openings.some((o) => o.id === id)) : [];
+      if (planner && !pr?.moved) {
+        // Shift + click adds one thing to the selection, or takes it out
+        const id = shiftHit.current;
+        if (id) onSelectItems(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
+      } else if (planner || maxU - minU > 0.15 || maxV - minV > 0.15) {
         const inBox = (p: Point2D) =>
           p.u >= minU && p.u <= maxU && p.v >= minV && p.v <= maxV;
         const hits: string[] = [];
@@ -1010,7 +1103,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
             }
           }
         }
-        onSelectItems(hits);
+        onSelectItems([...new Set([...chosen, ...hits])]);
       } else {
         onSelectItems([]);
       }
@@ -1107,7 +1200,8 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     screenCenterY: number;
   } | null = null;
 
-  if (selectedItemIds.length > 1 && svgRef.current) {
+  const turnable = !!onEditPlan && activeTool === 'select' && !wallStart;
+  if ((selectedItemIds.length > 1 || (turnable && selectedWall)) && svgRef.current) {
     const selSet = new Set(selectedItemIds);
     let minU = Infinity;
     let maxU = -Infinity;
@@ -1115,10 +1209,12 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
     let maxV = -Infinity;
     for (const w of project.walls) {
       if (!selSet.has(w.id)) continue;
-      minU = Math.min(minU, w.a.u, w.b.u);
-      maxU = Math.max(maxU, w.a.u, w.b.u);
-      minV = Math.min(minV, w.a.v, w.b.v);
-      maxV = Math.max(maxV, w.a.v, w.b.v);
+      for (const p of wallPath(w)) {
+        minU = Math.min(minU, p.u);
+        maxU = Math.max(maxU, p.u);
+        minV = Math.min(minV, p.v);
+        maxV = Math.max(maxV, p.v);
+      }
     }
     for (const o of project.objects) {
       if (!selSet.has(o.id)) continue;
@@ -1146,6 +1242,42 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
         screenTopY: cy - maxV * zoom,
         screenCenterX: cx + midU * zoom,
         screenCenterY: cy - midV * zoom,
+      };
+    }
+  }
+  const isGroup = selectedItemIds.length > 1;
+  const boxCentre = groupBox && { u: (groupBox.minU + groupBox.maxU) / 2, v: (groupBox.minV + groupBox.maxV) / 2 };
+  const flipSelection = (flip: 'h' | 'v') => {
+    if (!boxCentre) return;
+    const turn: ItemTurn = { centre: boxCentre, flip };
+    onEditPlan?.(turnItems(project, selectedItemIds, turn), '');
+  };
+  const flipButtons = turnable && (
+    <div className="ps-shape-btns" role="group" aria-label="Flip">
+      <button type="button" title="Flip horizontally (left to right)" aria-label="Flip horizontally" onClick={() => flipSelection('h')}>
+        <CaretsToAxisDashedVertical size={15} />
+      </button>
+      <button type="button" title="Flip vertically (top to bottom)" aria-label="Flip vertically" onClick={() => flipSelection('v')}>
+        <CaretsToAxisDashedHorizontal size={15} />
+      </button>
+    </div>
+  );
+  // The round handle under the selection; while it turns, it goes around with the box
+  let turnHandle: { x: number; y: number } | null = null;
+  if (turnable && svgRef.current && (turnDrag || (groupBox && !groupDrag && !wallDrag && !dragCurve))) {
+    const { clientWidth: w, clientHeight: h } = svgRef.current;
+    const cx = w * 0.5 + pan.x;
+    const cy = h * 0.5 + pan.y;
+    if (turnDrag) {
+      const { centre: c, start, deg } = turnDrag;
+      const a = Math.atan2(start.v - c.v, start.u - c.u) + (deg * Math.PI) / 180;
+      const r = Math.hypot(start.u - c.u, start.v - c.v);
+      turnHandle = { x: cx + (c.u + r * Math.cos(a)) * zoom, y: cy - (c.v + r * Math.sin(a)) * zoom };
+    } else if (groupBox) {
+      // stays reachable when the selection is larger than the screen
+      turnHandle = {
+        x: Math.max(Math.min(340, w / 2), Math.min(w - 24, groupBox.screenCenterX)),
+        y: Math.max(90, Math.min(h - 90, cy - groupBox.minV * zoom + 30)),
       };
     }
   }
@@ -1330,7 +1462,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
         </div>
       )}
       {/* Group Selection Floating Pill (Copy | Delete) & Center Move Handle */}
-      {groupBox && (
+      {groupBox && isGroup && !turnDrag && !groupDrag && (
         <>
           <div
             className="ps-wall-popover"
@@ -1353,6 +1485,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
               <Copy size={13} />
               <span>Copy</span>
             </button>
+            {flipButtons}
             <button
               type="button"
               className="ps-wall-del-btn"
@@ -1377,13 +1510,50 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
             onPointerDown={(e) => {
               if (e.button !== 0) return;
               e.stopPropagation();
-              const raw = screenToRawPlane(e.clientX, e.clientY);
-              setGroupDragPt({ u: snapQuarter(raw.u), v: snapQuarter(raw.v) });
+              beginGroupDrag(e);
             }}
           >
             <Move size={15} />
           </button>
         </>
+      )}
+      {turnHandle && (
+        <button
+          type="button"
+          className="ps-group-move-handle ps-turn-handle"
+          style={{ left: turnHandle.x, top: turnHandle.y }}
+          title="Drag to rotate only what is selected (hold S for no snapping)"
+          aria-label="Rotate the selection"
+          onPointerDown={(e) => {
+            if (e.button !== 0 || !groupBox || !boxCentre) return;
+            e.stopPropagation();
+            svgRef.current?.setPointerCapture(e.pointerId);
+            const { minU, maxU, minV, maxV } = groupBox;
+            setTurnDrag({
+              key: `drag-${Date.now()}`, start: screenToRawPlane(e.clientX, e.clientY), base: project,
+              ids: selectedItemIds, centre: boxCentre, box: { minU, maxU, minV, maxV }, deg: 0,
+            });
+          }}
+        >
+          <RotateCw size={15} />
+        </button>
+      )}
+      {nodeMenu && (
+        <div className="ps-node-menu" style={{ left: nodeMenu.x, top: nodeMenu.y }}>
+          <button
+            type="button"
+            onClick={() => {
+              onDragWalls?.(project.walls.map((w) => {
+                if (w.id !== nodeMenu.wallId) return w;
+                const curve = w.curve?.filter((_, i) => i !== nodeMenu.index);
+                return { ...w, curve: curve?.length ? curve : undefined };
+              }), '');
+              setNodeMenu(null);
+            }}
+          >
+            <Trash2 size={13} /> Delete node
+          </button>
+        </div>
       )}
 
       {/* Floating Wall Quick-Bar (Adjust Length cm + Delete) */}
@@ -1442,6 +1612,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                   );
                 })}
               </div>
+              {flipButtons}
               <div className="ps-shape-btns" role="group" aria-label="Wall shape">
                 {([['straight', 'Straight'], ['curve', 'Curve'], ['s', 'S']] as const).map(([shape, label]) => {
                   const n = selectedWall.curve?.length ?? 0;
@@ -1945,10 +2116,13 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                 onPointerDown={(e) => {
                   if (isLocked) return;
                   if (e.button !== 0) return;
+                  if (planner && e.shiftKey && activeTool === 'select') {
+                    shiftHit.current = obj.id;
+                    return;
+                  }
                   e.stopPropagation();
                   if (planner && selectedItemIds.length > 1 && selectedItemIds.includes(obj.id)) {
-                    const g = screenToRawPlane(e.clientX, e.clientY);
-                    setGroupDragPt({ u: snapQuarter(g.u), v: snapQuarter(g.v) });
+                    beginGroupDrag(e);
                     return;
                   }
                   const at = screenToRawPlane(e.clientX, e.clientY);
@@ -1990,15 +2164,12 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                 onPointerDown={(e) => {
                   if (wallStart) return;
                   if (activeTool === 'door' || activeTool === 'window') return;
-                  if (planner && (activeTool === 'wall' || e.shiftKey)) return; // a new wall can start here
+                  if (planner && e.shiftKey) shiftHit.current = w.id;
+                  if (planner && (activeTool === 'wall' || e.shiftKey)) return; // a new wall or a box can start here
                   if (e.button !== 0) return;
                   e.stopPropagation();
                   if (activeTool === 'select' && selectedItemIds.includes(w.id) && (!planner || selectedItemIds.length > 1)) {
-                    const raw = screenToRawPlane(e.clientX, e.clientY);
-                    setGroupDragPt({
-                      u: snapQuarter(raw.u),
-                      v: snapQuarter(raw.v),
-                    });
+                    beginGroupDrag(e);
                     return;
                   }
                   onSelectItem(w.id);
@@ -2039,7 +2210,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                       strokeWidth={1.4}
                       style={{ cursor: 'grab' }}
                       onPointerDown={(e) => {
-                        if (e.button !== 0 || (planner && activeTool !== 'select')) return;
+                        if (e.button !== 0 || (planner && (activeTool !== 'select' || e.shiftKey))) return;
                         e.stopPropagation();
                         onSelectItem(w.id);
                         if (planner) beginWallDrag(e, w, w.a);
@@ -2055,7 +2226,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                       strokeWidth={1.4}
                       style={{ cursor: 'grab' }}
                       onPointerDown={(e) => {
-                        if (e.button !== 0 || (planner && activeTool !== 'select')) return;
+                        if (e.button !== 0 || (planner && (activeTool !== 'select' || e.shiftKey))) return;
                         e.stopPropagation();
                         onSelectItem(w.id);
                         if (planner) beginWallDrag(e, w, w.b);
@@ -2094,6 +2265,10 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                   onPointerDown={(e) => {
                     if (isRoofLayer) return;
                     if (e.button !== 0) return;
+                    if (planner && e.shiftKey) {
+                      shiftHit.current = op.wallId;
+                      return;
+                    }
                     e.stopPropagation();
                     onSelectItem(op.id);
                     setDraggingOpeningId(op.id);
@@ -2119,7 +2294,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                         strokeWidth={1.5}
                         style={{ cursor: 'grab' }}
                         onPointerDown={(e) => {
-                          if (e.button !== 0) return;
+                          if (e.button !== 0 || (planner && e.shiftKey)) return;
                           e.stopPropagation();
                           setDraggingOpeningId(op.id);
                         }}
@@ -2165,6 +2340,10 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                 onPointerDown={(e) => {
                   if (isRoofLayer) return;
                   if (e.button !== 0) return;
+                  if (planner && e.shiftKey) {
+                    shiftHit.current = op.wallId;
+                    return;
+                  }
                   e.stopPropagation();
                   onSelectItem(op.id);
                   setDraggingOpeningId(op.id);
@@ -2261,7 +2440,7 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                       strokeWidth={1.5}
                       style={{ cursor: 'grab' }}
                       onPointerDown={(e) => {
-                        if (e.button !== 0) return;
+                        if (e.button !== 0 || (planner && e.shiftKey)) return;
                         e.stopPropagation();
                         setDraggingOpeningId(op.id);
                       }}
@@ -2274,7 +2453,22 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
           })}
 
           {/* Group Selection Dashed Bounding Box & Node-Snap Highlight */}
-          {groupBox && (
+          {turnDrag && (
+            <g pointerEvents="none" stroke="#a78bfa">
+              <rect
+                transform={`rotate(${-turnDrag.deg} ${turnDrag.centre.u * zoom} ${-turnDrag.centre.v * zoom})`}
+                x={turnDrag.box.minU * zoom}
+                y={-turnDrag.box.maxV * zoom}
+                width={(turnDrag.box.maxU - turnDrag.box.minU) * zoom}
+                height={(turnDrag.box.maxV - turnDrag.box.minV) * zoom}
+                fill="rgba(167, 139, 250, 0.08)"
+                strokeWidth={1.5}
+                strokeDasharray="6 4"
+              />
+              <circle cx={turnDrag.centre.u * zoom} cy={-turnDrag.centre.v * zoom} r={4} fill="#a78bfa" />
+            </g>
+          )}
+          {groupBox && isGroup && !turnDrag && (
             <rect
               x={groupBox.minU * zoom}
               y={-groupBox.maxV * zoom}
@@ -2354,12 +2548,13 @@ export const PartStudio2D: React.FC<PartStudio2DProps> = ({
                   strokeWidth={2}
                   style={{ cursor: 'grab' }}
                   onPointerDown={(e) => {
+                    if (e.button === 2) nodePress.current = { wallId: selectedWall.id, index };
                     if (e.button !== 0) return;
                     e.stopPropagation();
                     setDragCurve({ wallId: selectedWall.id, index });
                   }}
                 >
-                  <title>Drag to bend the wall</title>
+                  <title>Drag to bend the wall. Right-click to delete this node.</title>
                 </circle>
               );
             })}

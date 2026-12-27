@@ -71,6 +71,7 @@ interface PartStudioProps {
   contours?: ContourLine[];
   onUpdateWall?: (id: string, patch: Partial<Omit<PartWall, 'id'>>) => void;
   onDragWalls?: (walls: PartWall[], key: string) => void;
+  onEditPlan?: (plan: PartProject, key: string) => void;
 }
 
 export const PartStudio: React.FC<PartStudioProps> = ({
@@ -101,6 +102,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
   contours,
   onUpdateWall,
   onDragWalls,
+  onEditPlan,
 }) => {
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
   const [activeTool, setActiveTool] = useState<PartTool>(embedded ? 'select' : 'wall');
@@ -433,6 +435,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
           quietLengths={embedded}
           onUpdateWall={onUpdateWall}
           onDragWalls={onDragWalls}
+          onEditPlan={onEditPlan}
         />
       ) : (
         <PartStudio3D
@@ -718,7 +721,7 @@ export const PartStudio: React.FC<PartStudioProps> = ({
                 {editLayer === 'roof'
                   ? 'Roof Mode: Background floor plan is locked as reference. Drag a box to select roof elements only.'
                   : embedded
-                  ? 'Drag a wall, corner or object to move it. Drag an empty area to move the plan. Shift + drag selects several.'
+                  ? 'Drag a wall, corner or object to move it. Drag an empty area to move the plan. Shift + click or Shift + drag selects several.'
                   : 'Floor Mode: Drag a box to select walls/objects, or click any element to edit it.'}
               </div>
             </>

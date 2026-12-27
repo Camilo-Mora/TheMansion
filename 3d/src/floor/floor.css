@@ -58,3 +58,8 @@
 .ps-help dt { font-weight: 600; }
 .ps-help dd { margin: 0; color: #b6c2d0; }
 .ps-shape-btns .ps-level-btn { display: grid; place-items: center; min-width: 34px; padding: 4px 8px; }
+.ps-turn-handle { cursor: grab; touch-action: none; }
+.ps-turn-handle:active { cursor: grabbing; }
+.ps-node-menu { position: absolute; z-index: 40; transform: translate(8px, 8px); padding: 4px; border-radius: 8px; background: rgba(18,23,31,.98); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 10px 26px rgba(0,0,0,.55); }
+.ps-node-menu button { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border: 0; border-radius: 6px; background: none; color: #fca5a5; font: inherit; font-size: 13px; cursor: pointer; }
+.ps-node-menu button:hover, .ps-node-menu button:focus-visible { background: rgba(248,113,113,.18); }

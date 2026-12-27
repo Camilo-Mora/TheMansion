@@ -70,6 +70,39 @@ export function moveItems(p: PartProject, ids: string[], du: number, dv: number)
   };
 }
 
+/** A turn around a centre (degrees, anticlockwise), or a mirror: h swaps left and right, v swaps top and bottom */
+export type ItemTurn = { centre: Point2D } & ({ deg: number } | { flip: 'h' | 'v' });
+
+/** Turns or mirrors only the given walls and objects. Doors and windows go with their wall. */
+export function turnItems(p: PartProject, ids: string[], turn: ItemTurn): PartProject {
+  const s = new Set(ids);
+  const { centre: c } = turn;
+  const r = (n: number) => Math.round(n * 1e4) / 1e4;
+  const flip = 'flip' in turn ? turn.flip : null;
+  const deg = 'deg' in turn ? turn.deg : 0;
+  const cos = Math.cos((deg * Math.PI) / 180);
+  const sin = Math.sin((deg * Math.PI) / 180);
+  const at = (q: Point2D): Point2D => {
+    const x = q.u - c.u;
+    const y = q.v - c.v;
+    if (flip) return { u: flip === 'h' ? r(c.u - x) : q.u, v: flip === 'v' ? r(c.v - y) : q.v };
+    return { u: r(c.u + x * cos - y * sin), v: r(c.v + x * sin + y * cos) };
+  };
+  const heading = (d: number) =>
+    (((flip === 'h' ? -d : flip === 'v' ? 180 - d : Math.round((d + deg) * 10) / 10) % 360) + 360) % 360;
+  return {
+    ...p,
+    walls: p.walls.map((w) => (s.has(w.id) ? { ...w, a: at(w.a), b: at(w.b), curve: w.curve?.map(at) } : w)),
+    // In a mirror, a door opens to the other side of its wall
+    openings: flip
+      ? p.openings.map((o) => (o.kind === 'door' && s.has(o.wallId) ? { ...o, flipSide: o.flipSide ? undefined : true } : o))
+      : p.openings,
+    objects: p.objects.map((o) =>
+      s.has(o.id) ? { ...o, ...at(o), rotationDeg: o.kind === 'RoomLabel' ? o.rotationDeg : heading(o.rotationDeg) } : o
+    ),
+  };
+}
+
 export function duplicateItems(p: PartProject, ids: string[]): { plan: PartProject; ids: string[] } {
   const s = new Set(ids);
   const map = new Map<string, string>();

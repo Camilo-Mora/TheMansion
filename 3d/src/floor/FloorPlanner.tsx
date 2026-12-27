@@ -433,6 +433,7 @@ export default function FloorPlanner() {
             }}
             onUpdateWall={(id, q) => edit((p) => ({ ...p, walls: p.walls.map((w) => (w.id === id ? { ...w, ...q } : w)) }), 'curve' in q && q.curve ? `cv-${id}-${q.curve.length}` : '')}
             onDragWalls={(walls, key) => edit((p) => ({ ...p, walls }), key)}
+            onEditPlan={(q, key) => edit((p) => ({ ...p, walls: q.walls, openings: q.openings, objects: q.objects }), key)}
             onResizeWall={(id, cm) => edit((p) => resizeWall(p, id, cm), `rs-${id}`)}
             onMoveWallNode={(a, b) => edit((p) => moveNode(p, a, b), 'node')}
             onMoveItems={(ids, du, dv) => edit((p) => moveItems(p, ids, du, dv), 'group')}
