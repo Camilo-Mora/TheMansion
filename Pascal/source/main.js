@@ -18,7 +18,7 @@ export const VIEWS={
  bed:{p:[-14.6,-3.63,-25.25],t:[-26.45,-4.18,-33.55],n:'Main bedroom, from the bed',f:64},
  walk:{p:[46,13,-66],t:[4,-8,-36],n:'Entrance'},
  reception:{p:[26,-4,-30],t:[11,-7,-16],n:'Stairs entrance',f:52},
- arrive:{p:[11.5,1.65,-15.3],t:[30,-1.5,-12],n:'Arriving at the top',f:62},
+ arrive:{p:[11.6,1.65,-14.3],t:[30,-1.5,-12],n:'Arriving at the top',f:62},
  hill:{p:[-64,18,-66],t:[-7,-5,-24],n:'Whole hillside'},
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});

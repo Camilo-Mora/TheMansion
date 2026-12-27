@@ -1,5 +1,5 @@
 # The entrance (Road menu, "round yard and floating path"). Run in source/ on a geom.json without opt.walk, or again over it:
-#   python3 entrance.py "../floor plans/Entrance - round yard.json"
+#   python3 entrance.py "../floor plans/Entrance - roofed corridor.json"
 # Reads the plan's lines and adds G.opt.walk to geom.json: the hill shaped for the yard and road, one stone wall from the
 # yard to the stairs with its top on the natural ground, the floating path and the planting. entrance.js draws the stair core.
 import json,base64,sys,numpy as np
@@ -20,7 +20,7 @@ def line(i):                                                                   #
 def even(a,step=.6):
     L=LineString(a);return np.array([L.interpolate(s).coords[0] for s in np.linspace(0,L.length,int(L.length/step)+2)])
 north,wall,rail_=line('pw-rnd-yard0'),even(line('pw-rnd-wall')),even(line('pw-rnd-pathrail'))
-CORE=box(5.9,-18.4,11.1,-13.2);CUT=box(5.9,-18.4,11.2,-13.2)
+CORE=box(5.8,-20.0,11.2,-13.0);CUT=CORE
 k=int(np.argmin(np.hypot(*(wall-(2.0,-47.2)).T)))                               # where the yard ends and the path begins
 yard=Polygon(np.vstack([north,wall[:k+1],[(1.9,-49.0)],[(1.9,-55.1)]])).buffer(0)
 path=Polygon(np.vstack([wall[k:],rail_[::-1],[(1.9,-49.0)]])).buffer(0)
@@ -33,6 +33,29 @@ from scipy.interpolate import CubicSpline
 tt=np.r_[0,np.cumsum(np.hypot(*np.diff(ctl,axis=0).T))];q=CubicSpline(tt,ctl,bc_type='natural')(np.r_[np.arange(0,tt[-1],1.0),tt[-1]])
 l=np.r_[0,np.cumsum(np.hypot(*np.diff(q,axis=0).T))];y0=old[0,2];ly=y0+(F-y0)*l/l[-1]
 level=lambda x,z:np.where(np.asarray(x)<1.9,F,ly[cKDTree(q).query(np.c_[np.ravel(x),np.ravel(z)])[1]].reshape(np.shape(x)))
+# ---- the roof over the buried end only: its front edge is the hill contour at roof height
+RZ=F+3.3
+Ma=even(wall[k:],.2)[::-1];Ra=even(rail_,.2)[::-1];Ra=Ra[:]
+cum=lambda a:np.r_[0,np.cumsum(np.hypot(*np.diff(a,axis=0).T))];dm,dr=cum(Ma),cum(Ra)
+lane=lambda f,d:(1-f)*np.array([np.interp(d,dm,Ma[:,0]),np.interp(d,dm,Ma[:,1])])+f*np.array([np.interp(d,dr,Ra[:,0]),np.interp(d,dr,Ra[:,1])])
+def reach(f):
+    d=0
+    while nat(lane(f,d))>=RZ and d<9:d+=.05
+    return d
+FF=np.linspace(-.12,1.12,29);E_=np.array([reach(min(max(f,0),1)) for f in FF]);E_=np.convolve(np.pad(E_,3,mode='edge'),np.ones(7)/7,'valid')
+redge=np.array([lane(f,d) for f,d in zip(FF,E_)])
+side=lambda f,L_:np.array([lane(f,d) for d in np.linspace(0,L_,24)])
+roofp=Polygon(np.vstack([side(-.12,E_[0]),redge,side(1.12,E_[-1])[::-1]])).buffer(0)
+roofp=max(getattr(roofp,'geoms',[roofp]),key=lambda g:g.area)
+under=lambda p:roofp.buffer(.3).contains(Point(p))
+hill=[];q_=.25;zone=roofp.buffer(2.2)
+bx0,bz0,bx1,bz1=zone.bounds
+for x in np.arange(bx0,bx1,q_):
+    for z in np.arange(bz0,bz1,q_):
+        c=[(x,z),(x+q_,z),(x+q_,z+q_),(x,z+q_)];hh=[nat(p) for p in c]
+        if min(hh)>=RZ-.12 and zone.contains(Point(x+q_/2,z+q_/2)) and not CORE.buffer(-.05).contains(Point(x+q_/2,z+q_/2)):
+            hill.append([rnd([p[0],p[1],max(v,RZ)+.05]) for p,v in zip(c,hh)])
+print('roof reaches %.1f m from the door, %d hill tiles'%(np.median(E_),len(hill)))
 # ---- walls, rails, planting
 walls=[];rail=[];plants=[];soil=[];cop=[];posts=[];heights=[]
 def seg(a,b,lo,h0,h1,th):walls.append([*a,*b,lo,h0,th,h1])
@@ -48,8 +71,11 @@ top=np.maximum(gaussian_filter1d(np.array([nat(p+m*.35) for p,m in zip(wall,nw)]
 for j in range(len(wall)-1):
     a,b=wall[j],wall[j+1]
     if CUT.contains(Point((a+b)/2)):continue
-    ya,yb=F+top[j],F+top[j+1];seg(a,b,F-.4,ya,yb,.45);heights.append((top[j]+top[j+1])/2)
-    if max(top[j],top[j+1])>.7:                                                # the untouched slope behind it, over the grid's cut edge
+    ya,yb=F+top[j],F+top[j+1]
+    buried=j>=k and under((a+b)/2)
+    if buried:ya=yb=F+3.0
+    seg(a,b,F-.4,ya,yb,.45);heights.append((ya+yb)/2-F)
+    if not buried and max(top[j],top[j+1])>.7:                                                # the untouched slope behind it, over the grid's cut edge
         na,nb=nw[j],nw[j+1];prev=(a+na*.2,ya-.1),(b+nb*.2,yb-.1)
         for off in (.6,1.0,1.5,2.0,2.6):
             pa,pb=a+na*off,b+nb*off
@@ -77,8 +103,9 @@ for edge,yardside in ((even(north),True),(rail_,False)):
         if yardside:
             seg(a,b,min(F-.4,min(ga,gb)-.4),F+.3,F+.3,.4)                      # stone face under the filled yard
             if F-min(ga,gb)>1.0:rail.append([*a,F+.3,*b,F+.3])
-        elif min(ga,gb)>F+.7:                                                 # the last stretch is inside the hill: a wall on this side too
-            ya,yb=ga+.1,gb+.1;seg(a,b,F-.4,ya,yb,.45)
+        elif under(m):seg(a,b,F-.4,F+3.0,F+3.0,.35)                          # inside the hill, under the roof
+        elif min(ga,gb)>F+.7:                                                  # short low wall where the hill is still higher than the floor
+            ya,yb=min(ga+.1,F+3),min(gb+.1,F+3);seg(a,b,F-.4,ya,yb,.45)
             prev=(a+ne[j]*.2,ya-.1),(b+ne[j+1]*.2,yb-.1)
             for off in (.6,1.0,1.5,2.0,2.6):
                 pa,pb=a+ne[j]*off,b+ne[j+1]*off
@@ -86,8 +113,7 @@ for edge,yardside in ((even(north),True),(rail_,False)):
                 nxt=(pa,nat(pa)+.04),(pb,nat(pb)+.04)
                 cop.append([rnd([*prev[0][0],prev[0][1]]),rnd([*prev[1][0],prev[1][1]]),rnd([*nxt[1][0],nxt[1][1]]),rnd([*nxt[0][0],nxt[0][1]])]);prev=nxt
         else:
-            seg(a,b,F-.3,F+.03,F+.03,.12);rail.append([*a,F+.03,*b,F+.03])
-            if j%4==0 and F-.3-nat(a)>.15:posts.append([*(a-ne[j]*.2),nat(a)-.3])
+            seg(a,b,min(F-.3,min(ga,gb)-.3),F+.03,F+.03,.18);rail.append([*a,F+.03,*b,F+.03])
             for _ in range(2):                                                 # planting on the hill just outside the rail
                 p=a+(b-a)*np.random.rand()+ne[j]*np.random.uniform(.35,1.5)
                 if not R.buffer(.3).contains(Point(p)) and nat(p)<F+.4:plants.append([p[0],p[1],nat(p),np.random.uniform(.2,.5),int(np.random.randint(3))])
@@ -99,6 +125,7 @@ ind=contains_xy(R.buffer(.5),X,Z)&~((X<6.0)&(-Z>12.6)&(-Z<19))
 rd=(d<14)&(X>1.9)&~contains_xy(R.buffer(3),X,Z)&~north_
 h=np.where(rd,np.clip(h,le-.12-o_*1.4,le-.12+o_*2.4),h)
 h=np.where(ind&(base>F-.15),F-.15,h)
+h=np.where(contains_xy(path.buffer(.35),X,Z),F-.15,h)                              # the floor rests on the ground
 h=np.where(contains_xy(yard,X,Z),F-.8,h)
 onroad=(d<=3.1)&(X>1.9)&~contains_xy(path,X,Z);h=np.where(onroad,le-.12,h)
 h=np.where(contains_xy(CORE.buffer(.25),X,Z),F-.3,h)
@@ -112,6 +139,6 @@ mid=LineString(rail_)
 print('wall %.0f m: top max %.1f above floor, median %.1f | path part median %.1f | cut %.0f fill %.0f m3'%(s[-1],heights.max(),np.median(heights),np.median(top[k:]),(np.maximum(base-h,0)*dv).sum(),(np.maximum(h-base,0)*dv).sum()))
 G['opt']['walk']=dict(open=1,floor=F,i=b64(j.astype('<i4')),h=b64(np.round(h.ravel()[j]*40).astype('<i2')),c=b64(col.ravel()[j].astype('u1')),drop=[],
   rail=rnd(rail),walls=rnd(walls),roads=[dict(w=3.0,p=rnd(np.c_[q,ly]))],pads=[rnd(np.array(R.simplify(.03).exterior.coords)[:-1])],porch=None,cars=cars,tunnel=None,court=None,garage=None,
-  e=dict(posts=rnd(posts or [[0,0,0]]),cop=cop,soil=soil,plants=rnd(plants),path=rnd(rail_),wall=rnd(wall[k:])),
+  e=dict(posts=rnd(posts or [[0,0,0]]),cop=cop,soil=soil,plants=rnd(plants),path=rnd(rail_),wall=rnd(wall[k:]),roof=rnd(np.array(roofp.simplify(.03).exterior.coords)[:-1]),lip=rnd(redge),hill=hill),
   foot=rnd(np.array(unary_union([R,LineString(q).buffer(3)]).buffer(2.2).simplify(.3).exterior.coords)))
 json.dump(G,open('geom.json','w'),separators=(',',':'))

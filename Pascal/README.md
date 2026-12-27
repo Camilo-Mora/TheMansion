@@ -154,3 +154,10 @@ Not engineered. Backup of the page before it: versions/index before forest walk.
 Road menu "Newest: entrance, round yard and floating path". Lines come from floor plan "Entrance - round yard":
 source/entrance.py "../floor plans/Entrance - round yard.json" (run on geom.json), then source/entrance.js draws the stair core.
 Page before it: versions/index before organic entrance.html. Not engineered.
+
+## 2026-12-26: entrance with the roof only over the buried end
+Road choice "Newest: entrance, round yard and stone walk". Open walk with its floor on the ground; a roof only over the last
+4 m before the stairs, up to the hill contour at roof height, soil put back, 15 cm lip. Stair block: two 5 m climbs of 29 steps,
+three flights each, with landings; it is 7.0 m long (0.8 m more than drawn, so the last flight does not run into the lift).
+Built from floor plan "Entrance - roofed corridor" by source/entrance.py and entrance.js. Previous page:
+versions/index before buried roof.html. Not engineered; drainage behind the lip is not drawn in the model.
