@@ -15,17 +15,20 @@ export function buildEntrance({g,o,add,bx,slab,M,gcol}){
    for(const i of[0,1,2,0,2,3]){pos.push(...v[i]);const k=gcol(v[i][0],v[i][2],sl);col.push(k.r,k.g,k.b)}}
   const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(new Float32Array(pos),3));G.setAttribute('color',new T.BufferAttribute(new Float32Array(col),3));G.computeVertexNormals();add(g,G,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:2}))}
  // the garden at the foot of the wall
- for(const q of e.soil)quad(...q.map(p=>[p[0],F+.07,p[1]]),soil);
+ for(const q of e.soil)quad(...q.map(p=>[p[0],p[2]??F+.07,p[1]]),soil);
  const bush=new T.IcosahedronGeometry(1,0);
  for(const[x,z,y,r,c]of e.plants){const m=add(g,bush.clone().scale(r,r*.8,r).rotateY(rnd()*6).translate(x,y+r*.55,z),greens[c]);
   if(r>.42&&rnd()<.5){add(g,new T.CylinderGeometry(.05,.08,1.5,6).translate(x,y+.75,z),slat);add(g,bush.clone().scale(r*1.5,r*1.2,r*1.5).translate(x,y+1.8,z),greens[(c+1)%3])}}
+ // the road to the stairs: its surface as small triangles at the road's own height, and low lamps along it
+ if(e.deck){const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(new Float32Array(e.deck.v.flat()),3));G.setIndex(e.deck.t.flatMap(t=>[t[0],t[1],t[2]]));G.computeVertexNormals();const n=G.attributes.normal;if(n.getY(0)<0){G.setIndex(e.deck.t.flatMap(t=>[t[0],t[2],t[1]]));G.computeVertexNormals()}const m=M.road.clone();m.side=2;add(g,G,m,{cast:false})}
+ for(const[x,z,y]of e.lamps||[]){add(g,new T.CylinderGeometry(.05,.05,.8,8).translate(x,y+.45,z),M.steel);add(g,new T.CylinderGeometry(.08,.08,.12,8).translate(x,y+.9,z),glow)}
  // the roof over the buried end, the hill put back on it, and a 15 cm lip along the front edge
  slab(g,e.roof,F+3.25,.25,M.conc);
  {const pos=[],col=[];for(const q of e.hill){const v=q.map(p=>[p[0],p[2],p[1]]),sl=Math.min(1.2,(Math.abs(v[0][1]-v[2][1])+Math.abs(v[1][1]-v[3][1]))/.7);
    for(const i of[0,2,1,0,3,2]){pos.push(...v[i]);const k=gcol(v[i][0],v[i][2],sl);col.push(k.r,k.g,k.b)}}
   const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(new Float32Array(pos),3));G.setAttribute('color',new T.BufferAttribute(new Float32Array(col),3));G.computeVertexNormals();add(g,G,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:2}))}
- for(let i=0;i<e.lip.length-1;i++){const a=e.lip[i],b=e.lip[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.01)continue;
-  add(g,new T.BoxGeometry(l+.06,.45,.15).rotateY(-Math.atan2(b[1]-a[1],b[0]-a[0])).translate((a[0]+b[0])/2,F+3.225,(a[1]+b[1])/2),M.conc)}
+ for(let i=0;i<e.lip.length-1;i++){const a=e.lip[i],b=e.lip[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),top=a[2]??F+3.45;if(l<.01)continue;
+  add(g,new T.BoxGeometry(l+.06,top-F-3,.15).rotateY(-Math.atan2(b[1]-a[1],b[0]-a[0])).translate((a[0]+b[0])/2,(top+F+3)/2,(a[1]+b[1])/2),e.deck?M.stone:M.conc)}
  {const L=new T.PointLight(0xffc27a,9,7,1.5);L.position.set(12.8,F+2.6,-14.4);g.add(L)}
  // a warm line of light at the wall foot along the path, with a few lamps
  const w=e.wall;let run=0,next=6;

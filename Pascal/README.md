@@ -161,3 +161,11 @@ Road choice "Newest: entrance, round yard and stone walk". Open walk with its fl
 three flights each, with landings; it is 7.0 m long (0.8 m more than drawn, so the last flight does not run into the lift).
 Built from floor plan "Entrance - roofed corridor" by source/entrance.py and entrance.js. Previous page:
 versions/index before buried roof.html. Not engineered; drainage behind the lip is not drawn in the model.
+
+## 2026-12-27: road to the stairs (opens by default)
+Road menu "New: road to the stairs". From the street, a wide first bend, a 6 m road along the forest side (14%, 10% in the first bend) to a
+12 m roundabout level with the lift door, and a 4 m walk under a small roof with the hill put back on it. Same stair block as the
+round yard entrance. Built from floor plan "RoadToStairs - adjusted" by source/stairsroad.py (run after entrance.py; heights and centre
+line in source/road-line.json), drawn by source/entrance.js. Cut about 375, fill about 365 m3. Not engineered.
+The browser remembers the road under a new name (road-main), so every browser starts once with this one.
+Page before it: versions/index before road to the stairs.html.

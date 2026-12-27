@@ -19,6 +19,10 @@ export const VIEWS={
  walk:{p:[46,13,-66],t:[4,-8,-36],n:'Entrance'},
  reception:{p:[26,-4,-30],t:[11,-7,-16],n:'Stairs entrance',f:52},
  arrive:{p:[11.6,1.65,-14.3],t:[30,-1.5,-12],n:'Arriving at the top',f:62},
+ // the same three views with the road to the stairs
+ walkS:{p:[58,20,-52],t:[14,-10,-34],n:'Entrance'},
+ receptionS:{p:[33,-1.5,-4],t:[13,-7.5,-14],n:'Stairs entrance',f:52},
+ roadS:{p:[62,14,-98],t:[22,-14,-50],n:'The road'},
  hill:{p:[-64,18,-66],t:[-7,-5,-24],n:'Whole hillside'},
  rooms:{p:[42,4.5,31],t:[12,-1,10],n:'Bedrooms'}};
 const cv=document.getElementById('v'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
@@ -30,7 +34,7 @@ let low0='new';try{if(localStorage.getItem('low')==='old')low0='old'}catch{}if(p
 const A=build(plan0,low0),cam=new THREE.PerspectiveCamera(38,1,.5,14000),C=new OrbitControls(cam,cv);C.maxPolarAngle=1.62;C.minDistance=8;C.maxDistance=260;C.enableDamping=false;
 let dirty=true,fov=38;const need=()=>dirty=true;C.addEventListener('change',need);
 const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?56:fov;cam.updateProjectionMatrix();need()};
-const go=k=>{const v=VIEWS[k];fov=v.f||38;size();cam.position.set(...v.p);C.target.set(...v.t);C.update();need();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))};
+let roadNow='';const go=k=>{const v=roadNow==='stairs'&&VIEWS[k+'S']||VIEWS[k];fov=v.f||38;size();cam.position.set(...v.p);C.target.set(...v.t);C.update();need();document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k))};
 A.time('day',R);size();new ResizeObserver(size).observe(cv);go('east');
 (function f(){requestAnimationFrame(f);if(dirty){dirty=false;R.render(A.scene,cam)}})();
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
@@ -38,8 +42,9 @@ const tb=document.getElementById('dusk'),lb=document.getElementById('cut');
 if(tb)tb.onchange=()=>{A.time(tb.checked?'dusk':'day',R);need()};
 const ro=document.getElementById('roof'),dr=document.getElementById('doors');if(ro)ro.onchange=()=>{A.roofOff(ro.checked);need();if(ro.checked&&!lb.checked)go('inside')};if(dr)dr.onchange=()=>{A.doors(dr.checked);need()};
 if(lb)lb.onchange=()=>{A.cut(lb.checked);need();if(lb.checked)go('top')};
-const rd=document.querySelectorAll('[name=road]');const setRoad=k=>{A.road(k);need();try{localStorage.setItem('road',k)}catch{}};rd.forEach(r=>r.onchange=()=>{if(r.checked){setRoad(r.value);if(!lb.checked)go(r.value==='west'?'west':r.value==='walk'?'walk':'road')}});
-let st='soft';try{st=localStorage.getItem('road')||st}catch{}{const e=[...rd].find(r=>r.value===st)||rd[0];if(e){e.checked=true;A.road(e.value)}}
+const rd=document.querySelectorAll('[name=road]');const setRoad=k=>{roadNow=k;A.road(k);need();try{localStorage.setItem('road-main',k)}catch{}};rd.forEach(r=>r.onchange=()=>{if(r.checked){setRoad(r.value);if(!lb.checked)go(r.value==='west'?'west':r.value==='walk'||r.value==='stairs'?'walk':'road')}});
+// road picked last. The name of this memory changed when the road to the stairs became the main one, so every browser starts with it once
+let st='stairs';try{st=localStorage.getItem('road-main')||st}catch{}{const e=[...rd].find(r=>r.value===st)||rd[0];if(e){e.checked=true;roadNow=e.value;A.road(e.value)}}
 // floor plan of the main house: 'noroom' without the bedroom (the main one), 'full' with it
 const pl=document.querySelectorAll('[name=plan]'),setPl=k=>{const e=[...pl].find(r=>r.value===k)||pl[0];if(!e)return;e.checked=true;A.plan(e.value);need();try{localStorage.setItem('plan-main',e.value)}catch{}};
 pl.forEach(r=>r.onchange=()=>{if(!r.checked)return;setPl(r.value);if(!lb.checked)go('inside')});
@@ -81,6 +86,6 @@ if(rf.length){let k='slope';try{k=localStorage.getItem('roofs')||k}catch{}setRf(
 // the wide garden with the walkway around it, on by default. It is drawn for the plan without the bedroom, so ticking it picks that plan
 const gd=document.getElementById('garden');if(gd){let on=true;try{on=localStorage.getItem('garden')!=='0'}catch{}gd.checked=on;A.garden(on);
  gd.onchange=()=>{const k=gd.checked;if(k&&[...pl].find(r=>r.checked)?.value==='full')setPl('noroom');A.garden(k);need();try{localStorage.setItem('garden',k?'1':'0')}catch{}if(k&&!lb.checked)go('garden')}}
-for(const k of['walk','reception','arrive'])document.querySelector(`[data-v=${k}]`)?.addEventListener('click',()=>{if([...rd].find(r=>r.checked)?.value!=='walk')pickRoad('walk')});
+for(const k of['walk','reception','arrive'])document.querySelector(`[data-v=${k}]`)?.addEventListener('click',()=>{if(!['walk','stairs'].includes([...rd].find(r=>r.checked)?.value)){pickRoad('stairs');go(k)}});
 const ld=document.getElementById('load');if(ld)ld.hidden=true;
 window.__={A,R,cam,C,go,THREE,need,VIEWS};
