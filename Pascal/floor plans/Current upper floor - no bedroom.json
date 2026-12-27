@@ -4,7 +4,7 @@
  "id": "plan-current-upper-no-bedroom",
  "name": "Current upper floor - no bedroom",
  "floor": "upper",
- "savedAt": "2026-12-25T08:38:00.000Z",
+ "savedAt": "2026-12-27T07:03:53.475Z",
  "walls": [
   {
    "id": "w-upper-tunnels-74",
@@ -408,26 +408,8 @@
   {
    "id": "po-strip-back-1",
    "kind": "window",
-   "wallId": "pw-my2o66f64",
-   "offsetT": 0.336595,
-   "widthCm": 69,
-   "heightCm": 269,
-   "sillCm": 5
-  },
-  {
-   "id": "po-strip-back-2",
-   "kind": "window",
-   "wallId": "pw-my2o66f63",
-   "offsetT": 0.945455,
-   "widthCm": 69,
-   "heightCm": 269,
-   "sillCm": 5
-  },
-  {
-   "id": "po-strip-back-3",
-   "kind": "window",
-   "wallId": "pw-my2o66f63",
-   "offsetT": 0.845622,
+   "wallId": "w-upper-tunnels-76",
+   "offsetT": 0.8722400641292694,
    "widthCm": 69,
    "heightCm": 269,
    "sillCm": 5
