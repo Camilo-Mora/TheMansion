@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import IMG from './real-view.jpg';
 const AZ0=60,TOP=50,BOTTOM=-35,FADE=[150,290]; // the picture starts at compass 60 degrees and runs a whole turn; its top and bottom, in degrees above the horizon
-const SUN=[239,30]; // where the sun stands in the photos: compass, height
+const SUN=[241,28]; // where the sun stands in the photos: compass, height
+// the detail level is picked by hand, because the jump from 360 to 0 degrees would otherwise show as a line
 const glsl=`uniform sampler2D uReal;
-vec3 realView(vec3 d){float a=degrees(atan(d.x,-d.z))-${AZ0.toFixed(1)},h=degrees(asin(clamp(d.y,-1.,1.)));vec2 q=vec2(a/360.,clamp((h-(${BOTTOM.toFixed(1)}))/${(TOP-BOTTOM).toFixed(1)},.002,.998));return textureLod(uReal,q,0.).rgb;}`;
+vec3 realView(vec3 d){float a=degrees(atan(d.x,-d.z))-${AZ0.toFixed(1)},h=degrees(asin(clamp(d.y,-1.,1.)));vec2 q=vec2(a/360.,clamp((h-(${BOTTOM.toFixed(1)}))/${(TOP-BOTTOM).toFixed(1)},.002,.998));float l=log2(max(max(length(dFdx(d)),length(dFdy(d)))*57.3*float(textureSize(uReal,0).x)/360.,1.));return textureLod(uReal,q,min(l,5.)).rgb;}`;
 export function realView(scene,ground,veg){
  const u={uReal:{value:null},uOn:{value:0}};let sky=null,on=false;
- const load=done=>{const t=new THREE.TextureLoader().load(IMG,done);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;u.uReal.value=t;
+ const load=done=>{const t=new THREE.TextureLoader().load(IMG,done);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;u.uReal.value=t;
   const m=new THREE.ShaderMaterial({uniforms:u,side:THREE.BackSide,depthTest:false,depthWrite:false,toneMapped:false,fog:false,
    vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}',
    fragmentShader:glsl+'\nvarying vec3 d;void main(){gl_FragColor=vec4(realView(normalize(d)),1.);\n#include <colorspace_fragment>\n}'});

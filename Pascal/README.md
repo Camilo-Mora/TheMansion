@@ -181,9 +181,9 @@ box: source/turnbox.js; house move: MOVE in source/house.js and scene.js. Cut ab
 bedroom floor. Not engineered. The browser remembers the road under a new name (road-box). Page before it: versions/index before turned stairs box.html.
 
 ## Real view from the hilltop (27 Dec 2026)
-- View menu, "Landscape": "Drawn hills" (as before, opens first) or "New: real view, from the hilltop photos". The browser remembers the choice.
-- The real view is `source/real-view.jpg`, 7 photos from `PanoramicPhotos/` joined into a full turn, and `source/realview.js` puts it behind the model. The picture starts at compass 60 degrees. Its directions come from matching the photos and from the sun, not from a compass.
+- View menu, "Landscape": "New: real view, from the hilltop photos" (opens first since 27 Dec 2026) or "Drawn hills". The browser remembers the choice.
+- The real view is `source/real-view.jpg` (8192 x 1934), photos 1 to 7 from `PanoramicPhotos/` joined into a full turn with the haze reduced, and `source/realview.js` puts it behind the model. Photo 8 is a zoom from another hour and is not used. The picture starts at compass 60 degrees. Its directions come from matching the photos and from the sun, not from a compass.
 - The near ground, posts, bushes and thin trees in the photos were removed. The lower slopes they hid are filled in with forest from the same photos, so that part is not real.
-- The drawn ground turns into the photo between 150 and 290 m from the house. The sun stands where it stood in the photos (compass 239, 30 degrees high). Dusk goes back to the drawn hills.
-- The photos are small WhatsApp copies (1600 x 900), so the view looks soft. Scripts for the picture: `source/real-view/`, run in the order m, ba, warp, blend2, clean (paths need editing).
-- Before this change: `versions/index before real view.html`.
+- The drawn ground turns into the photo between 150 and 290 m from the house. The sun stands where it stood in the photos (compass 241, 28 degrees high). Dusk shows the drawn hills; daylight brings the chosen view back.
+- Scripts for the picture: `source/real-view/high-res/`, run in the order ba2, blend, dehaze2, ph1, clean2 (paths need editing). The scripts one folder up made the first, smaller picture.
+- Before the real view: `versions/index before real view.html`. With the first, softer picture: `versions/index before sharper view.html`.
