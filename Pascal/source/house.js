@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import PF from './plan.json';
 import PN from './plan-noroom.json';
+import PM from './plan-moved.json';
 import {buildFireplace} from './fireplace.js';
 import {buildHearthWall} from './hearthwall.js';
 const S=4.1;                                                         // the house stands 4.1 m south of its first place, on the flat hilltop
@@ -11,7 +12,10 @@ export const X0=-3.2,X1=3.7,Z0=-32.5+S,Z1=-13.15+S,ZK=-22.1+S;      // wall line
 // PLANS. The living room and kitchen are the same in both; the part south of the kitchen differs.
 // 'full': with the bedroom. 'noroom': no bedroom and no shower bathroom, lift beside the kitchen, stairs at the south end, smaller island.
 // Z1: south wall line. stair, lift: how far they stand south of their place in 'full'. back: roof bays between the kitchen columns and the south wall. east: id of the long east wall. cut: last saw cut in the floor. curtain: ends of the rod over the toilet window, on the east wall
-export const PLANS={full:{P:PF,Z1,stair:0,lift:0,back:8,east:'pw-my0x0inx8',cut:-13.2},noroom:{P:PN,Z1:-12.8,stair:1.85,lift:-2.5,back:5,east:'pw-my2o66f63',cut:-15.3,curtain:[-14.56,-13.55]}};
+export const PLANS={full:{P:PF,Z1,stair:0,lift:0,back:8,east:'pw-my0x0inx8',cut:-13.2},noroom:{P:PN,Z1:-12.8,stair:1.85,lift:-2.5,back:5,east:'pw-my2o66f63',cut:-15.3,curtain:[-14.56,-13.55]},
+ // 'moved': the same house without its own lift and stairs, for the place against the stairs box (scene.js moves it MOVE metres east); toilet window to the south
+ moved:{P:PM,Z1:-12.8,stair:1.85,lift:-2.5,back:5,east:'pw-my2o66f63',cut:-15.3,closed:true}};
+export const MOVE=2.25;
 const OUT=1.75,TAN=Math.tan(20*Math.PI/180),TOP=2.8,BEAM=.4,SIDE=.3,SHOE=.06,RAFT=.2;   // SIDE: beam centre to column centre
 const YW=TOP+BEAM+SHOE+SIDE*TAN;                                     // underside of the wood beams above the wall line
 // BEAM STYLES. 'now': steel beam on a seat. 'bolt': the same beam bolted to a plate on the side of the column, no seat.
@@ -77,6 +81,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
  const slab=new THREE.MeshStandardMaterial({map:ft,color:0xd9d4ca,roughness:.42,envMapIntensity:.7}),cut=new THREE.MeshStandardMaterial({color:0x6d6a64,roughness:1});
  bx(upper,X0-.1,0,Z0-.1,X1+.1,.045,hole[1],slab);bx(upper,X0-.1,0,hole[3],X1+.1,.045,Z1+.1,slab);bx(upper,X0-.1,0,hole[1],hole[0],.045,hole[3],slab);bx(upper,hole[2],0,hole[1],X1+.1,.045,hole[3],slab);
  {const c=(a,b,x,d)=>bx(upper,a,.044,b,x,.0465,d,cut,{cast:false}),m=(X0+X1)/2;for(const z of[Z0+(ZK-Z0)/3,Z0+(ZK-Z0)*2/3,ZK,PLANS[plan].cut])c(X0,z-.004,X1,z+.004);c(m-.004,Z0,m+.004,hole[1]);c(m-.004,hole[3],m+.004,Z1)}
+ if(PLANS[plan].closed)bx(upper,hole[0],0,hole[1],hole[2],.045,hole[3],slab);
  bx(upper,X0-.2,-.45,Z0-.2,X1+.2,0,Z0+2,M.conc);                      // the terrace is rounded here: a low base closes the corner
  // ---- walls with their openings
  const outer=w=>[w.a,w.b].every(p=>p.u===X0)||[w.a,w.b].every(p=>p.u===X1)||[w.a,w.b].every(p=>-p.v===Z0)||[w.a,w.b].every(p=>-p.v===Z1);
@@ -275,7 +280,7 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
  // flat ceiling over bedroom, bathrooms, lift and corridor
  bx(ceil,X0+.1,TOP,-21.2+S,X1-.1,TOP+.04,Z1-.1,white);
  // ---- stairs down, one set per lower floor. 'old': 4 m, 15 steps, turn under the pantry, 8 back. 'new': 5 m, 17 steps, turn, 17 back; the lower half stands between the walls of the lower plan
- const steps={old:new THREE.Group(),new:new THREE.Group()};upper.add(steps.old,steps.new);
+ const steps={old:new THREE.Group(),new:new THREE.Group()};if(!PLANS[plan].closed)upper.add(steps.old,steps.new);
  {const ST=[],y0=-4,r=4/23,zt=[-21.15+SS,-20.05+SS],zb=[-19.95+SS,-18.85+SS];for(let i=0;i<14;i++)ST.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[0]+.145+i*.289,-r*(i+1)-.03,(zt[0]+zt[1])/2));for(let i=0;i<8;i++)ST.push(new THREE.BoxGeometry(.3,.06,1.08).translate(hole[2]-.145-i*.289,-r*(16+i)-.03,(zb[0]+zb[1])/2));
   batch(steps.old,ST,wood);bx(steps.old,hole[2],-r*15-.12,hole[1],3.5,-r*15,hole[3],M.conc);
   bx(steps.old,hole[0]-.12,y0,hole[1]-.12,3.62,-.02,hole[1],white);bx(steps.old,hole[0]-.12,y0,hole[3],3.62,-.02,hole[3]+.12,white);bx(steps.old,3.5,y0,hole[1],3.62,-.02,hole[3],white);bx(steps.old,hole[0]-.12,y0,hole[1],hole[0],-r*2-.2,hole[3],white);bx(steps.old,hole[0],y0-.1,hole[1],3.5,y0,hole[3],M.path);
@@ -283,9 +288,9 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
   batch(steps.new,ST,wood);bx(steps.new,hole[2],-r*n-.12,hole[1],3.5,-r*n,hole[3],M.conc);
   bx(steps.new,hole[0]-.12,c0,hole[1]-.12,3.62,-.02,hole[1],white);bx(steps.new,hole[0]-.12,c0,hole[3],3.62,-.02,hole[3]+.12,white);bx(steps.new,3.5,c0,hole[1],3.62,-.02,hole[3],white);bx(steps.new,hole[0]-.12,c0,hole[1],hole[0],-r*2-.2,hole[3],white);
   bx(steps.new,hole[0],-r*n-.02,-20.02+SS,hole[2],-r*n+.02,-19.98+SS,steel)}
-  bx(upper,hole[0],.9,-20.03+SS,hole[2],.95,-19.97+SS,steel);for(let i=0;i<=8;i++)bx(upper,hole[0]+i*.5,-.0,-20.015+SS,hole[0]+i*.5+.02,.9,-19.985+SS,steel);bx(upper,hole[0]-.0,0,-19.97+SS,hole[0]+.03,1,hole[3],M.glass,{cast:false})}
+  if(!PLANS[plan].closed){bx(upper,hole[0],.9,-20.03+SS,hole[2],.95,-19.97+SS,steel);for(let i=0;i<=8;i++)bx(upper,hole[0]+i*.5,-.0,-20.015+SS,hole[0]+i*.5+.02,.9,-19.985+SS,steel);bx(upper,hole[0]-.0,0,-19.97+SS,hole[0]+.03,1,hole[3],M.glass,{cast:false})}}
  // ---- lift platform
- bx(upper,-1.6,.045,-18.55+SL_,-.35,.09,-17.1+SL_,steel);bx(upper,-.32,.045,-18.6+SL_,-.2,TOP-.1,-17.05+SL_,steel);bx(upper,-1.6,.09,-18.55+SL_,-.35,1.1,-18.52+SL_,M.glass,{cast:false});
+ if(!PLANS[plan].closed){bx(upper,-1.6,.045,-18.55+SL_,-.35,.09,-17.1+SL_,steel);bx(upper,-.32,.045,-18.6+SL_,-.2,TOP-.1,-17.05+SL_,steel);bx(upper,-1.6,.09,-18.55+SL_,-.35,1.1,-18.52+SL_,M.glass,{cast:false});}
  // ---- curtain at the toilet window, drawn to the north side so the view to the forest stays open
  if(PLANS[plan].curtain){const[a,b]=PLANS[plan].curtain,x=X1-.18,l=[];for(let i=0;i<7;i++)l.push(new THREE.CylinderGeometry(.026,.032,2.56,10).translate(x+(i%2?.018:-.018),1.35,a+.045+i*.042));batch(upper,l,M.cloth);
   add(upper,new THREE.CylinderGeometry(.012,.012,b-a,10).rotateX(Math.PI/2).translate(x,2.65,(a+b)/2),steel);for(const z of[a+.02,b-.02])bx(upper,x,2.638,z-.008,X1-.1,2.662,z+.008,steel)}
@@ -334,4 +339,4 @@ export function buildHouse({upper,add,bx,glaze,M,hAt},plan='full'){
  add(slope,new THREE.CylinderGeometry(.01,.01,1.7,6).translate(XC,3.7,ZR),steel);add(slope,new THREE.SphereGeometry(.17,20,14).translate(XC,2.75,ZR),new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffd59a,emissiveIntensity:.9}));
  let beam='now',closed=false,lit=false,door='dbl',level='slope';
  const show=()=>{const dbl=door==='dbl',up=beam==='conc',f=up&&lit,fl=up&&level!=='slope';const tb=fl&&level==='timber';slope.visible=pipes.visible=!fl;frame.visible=!fl||tb;{const gr=fl&&level in GRID.over;ext.visible=fl&&!gr&&!tb;col.map=gr?cem:colMap;col.color.set(gr?0xffffff:0xd8d4ca)}for(const k in hung)hung[k].visible=fl&&k===level;for(const i of[0,1])T3[i].visible=i===(dbl?1:0),T4[i].forEach(g=>g.visible=i===(dbl?1:0));for(const k in T2){const t=T2[k],n=dbl?1:door==='side'&&t.length>2?2:0;t.forEach((g,i)=>g.visible=i===n)}for(const g of fire)g.visible=f&&lit==='brick';for(const k in hearth)for(const g of hearth[k])g.visible=f&&lit===k;pane2.visible=!(f&&hearth[lit]);for(const g of[...noFire,pane1])g.visible=!f;roof.position.y=up?LIFT:0;ceil.position.y=up?-LIFT-(fl?FLAT.ceil:0):0;wallG.std.visible=up;wallG.old.visible=!up;for(const k in style){const q=style[k],on=k===beam;q.beams.visible=q.track.visible=on;q.shut.visible=on&&closed;q.open.visible=on&&!closed}};show();
- return{roof,feet:FEET,level(k){for(const q in steps)steps[q].visible=q===k},fire(k){lit=k===true?'brick':k==='off'?false:k;show()},doorway(k){door=k;show()},roofs(k){level=hung[k]?k:'slope';show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}
+ return{roof,feet:FEET,level(k){for(const q in steps)steps[q].visible=q===k},fire(k){lit=k===true?'brick':k==='off'?false:k;show()},doorway(k){door=k;show()},roofs(k){level=hung[k]?k:'slope';show()},doors(on){closed=on;show()},beams(k){beam=style[k]?k:'now';show()},hole:PLANS[plan].closed?[0,0,0,0]:[hole[0]-.1,hole[1]-.1,3.6,hole[3]+.1]}}

@@ -2,6 +2,7 @@
 // deck on top. Lines, ground and planting come from entrance.py (geom.json, opt.walk), which reads the floor plan
 // "Entrance - roofed corridor". Plan u east, v north; viewer x=u, z=-v. House floor 0, parking -10. Sketch sizes, not engineered.
 import * as THREE from 'three';
+import {buildTurned} from './turnbox.js';
 export function buildEntrance({g,o,add,bx,slab,M,gcol}){
  const T=THREE,F=o.floor,e=o.e;let s=23;const rnd=()=>(s=s*16807%2147483647)/2147483647;
  const mat=(c,x={})=>new T.MeshStandardMaterial({color:c,roughness:.9,...x});
@@ -29,13 +30,14 @@ export function buildEntrance({g,o,add,bx,slab,M,gcol}){
   const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(new Float32Array(pos),3));G.setAttribute('color',new T.BufferAttribute(new Float32Array(col),3));G.computeVertexNormals();add(g,G,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:2}))}
  for(let i=0;i<e.lip.length-1;i++){const a=e.lip[i],b=e.lip[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),top=a[2]??F+3.45;if(l<.01)continue;
   add(g,new T.BoxGeometry(l+.06,top-F-3,.15).rotateY(-Math.atan2(b[1]-a[1],b[0]-a[0])).translate((a[0]+b[0])/2,(top+F+3)/2,(a[1]+b[1])/2),e.deck?M.stone:M.conc)}
- {const L=new T.PointLight(0xffc27a,9,7,1.5);L.position.set(12.8,F+2.6,-14.4);g.add(L)}
+ {const L=new T.PointLight(0xffc27a,9,7,1.5);L.position.set(o.turned?14.1:12.8,F+2.6,o.turned?-13.8:-14.4);g.add(L)}
  // a warm line of light at the wall foot along the path, with a few lamps
  const w=e.wall;let run=0,next=6;
  for(let i=1;i<w.length-1;i++){const a=w[i],b=w[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);run+=l;if(a[0]<11.6&&a[1]>-20.5)continue;
   const m=add(g,new T.BoxGeometry(l+.03,.05,.5).rotateY(-Math.atan2(b[1]-a[1],b[0]-a[0])).translate((a[0]+b[0])/2,F+.11,(a[1]+b[1])/2),glow);m.scale.set(1,1,1);
   if(run>next){next+=8;const L=new T.PointLight(0xffb45e,5,6,1.6);L.position.set(a[0],F+1.2,a[1]);g.add(L)}}
  // ---- the block that rises to the house: stairs round three sides, lift and resting square. u 5.8..11.2, v 13..20
+ if(o.turned){buildTurned({g,F,add,bx,slab,M,floor,slat,ceil,quad});return}
  const x0=5.8,x1=11.2,zn=-20,zs=-13;
  slab(g,[[x0,zs],[x1,zs],[x1,zn],[x0,zn]],F+.04,.1,floor);
  bx(g,x0,F,zn,x0+.3,2.75,zs,M.conc);

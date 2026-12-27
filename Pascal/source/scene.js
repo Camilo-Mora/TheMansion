@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import G from './geom.json';
-import { buildHouse } from './house.js';
+import { buildHouse, MOVE } from './house.js';
 import { buildLower2, shape, inset, under_, near as nearSuite, clear as noPlants, LOW2 } from './lower2.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z), LOW=-4;
 let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
@@ -70,6 +70,8 @@ export function build(start='noroom',low0='new'){
  const inP=(p,q)=>{let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
  // one terrace per floor plan, because the stair opening moves
  const deck={};for(const[k,a]of[['full',-17.1],['noroom',-15.25]]){deck[k]=slab(upper,G.terrace,0,.3,M.deck,[G.pool,[[-1.8,a],[3.5,a],[3.5,a+2.4],[-1.8,a+2.4]]]);deck[k].visible=k===start}
+ // the moved house has no stairs of its own: a whole terrace, and a base under the part that stands past it
+ {const g=deck.moved=new THREE.Group();upper.add(g);g.visible=false;slab(g,G.terrace,0,.3,M.deck,[G.pool]);bx(g,3.6,-.4,-28.6,5.8,0,-12.7,M.conc);bx(g,3.6,-2.6,-28.6,6.15,0,-28.2,M.stone);bx(g,5.75,-2.6,-28.6,6.15,0,-18.1,M.stone)}
  const grow=(q,d)=>{let A=0;q.forEach((p,i)=>{const n=q[(i+1)%q.length];A+=p[0]*n[1]-n[0]*p[1]});const s=A>0?1:-1;return q.map((p,i)=>{const a=q[(i+q.length-1)%q.length],b=q[(i+1)%q.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[p[0]+s*d*(b[1]-a[1])/l,p[1]-s*d*(b[0]-a[0])/l]})};
  slab(upper,grow(G.pool,.75),.04,.05,M.beach,[G.pool]);
  slab(upper,G.pool,-.12,.02,M.water,[],{cast:false});
@@ -90,13 +92,14 @@ export function build(start='noroom',low0='new'){
  // lookout
  const lounger=(grp,x,z,a,y)=>{const g=worldUV(mergeGeometries([new THREE.BoxGeometry(.75,.16,1.35).translate(0,.3,.3),new THREE.BoxGeometry(.75,.14,.8).rotateX(.6).translate(0,.5,-.65)].map(q=>q.toNonIndexed()))).rotateY(a).translate(x,y,z);add(grp,g,M.cloth);const f=worldUV(new THREE.BoxGeometry(.8,.1,1.95).translate(0,.17,0)).rotateY(a).translate(x,y,z);add(grp,f,M.wood)};
  // the house, once per floor plan; the second one is built the first time it is chosen. Every choice goes to all the houses built so far
- const homes={},said={};let home=start;
- const mkHome=k=>{const g=new THREE.Group();upper.add(g);const h=homes[k]={g,...buildHouse({upper:g,add,bx,glaze,M,hAt},k)};for(const f in said)f==='roofOff'?h.roof.visible=!said[f]:h[f](said[f]);return h};
+ let cur='none';const homes={},said={};let home=start;const at=()=>home==='noroom'&&cur==='turned'?'moved':home;      // the turned stairs box brings the house to its side
+ const mkHome=k=>{const g=new THREE.Group();upper.add(g);const h=homes[k]={g,...buildHouse({upper:g,add,bx,glaze,M,hAt},k)};if(k==='moved')g.position.x=MOVE;for(const f in said)f==='roofOff'?h.roof.visible=!said[f]:h[f](said[f]);return h};
  const tell=f=>v=>{said[f]=v;for(const k in homes)homes[k][f](v)};
  const HS=mkHome(start);
  const wellOf=H=>{const well=new Set();for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(T.xs[i+1]>H[0]&&T.xs[i]<H[2]&&T.zs[j+1]>H[1]&&T.zs[j]<H[3])well.add(j*(nx-1)+i);return well};let well=wellOf(HS.hole);
  // ---------- wide garden, only for the plan without the bedroom (the other plan's south wall stands elsewhere)
- const GD=buildGarden({upper,M});let gardenOn=true;const showGarden=()=>GD.group.visible=gardenOn&&home==='noroom';showGarden();
+ const stand=()=>{const k=at(),h=homes[k]||mkHome(k);for(const q in homes)homes[q].g.visible=q===k;for(const q in deck)deck[q].visible=q===k;well=wellOf(h.hole);l2.position.z=home==='full'?-11:-14;l2.position.x=k==='moved'?1+MOVE:1;li.position.x=k==='moved'?.2+MOVE:.2;showGarden()};
+ const GD=buildGarden({upper,M});let gardenOn=true;const showGarden=()=>{GD.group.visible=gardenOn&&home==='noroom';GD.group.position.x=at()==='moved'?MOVE:0};showGarden();
  // ---------- BBQ area, from its own floor plan
  const BQ=buildBBQ({upper,add,bx,M});
  // ---------- lower level, as it was: 4 m down
@@ -167,19 +170,19 @@ export function build(start='noroom',low0='new'){
    scene.fog=new THREE.FogExp2(dusk?0xb79a94:0xbccfdc,dusk?.00034:.00036);lights.forEach(l=>l.intensity=dusk?26:3);M.warm.emissiveIntensity=dusk?.75:.18;renderer.toneMappingExposure=dusk?.85:.68;
    const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),s2=new Sky();s2.scale.setScalar(900);for(const k in q)if(s2.material.uniforms[k]&&q[k].value!==undefined)s2.material.uniforms[k].value=q[k].value;es.add(s2);scene.environment=pm.fromScene(es,0,1,2000).texture;scene.environmentIntensity=dusk?.35:.28;pm.dispose()},
   // ---------- road options: each one is a patch over the untouched ground, built on first use
-  road(name){cur=name;for(const k in grp)grp[k].visible=k===name;const isNew=lev==='new';full=isNew?fullNew:fullOld;L2.down.visible=name==='near'||name==='soft';const f=full.slice(),c=colF.slice(),o=G.opt[name],paved=new Set();
+  road(name){cur=name;stand();for(const k in grp)grp[k].visible=k===name;const isNew=lev==='new';full=isNew?fullNew:fullOld;L2.down.visible=name==='near'||name==='soft';const f=full.slice(),c=colF.slice(),o=G.opt[name],paved=new Set();
    if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){if(isNew&&L2.hard.has(k))continue;const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
    if(o&&o.i){const I=b64(o.i,Int32Array),H2=b64(o.h,Int16Array),C=b64(o.c,Uint8Array);I.forEach((k,n)=>{if(isNew&&L2.hard.has(k)&&!(o.open&&f[k*3]>-9.5))return;f[k*3+1]=H2[n]/40;const v=.88+rnd()*.24;if(C[n]===1)c.set([.36*v,.31*v,.25*v],k*3);else if(C[n]===3)c.set([.17*v,.23*v,.085*v],k*3);else if(C[n]===2)paved.add(k)});if(!grp[name])grp[name]=mkRoad(o)}
    if(isNew){pave=[...RIM];const at=k=>{const x=f[k*3],z=f[k*3+2];if(x<8&&x>-60&&z<-22&&z>-62)pave.push([x,z])};paved.forEach(at);if(o&&o.drop)for(const c of o.drop){const i=c%(nx-1);at((c-i)/(nx-1)*nx+i)}
     const TP=LOW2+3.35;for(let k=0;k<nx*nz;k++){if(K2[k]||paved.has(k))continue;const x=f[k*3],z=f[k*3+2];if(x<-10||x>10||z<-42||z>-30)continue;const d=Math.hypot(Math.max(-3.98-x,0,x-3.77),Math.max(-35.4-z,0,z+32.4)),h=TP-1.05*Math.max(d-.45,0),y=f[k*3+1];if(h>y)f[k*3+1]=Math.max(y,Math.min(h,y+fillMax(x,z)))}}
    if(isNew)for(let k=nx;k<nx*nz-nx;k++){const x=f[k*3],z=f[k*3+2];if(x>-14&&x<-12.2&&z>-34&&z<-31.6&&!K2[k])f[k*3+1]=Math.min(f[k*3+1],(f[k*3-2]+f[(k-2)*3+1])/2+.35)}
-   now=[f,c,o&&o.drop];settle(f,paved);paint()},
+   now=[f,c,o&&o.drop];settle(f,o&&o.bare?new Set([...paved,...o.bare]):paved);paint()},
   // lower floor: 'new' halfway to the garage, or 'old' 4 m down
   low(k){lev=k==='old'?k:'new';for(const q in LV)LV[q].D.visible=LV[q].U.visible=q===lev;KM=lev==='new'?K2:K;for(const h in homes)homes[h].level(lev);said.level=lev;api.road(cur)},
   roofOff(on){said.roofOff=on;BQ.roof.visible=!on;for(const k in homes)homes[k].roof.visible=!on},doors:tell('doors'),beams:tell('beams'),fire:tell('fire'),doorway:tell('doorway'),roofs:tell('roofs'),
   // floor plan of the main house: 'full' with the bedroom, 'noroom' without it
-  plan(k){home=k==='noroom'?k:'full';const h=homes[home]||mkHome(home);for(const q in homes)homes[q].g.visible=q===home;for(const q in deck)deck[q].visible=q===home;well=wellOf(h.hole);l2.position.z=home==='full'?-11:-14;showGarden();paint()},garden(on){gardenOn=on;showGarden()},cut(on){cutOn=on;upper.visible=!on;paint()}};
- let cutOn=false,cur='none',now=[full,colF,null];const grp={};said.level=lev;
+  plan(k){home=k==='noroom'?k:'full';stand();paint()},garden(on){gardenOn=on;showGarden()},cut(on){cutOn=on;upper.visible=!on;paint()}};
+ let cutOn=false,now=[full,colF,null];const grp={};said.level=lev;
  // finer ground around the main bedroom: each cell there is split in 4 by 4, so the grass can meet the roof and the walls closely
  const FINE=[];for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(T.xs[i+1]-T.xs[i]<.5&&nearSuite((T.xs[i]+T.xs[i+1])/2,(T.zs[j]+T.zs[j+1])/2)&&!K2[j*nx+i]&&!K2[j*nx+i+1]&&!K2[j*nx+nx+i]&&!K2[j*nx+nx+i+1])FINE.push(j*(nx-1)+i);
  {const F=new Set(FINE),on=new Set();for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++)if(!F.has(j*(nx-1)+i)&&(K2[j*nx+i]||K2[j*nx+i+1]||K2[j*nx+nx+i]||K2[j*nx+nx+i+1]))for(const k of[j*nx+i,j*nx+i+1,j*nx+nx+i,j*nx+nx+i+1])if(!K2[k]&&inset(T.xs[k%nx],T.zs[Math.floor(k/nx)])>-1)on.add(k);for(const k of on)RIM.push([T.xs[k%nx],T.zs[Math.floor(k/nx)]])}
@@ -210,7 +213,7 @@ export function build(start='noroom',low0='new'){
    const L=new THREE.PointLight(0xffd9a0,14,16,1.5);L.position.set((a+c)/2,y+2.6,(b+d)/2);g.add(L)}
   else if(o.court&&o===G.opt.truck){const[a,b,c,d,y]=o.court;truck(g,a+7.2,y,d-6.8,-Math.PI/2);const pile=(x,z,w,h,l,m)=>bx(g,x,y,z,x+w,y+h,z+l,m);pile(a+1,d-3,2.4,1.1,1.6,M.stone);pile(a+1,d-5.4,2.4,.7,1.6,M.wood);pile(a+1,d-7.6,3,.4,1.4,M.steel)}
   if(o.open)openPark(g,o);
-  if(o===G.opt.truck||o===G.opt.garage||o===G.opt.high||o===G.opt.near||o===G.opt.soft||o===G.opt.open||o===G.opt.walk||o===G.opt.stairs){const p=(o.e?.line||o.roads[0].p),i=Math.round(p.length*.42),a=p[i],b=p[i+1],h=Math.atan2(b[1]-a[1],b[0]-a[0]);(o===G.opt.truck?truck:(q,x,y,z,r)=>car(q,x,y,z,r,new THREE.MeshStandardMaterial({color:0xe8e6e0,roughness:.35,metalness:.3})))(g,a[0],a[2]+.05,a[1],h)}
+  if(o===G.opt.truck||o===G.opt.garage||o===G.opt.high||o===G.opt.near||o===G.opt.soft||o===G.opt.open||o===G.opt.walk||o===G.opt.stairs||o===G.opt.turned){const p=(o.e?.line||o.roads[0].p),i=Math.round(p.length*.42),a=p[i],b=p[i+1],h=Math.atan2(b[1]-a[1],b[0]-a[0]);(o===G.opt.truck?truck:(q,x,y,z,r)=>car(q,x,y,z,r,new THREE.MeshStandardMaterial({color:0xe8e6e0,roughness:.35,metalness:.3})))(g,a[0],a[2]+.05,a[1],h)}
   for(const r of o.rail){const[x0,z0,y0,x1,z1,y1]=r,L=Math.hypot(x1-x0,z1-z0),t=Math.atan2(z1-z0,x1-x0);add(g,new THREE.BoxGeometry(.1,.9,.1).translate(x0,y0+.45,z0),M.steel);for(const e of[.5,.85])add(g,new THREE.BoxGeometry(L+.05,.12,.06).rotateZ(Math.atan2(y1-y0,L)).rotateY(-t).translate((x0+x1)/2,(y0+y1)/2+e,(z0+z1)/2),M.wood)}
   return g}
  // round yard and gallery tunnel: paving, stone walls along the curves of the plan, parked cars, the tunnel to the lift

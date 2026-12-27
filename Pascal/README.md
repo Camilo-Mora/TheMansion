@@ -167,5 +167,15 @@ Road menu "New: road to the stairs". From the street, a wide first bend, a 6 m r
 12 m roundabout level with the lift door, and a 4 m walk under a small roof with the hill put back on it. Same stair block as the
 round yard entrance. Built from floor plan "RoadToStairs - adjusted" by source/stairsroad.py (run after entrance.py; heights and centre
 line in source/road-line.json), drawn by source/entrance.js. Cut about 375, fill about 365 m3. Not engineered.
-The browser remembers the road under a new name (road-main), so every browser starts once with this one.
+The browser remembers the road under a new name (road-main at that time), so every browser started once with this one.
 Page before it: versions/index before road to the stairs.html.
+
+## 2026-12-27: turned stairs box, house beside it (opens by default)
+Road menu "New: turned stairs box, house beside it". The house stands 2.25 m further east and shares a wall with a stairs and lift box of
+7.5 x 5.4 m, long side east-west. You walk in facing the lift; 5 first steps, then two lines of stairs (12 + 12 to the bedroom level, 14 + 15 to the
+top). Lift and stairs end in a glazed resting area at the east end; a 1.5 m sidewalk hangs from the south wall and reaches the pool terrace. No
+half-round deck. The house has no stairs or lift of its own in this choice (`source/plan-moved.json`), its toilet window looks south, and the
+garden moves with it. The other road choices keep the house in its old place. The plan with the bedroom does not fit this box, so choosing one changes the other.
+Floor plans: "House against the stairs box" and "RoadToStairs - turned box". Road and ground: source/turnedbox.py (run after stairsroad.py);
+box: source/turnbox.js; house move: MOVE in source/house.js and scene.js. Cut about 340, fill about 365 m3 for the road. Not drawn: the way from the box to the
+bedroom floor. Not engineered. The browser remembers the road under a new name (road-box). Page before it: versions/index before turned stairs box.html.
