@@ -44,7 +44,11 @@ A.time('day',R);size();new ResizeObserver(size).observe(cv);go('east');
 (function f(){requestAnimationFrame(f);if(dirty){dirty=false;R.render(A.scene,cam)}})();
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
 const tb=document.getElementById('dusk'),lb=document.getElementById('cut');
-if(tb)tb.onchange=()=>{A.time(tb.checked?'dusk':'day',R);need()};
+// what stands far away: 'drawn', the invented hills, or 'real', the photos from the hilltop. The photos are from the afternoon, so dusk goes back to the drawn hills
+const fv=document.querySelectorAll('[name=far]'),setFar=(k,save=true)=>{const e=[...fv].find(r=>r.value===k)||fv[0];if(!e)return;e.checked=true;A.real(e.value==='real',R,need);need();if(save)try{localStorage.setItem('far',e.value)}catch{}};
+fv.forEach(r=>r.onchange=()=>{if(!r.checked)return;if(tb)tb.checked=false;setFar(r.value)});
+{let k='drawn';try{k=localStorage.getItem('far')||k}catch{}if(k==='real')setFar(k,false);else if(fv[0])fv[0].checked=true}
+if(tb)tb.onchange=()=>{if(tb.checked&&[...fv].find(r=>r.checked)?.value==='real')setFar('drawn');A.time(tb.checked?'dusk':'day',R);need()};
 const ro=document.getElementById('roof'),dr=document.getElementById('doors');if(ro)ro.onchange=()=>{A.roofOff(ro.checked);need();if(ro.checked&&!lb.checked)go('inside')};if(dr)dr.onchange=()=>{A.doors(dr.checked);need()};
 if(lb)lb.onchange=()=>{A.cut(lb.checked);need();if(lb.checked)go('top')};
 const rd=document.querySelectorAll('[name=road]');const setRoad=k=>{roadNow=k;A.road(k);need();try{localStorage.setItem('road-box',k)}catch{}};rd.forEach(r=>r.onchange=()=>{if(r.checked){setRoad(r.value);if(!lb.checked)go(r.value==='west'?'west':r.value==='walk'||r.value==='stairs'||r.value==='turned'?'walk':'road')}});

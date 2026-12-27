@@ -1,6 +1,7 @@
 import {buildBBQ} from './bbq.js';
 import {buildGarden} from './garden.js';
 import {buildEntrance} from './entrance.js';
+import {realView} from './realview.js';
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -164,11 +165,14 @@ export function build(start='noroom',low0='new'){
  const sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-52,right:52,top:52,bottom:-52,near:10,far:400});sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight(0xdfe8f2,0x5d5a3c,1);scene.add(hemi);
  const sky=new Sky();sky.scale.setScalar(9000);scene.add(sky);
+ const RV=realView(scene,ground,veg);
  const api={scene,upper,lower,veg,ground,sky,sun,M,G,
-  time(d,renderer){const dusk=d==='dusk';GD.dusk(dusk);const s=dusk?V(-.9,.17,.42):V(.55,.72,.42);s.normalize();sun.position.copy(s).multiplyScalar(180);sun.color.set(dusk?0xffa262:0xfff3df);sun.intensity=dusk?2.6:3.3;hemi.intensity=dusk?1.7:1;hemi.color.set(dusk?0x9aa6d6:0xdde6ee);
+  time(d,renderer){const dusk=d==='dusk';GD.dusk(dusk);const s=dusk?V(-.9,.17,.42):RV.on?RV.sun.clone():V(.55,.72,.42);s.normalize();sun.position.copy(s).multiplyScalar(180);sun.color.set(dusk?0xffa262:0xfff3df);sun.intensity=dusk?2.6:3.3;hemi.intensity=dusk?1.7:1;hemi.color.set(dusk?0x9aa6d6:0xdde6ee);
    const q=sky.material.uniforms;q.turbidity.value=dusk?5:3;q.rayleigh.value=dusk?2.2:.9;q.mieCoefficient.value=.004;q.mieDirectionalG.value=.8;q.sunPosition.value.copy(s);
    scene.fog=new THREE.FogExp2(dusk?0xb79a94:0xbccfdc,dusk?.00034:.00036);lights.forEach(l=>l.intensity=dusk?26:3);M.warm.emissiveIntensity=dusk?.75:.18;renderer.toneMappingExposure=dusk?.85:.68;
    const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),s2=new Sky();s2.scale.setScalar(900);for(const k in q)if(s2.material.uniforms[k]&&q[k].value!==undefined)s2.material.uniforms[k].value=q[k].value;es.add(s2);scene.environment=pm.fromScene(es,0,1,2000).texture;scene.environmentIntensity=dusk?.35:.28;pm.dispose()},
+  // what stands far away: the drawn landscape, or the photos taken from the hilltop. The sun then stands where it stands in the photos
+  real(v,renderer,redraw){RV.show(v,redraw);sky.visible=!v;api.time('day',renderer)},
   // ---------- road options: each one is a patch over the untouched ground, built on first use
   road(name){cur=name;stand();for(const k in grp)grp[k].visible=k===name;const isNew=lev==='new';full=isNew?fullNew:fullOld;L2.down.visible=name==='near'||name==='soft';const f=full.slice(),c=colF.slice(),o=G.opt[name],paved=new Set();
    if(o&&o.paint)for(const k of b64(o.paint,Int32Array)){if(isNew&&L2.hard.has(k))continue;const v=.9+rnd()*.2;c.set([.42*v,.31*v,.20*v],k*3)}
